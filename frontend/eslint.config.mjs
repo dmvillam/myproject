@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Réplica estática del template de /demo: HTML/CSS/JS de terceros, sin lint.
+    "public/**",
   ]),
 ]);
 
