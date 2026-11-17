@@ -1,7 +1,9 @@
-Elaborar un agents.md de un proyecto con react/next.js que deseo levantar en local, con una página estática que tenga una estructura similar a la de la página contenida en samples.
+Vamos a reorganizar los archivos del proyecto del siguiente modo:
 
-Mis tecnolgías a utilizar son react/next.js
+vamos a renombrar "src" como "frontend", y todo lo relacionado a mis archivos de frontend lo vamos a mover a "frontend", incluyendo "out", "nodemodules" y "samples", incluyendo ciertos archivos que se supongo que forman parte del mismo frontend, como tsconfig, tsconfig-tsbuildinfo, package y package-lock, next-env, next.config, eslint.config, y .nvmrc.
 
-Debe haber un archivo readme.md en el directorio raíz que describa paso a paso cómo montar en localhost la página generada dentro del directorio /front/src
+Es necesario reestructurar todo de tal forma que pueda ser levantado nuevamente mediante "npm run dev", aunque supongo que eso se hará desde /front/frontend
 
-Todos los archivos y directorios relevantes estarán contenidos en src.
+No olvidar reescribir .gitignore para adaptarlo a la nueva extructura.
+
+Atualizar también el archivo README para adaptarlo a la nueva estructura.
