@@ -1,1 +1,4 @@
-Vamos a construir sobre la ruta <base_url>/demo la réplica exacta de la página que se puede observar bajo la url https://demo.dashboardpack.com/admindek-html, dejando el resto del proyecto igual.
+Vamos a realizar un análisis de cada enlace de la url https://demo.dashboardpack.com/admindek-html, y vamos a replicar el destino de esos enlaces sobre los equivalentes en <base_url>/demo. La idea es poder contar con la estructura completa replicada en mi propio proyecto, ya que la deseo para poder utilizar todos estos templates como referencias futuras para mi proyecto.
+
+Por ejemplo: en layout > vertical hay un enlace a https://demo.dashboardpack.com/admindek-html/demo/layout-vertical.html
+En mi <base_url>/demo, le pusiste al mismo botón la url genérica "[<base_url>/demo/layout-vertical.html](http://localhost:3000/demo/layout-vertical.html)". Quiero poder replicar esa url en <base_url>/demo/layout-vertical (sin el .html). Y así por cada enlace que hay en la página.
