@@ -28,7 +28,15 @@ export type IconName =
   | "bolt"
   | "calendar"
   | "filter"
-  | "more";
+  | "more"
+  | "brandMark"
+  | "loginArrow"
+  | "mail"
+  | "lock"
+  | "eyeOff"
+  | "google"
+  | "facebook"
+  | "apple";
 
 const paths: Record<IconName, ReactNode> = {
   grid: (
@@ -150,6 +158,60 @@ const paths: Record<IconName, ReactNode> = {
       <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
       <circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none" />
     </>
+  ),
+  brandMark: (
+    <>
+      <circle cx="7" cy="15.4" r="4.6" fill="currentColor" stroke="none" />
+      <rect x="12.4" y="11.4" width="8.2" height="8.2" rx="1.1" fill="currentColor" stroke="none" />
+      <path d="M11.6 3.4 17.3 11.2H5.9z" fill="currentColor" stroke="none" />
+    </>
+  ),
+  loginArrow: (
+    <>
+      <path d="M14 3.2h4.3A2.5 2.5 0 0 1 20.8 5.7v12.6a2.5 2.5 0 0 1-2.5 2.5H14" strokeWidth="2" />
+      <path d="M2.8 12h11m0 0-4.2-4.2M13.8 12l-4.2 4.2" strokeWidth="2" />
+    </>
+  ),
+  mail: (
+    <>
+      <rect x="2.6" y="5" width="18.8" height="14" rx="2.4" />
+      <path d="m3.6 7.2 7.2 5.4a2 2 0 0 0 2.4 0l7.2-5.4" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="4.6" y="10" width="14.8" height="10.8" rx="2.4" fill="currentColor" stroke="none" />
+      <path d="M8 10V7.4a4 4 0 0 1 8 0V10" strokeWidth="2" />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+      <path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7" />
+      <path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+      <path d="M2 2l20 20" />
+    </>
+  ),
+  google: (
+    <path
+      fill="currentColor"
+      stroke="none"
+      d="M23.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.2 3.5-8.8zM12 24c3.2 0 6-1.1 7.9-2.9l-3.8-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24zM5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8zM12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1C6.2 6.9 8.9 4.8 12 4.8z"
+    />
+  ),
+  facebook: (
+    <path
+      fill="currentColor"
+      stroke="none"
+      d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.5c-.3 0-1.2-.1-2.3-.1-2.2 0-3.7 1.3-3.7 3.8v2.3H8v3h2.6V21z"
+    />
+  ),
+  apple: (
+    <path
+      fill="currentColor"
+      stroke="none"
+      d="M16.4 1.4c0 1.1-.4 2.2-1.3 3.2-1 1.1-2.2 1.8-3.5 1.7 0-1.2.5-2.4 1.3-3.3.4-.5 1-.9 1.6-1.2.6-.3 1.3-.5 1.8-.5zM20.9 17c-.3.8-.5 1.1-.9 1.8-.6 1-1.5 2.2-2.5 2.2-.9 0-1.2-.6-2.5-.6-1.3 0-1.6.6-2.5.6-1 0-1.8-1-2.4-2-1.7-2.6-2.2-5.7-1.1-7.3.8-1.2 1.9-1.9 3.1-1.9 1 0 1.7.6 2.5.6.8 0 1.3-.6 2.5-.6 1 0 2 .5 2.8 1.4-2.5 1.4-2.1 4.8.6 5.8z"
+    />
   ),
 };
 
