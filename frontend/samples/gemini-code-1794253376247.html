@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in with email - Ebolt</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body, html {
+            height: 100%;
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow-x: hidden;
+        }
+        /* Fondo de cielo con nubes e ilusión de arcos sutiles */
+        .bg-sky {
+            position: relative;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #6bb3ed 0%, #b3daf5 40%, #e2eff7 70%, #ffffff 100%);
+            background-image: url('https://images.unsplash.com/photo-1534447677768-be436bb09401?q=80&w=2000&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center bottom;
+        }
+        
+        /* Capa de arcos decorativos sutiles de fondo */
+        .bg-sky::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 800px;
+            height: 800px;
+            border: 2px dashed rgba(255, 255, 255, 0.25);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .navbar-brand-custom {
+            position: absolute;
+            top: 24px;
+            left: 32px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #000;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            z-index: 10;
+        }
+
+        .brand-logo-box {
+            width: 32px;
+            height: 32px;
+            background-color: #121316;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+
+        /* Tarjeta central flotante con efecto translúcido / cristal suave */
+        .login-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 0 100px rgba(255, 255, 255, 0.5);
+            width: 100%;
+            max-width: 440px;
+            padding: 2.5rem 2.2rem;
+        }
+
+        /* Icono superior central */
+        .top-icon-badge {
+            width: 48px;
+            height: 48px;
+            background-color: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            margin: 0 auto 1.5rem auto;
+            color: #1a1a1a;
+            font-size: 1.1rem;
+        }
+
+        /* Campos de texto personalizados */
+        .input-group-custom {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .input-group-custom .form-control {
+            background-color: #f1f3f5;
+            border: 1px solid transparent;
+            border-radius: 0.85rem;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            font-size: 0.95rem;
+            color: #212529;
+            transition: all 0.2s;
+        }
+
+        .input-group-custom .form-control:focus {
+            background-color: #ffffff;
+            border-color: #ced4da;
+            box-shadow: none;
+        }
+
+        .input-group-custom .input-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+            font-size: 0.95rem;
+            pointer-events: none;
+        }
+
+        .input-group-custom .input-icon-right {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+            font-size: 0.95rem;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        /* Botón de acción principal oscuro */
+        .btn-dark-custom {
+            background: linear-gradient(135deg, #212529 0%, #1a1d20 100%);
+            border: none;
+            border-radius: 0.85rem;
+            padding: 0.75rem;
+            font-weight: 500;
+            color: #fff;
+            width: 100%;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: opacity 0.2s;
+        }
+
+        .btn-dark-custom:hover {
+            opacity: 0.9;
+            color: #fff;
+        }
+
+        /* Botones de redes sociales */
+        .social-btn {
+            background-color: #ffffff;
+            border: 1px solid #e9ecef;
+            border-radius: 0.85rem;
+            padding: 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #212529;
+            transition: background-color 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .social-btn:hover {
+            background-color: #f8f9fa;
+            border-color: #dee2e6;
+        }
+
+        .divider-text {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #adb5bd;
+            font-size: 0.8rem;
+            margin: 1.2rem 0;
+        }
+
+        .divider-text::before, .divider-text::after {
+            content: "";
+            flex: 1;
+            border-bottom: 1px dashed #dee2e6;
+        }
+
+        .divider-text:not(:empty)::before {
+            margin-right: .75em;
+        }
+
+        .divider-text:not(:empty)::after {
+            margin-left: .75em;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-sky d-flex flex-column align-items-center justify-content-center p-3">
+        
+        <!-- Logo superior izquierdo -->
+        <a href="#" class="navbar-brand-custom">
+            <div class="brand-logo-box">
+                <i class="fas fa-shapes fa-sm"></i>
+            </div>
+            Ebolt
+        </a>
+
+        <!-- Contenedor de la tarjeta de login -->
+        <div class="login-card">
+            
+            <!-- Icono superior -->
+            <div class="top-icon-badge">
+                <i class="fa-solid fa-arrow-right-to-bracket"></i>
+            </div>
+
+            <!-- Títulos -->
+            <div class="text-center mb-4">
+                <h4 class="fw-bold text-dark mb-2" style="letter-spacing: -0.3px;">Sign in with email</h4>
+                <p class="text-muted small px-2" style="line-height: 1.4;">Make a new doc to bring your words, data, and teams together. For free</p>
+            </div>
+
+            <!-- Formulario -->
+            <form>
+                <!-- Email -->
+                <div class="input-group-custom">
+                    <i class="far fa-envelope input-icon"></i>
+                    <input type="email" class="form-control" placeholder="Email" required>
+                </div>
+
+                <!-- Password -->
+                <div class="input-group-custom">
+                    <i class="fas fa-lock input-icon"></i>
+                    <input type="password" class="form-control" placeholder="Password" id="passwordField" required>
+                    <button type="button" class="input-icon-right" onclick="togglePassword()">
+                        <i class="far fa-eye-slash" id="toggleIcon"></i>
+                    </button>
+                </div>
+
+                <!-- Checkbox mantenerse logueado -->
+                <div class="d-flex justify-content-between align-items-center mb-3 px-1">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="rememberMe">
+                        <label class="form-check-label text-muted" style="font-size: 0.82rem;" for="rememberMe">Keep me signed in</label>
+                    </div>
+                    <a href="#" class="text-decoration-none text-dark fw-medium" style="font-size: 0.82rem;">Forgot password?</a>
+                </div>
+
+                <!-- Botón principal -->
+                <button type="submit" class="btn btn-dark-custom mb-3">Get Started</button>
+            </form>
+
+            <!-- Divisor -->
+            <div class="divider-text">Or sign in with</div>
+
+            <!-- Botones sociales -->
+            <div class="row g-2">
+                <div class="col-4">
+                    <button class="social-btn w-100">
+                        <i class="fab fa-google text-danger"></i>
+                    </button>
+                </div>
+                <div class="col-4">
+                    <button class="social-btn w-100">
+                        <i class="fab fa-facebook-f text-primary"></i>
+                    </button>
+                </div>
+                <div class="col-4">
+                    <button class="social-btn w-100">
+                        <i class="fab fa-apple text-dark"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function togglePassword() {
+            const passwordField = document.getElementById('passwordField');
+            const toggleIcon = document.getElementById('toggleIcon');
+            if (passwordField.type === 'password') {
+                passwordField.type = 'text';
+                toggleIcon.classList.remove('fa-eye-slash');
+                toggleIcon.classList.add('fa-eye');
+            } else {
+                passwordField.type = 'password';
+                toggleIcon.classList.remove('fa-eye');
+                toggleIcon.classList.add('fa-eye-slash');
+            }
+        }
+    </script>
+</body>
+</html>

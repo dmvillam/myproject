@@ -433,6 +433,19 @@ window.addEventListener('load', function () {
 });
 
 // active menu item detection function
+function normalizeMenuPath(url) {
+  try {
+    var path = new URL(url, window.location.origin).pathname;
+  } catch (e) {
+    return url;
+  }
+  path = path.replace(/^\/demo-site(?=\/)/, "");
+  path = path.replace(/^\/demo\/?/, "/");
+  path = path.replace(/\/index\.html$/, "/");
+  path = path.replace(/\.html$/, "");
+  return path.replace(/\/+$/, "") || "/";
+}
+
 function setActiveMenuItem() {
   var currentUrl = window.location.href.split(/[?#]/)[0];
   var menuLinks = document.querySelectorAll('.pc-sidebar .pc-navbar a');
@@ -448,7 +461,8 @@ function setActiveMenuItem() {
     var link = menuLinks[l];
     var linkUrl = link.href;
     
-    if (linkUrl === currentUrl && link.getAttribute('href') !== '' && link.getAttribute('href') !== '#!') {
+    var rawHref = link.getAttribute('href') || '';
+    if (rawHref.indexOf('/demo') === 0 && normalizeMenuPath(linkUrl) === normalizeMenuPath(currentUrl)) {
       // Add active class to the immediate parent (li)
       var menuItem = link.parentNode;
       menuItem.classList.add('active');
