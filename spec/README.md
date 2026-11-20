@@ -1,0 +1,49 @@
+# spec/ — Desarrollo dirigido por especificación
+
+Este directorio documenta el proyecto con el flujo de trabajo **Spec Driven Development (SDD)**: primero se define la especificación, después el plan técnico, luego las tareas y solo entonces se escribe el código.
+
+La `constitution/` contiene las reglas estables del proyecto y manda sobre cualquier feature. Cada feature vive en su propia carpeta dentro de `features/`.
+
+## Estado actual
+
+- `constitution/` está completo con la información disponible del proyecto.
+- `features/` está vacío: todavía no hay una primera feature acordada.
+- `features/.gitkeep` solo mantiene la carpeta en el repositorio; no es una feature.
+
+## Estructura
+
+```
+spec/
+├── README.md                ← este archivo
+├── constitution/            ← reglas estables del proyecto
+│   ├── mission.md           ← qué construimos, para quién y qué no es
+│   ├── tech-stack.md        ← tecnologías, convenciones y límites
+│   └── roadmap.md           ← estado y orden previsto de las features
+└── features/                ← una carpeta por feature (vacío por ahora)
+    └── NNN-nombre-feature/
+        ├── spec.md          ← qué hace + criterios de aceptación
+        ├── plan.md          ← cómo se implementa
+        └── tasks.md         ← checklist de tareas
+```
+
+## Flujo para una feature nueva
+
+1. Acordar el alcance con el usuario antes de crear archivos.
+2. Crear `features/NNN-nombre-feature/` con el siguiente número libre (`001`, `002`, …).
+3. Escribir `spec.md`: problema, comportamiento esperado, contrato de API si aplica y criterios de aceptación medibles.
+4. Escribir `plan.md`: enfoque técnico y decisiones, respetando `constitution/tech-stack.md`.
+5. Desglosar `tasks.md` y marcar el progreso.
+6. Implementar y validar con los comandos que define la constitución.
+7. Actualizar `constitution/roadmap.md` al terminar.
+
+## Reglas
+
+- La constitución manda: si una feature choca con `mission.md` o `tech-stack.md`, se replantea la feature, no la constitución.
+- No se implementa un módulo de negocio sin `spec.md` acordado.
+- No se crean carpetas en `features/` para ideas del backlog; primero se define la feature.
+- Los cambios de alcance se reflejan en la spec antes de tocar el código.
+
+## Referencias
+
+- `../AGENTS.md` — reglas de desarrollo y flujo de trabajo para agentes.
+- `../spec_template/` — plantilla original de la que nace esta carpeta; solo lectura.

@@ -1,0 +1,97 @@
+# Tech stack y convenciones
+
+## Tecnologías
+
+- **Frontend:** TypeScript estricto, Next.js 16.4.6 con App Router y React 19.3.
+- **Estilos:** CSS global con tokens en `frontend/app/globals.css`; sin Tailwind ni kit de UI en el frontend.
+- **Gráficos e iconos:** SVG propios; iconos desde `frontend/components/Icon.tsx`.
+- **Backend:** PHP 8.5 (Laravel exige `^8.3`), Laravel 13.17.
+- **API:** REST en JSON, versionada desde el inicio (`/api/v1/...`), con Eloquent API Resources.
+- **Base de datos:** SQLite en local. El motor de producción está por definir.
+- **Tests:** PHPUnit en el backend. El frontend todavía no tiene suite de tests; se valida con lint, typecheck y build.
+- **Runtime del frontend:** Node.js 22 LTS recomendado (`frontend/.nvmrc`).
+- **Despliegue:** por definir. El frontend se mantiene como export estático mientras `frontend/next.config.ts` declare `output: "export"`; el backend se despliega por separado.
+- **Autenticación:** pendiente de definir para la API. Fortify y passkeys existen en el starter kit del backend, pero no implican el esquema definitivo.
+
+## Archivos / módulos clave
+
+- `frontend/app/` — rutas, layout y estilos globales de la interfaz.
+- `frontend/components/` — componentes compartidos, navegación, iconos y gráficos SVG.
+- `frontend/data/` — datos de demostración del dashboard actual.
+- `frontend/next.config.ts` — configuración del export estático.
+- `backend/app/Http/Controllers/` — controladores web/Inertia actuales; los de la API irán separados por versión.
+- `backend/app/Models/` — modelos Eloquent.
+- `backend/routes/` — rutas web, de ajustes y de consola. `api.php` se añadirá al habilitar la API.
+- `backend/database/` — migraciones, factories y seeders.
+- `backend/tests/` — tests Feature y Unit con PHPUnit.
+- `AGENTS.md` — reglas de desarrollo y flujo de trabajo.
+- `spec/` — esta constitución y las specs de cada feature.
+
+## Comandos
+
+### Frontend (desde `frontend/`)
+
+- `npm install` — instala dependencias.
+- `npm run dev` — arranca el panel en `http://localhost:3000`.
+- `npm run lint` — revisa el estilo con ESLint.
+- `npm run typecheck` — comprueba TypeScript.
+- `npm run build` — genera el export estático en `frontend/out/`.
+- `npx serve out` — sirve el export estático.
+
+### Backend (desde `backend/`)
+
+- `php -v` — debe mostrar PHP 8.3 o superior antes de usar Artisan o Composer.
+- `composer run setup` — primera instalación: dependencias, `.env`, clave, migraciones y assets.
+- `composer run dev` — entorno de desarrollo de Laravel.
+- `php artisan serve` — solo la API en `http://localhost:8000`.
+- `php artisan migrate` — aplica migraciones pendientes.
+- `php artisan test --compact` — ejecuta los tests; acota con `--filter` o una ruta.
+- `composer run lint` — Pint.
+- `composer run types:check` — PHPStan/Larastan.
+- `composer run test` — comprobación completa: Pint, PHPStan y PHPUnit.
+
+## Modelo de datos / dominio
+
+Todavía no hay entidades, campos ni relaciones acordadas. Los módulos candidatos son:
+
+- Empresas y trabajadores.
+- Inventario y activos.
+- Cotizaciones.
+- Servicios de entrega.
+
+Los modelos `User`, passkeys y sesiones que trae el starter kit son infraestructura de autenticación, no el modelo de negocio. Cualquier entidad de dominio debe definirse en una `spec.md` antes de crear migraciones o modelos.
+
+## Convenciones
+
+- Código e identificadores en inglés; copy de interfaz en español, en sentence case.
+- La API es la única vía de acceso a los datos; el frontend no conoce la base de datos.
+- Define el contrato antes de implementar: recurso, métodos, payloads, validaciones, permisos, errores y paginación.
+- La API devuelve valores sin formatear (números, fechas ISO 8601, booleanos); el formato `es-ES` se aplica solo al mostrar.
+- Controladores finos: Form Requests para validar, API Resources para transformar, Policies para autorizar y acciones o servicios para la lógica de negocio.
+- Rutas REST con sustantivos en plural, códigos HTTP correctos y paginación en listados.
+- Controladores de API separados de los de Inertia y organizados por versión (`app/Http/Controllers/Api/V1/...`).
+- Las migraciones ya aplicadas no se editan; se crea una nueva.
+- Cada modelo nuevo debe tener factory y seeder; los tests usan factories.
+- Usa `php artisan make:` para crear archivos del backend y respeta las reglas de `backend/AGENTS.md`.
+
+## Estilo visual
+
+- Tokens de color, radios y sombras en `:root` y `[data-theme="dark"]`; no se hardcodean colores.
+- Tipografías: Sora para títulos, IBM Plex Sans para texto e IBM Plex Mono para datos técnicos.
+- Temas claro y oscuro obligatorios en toda pantalla nueva.
+- Breakpoints actuales en `globals.css`: 1280, 1024, 760 y 520 px.
+- Accesibilidad obligatoria: HTML semántico, foco visible, contraste suficiente, etiquetas y textos alternativos en gráficos.
+- Respeta `prefers-reduced-motion` en animaciones.
+
+## Límites duros
+
+- No implementar módulos, entidades o reglas de negocio sin una spec acordada.
+- No añadir dependencias nuevas (frontend o backend) sin pedir permiso.
+- No conectar el frontend directamente a la base de datos ni duplicar lógica del backend.
+- No exponer secretos, credenciales ni claves de servicio en el frontend.
+- No añadir Route Handlers, Server Actions, `cookies()`, `headers()` ni fetching de servidor que rompan el `output: "export"`; las llamadas a la API desde cliente sí son válidas.
+- No añadir pantallas Inertia nuevas ni lógica de presentación en `backend/resources/js`.
+- No editar `frontend/samples/` ni `spec_template/`; son material de referencia.
+- No asumir multiempresa, roles o permisos sin definirlos.
+- No usar `any`, `@ts-ignore` ni casts forzados sin justificarlo.
+- No ejecutar `migrate:fresh` ni borrar datos fuera de un entorno local.

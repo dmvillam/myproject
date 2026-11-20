@@ -15,7 +15,7 @@ Panel de administración para gestionar empresas y sus operaciones: trabajadores
 - No asumas multiempresa ni aislamiento de datos por empresa hasta que se defina explícitamente.
 - El dashboard de analítica actual (`/`), la réplica en `/demo` y la pantalla `/login` son el punto de partida visual, no la arquitectura final. `frontend/samples/` es solo una referencia de estructura.
 - `backend/` parte del Laravel React Starter Kit (Inertia, Fortify y passkeys). La arquitectura objetivo es una API REST consumida por `frontend/`; las vistas Inertia existentes no son el destino de la interfaz nueva.
-- `spec_template/` es una plantilla opcional de trabajo por especificación; no es código de la aplicación.
+- `spec/` recoge la constitución, el roadmap y las features del proyecto siguiendo SDD. `spec_template/` es la plantilla original de referencia; no es código de la aplicación.
 
 ## Stack
 
@@ -60,7 +60,10 @@ myproject/
 ├── AGENTS.md                 ← este archivo
 ├── README.md                 ← arranque del frontend en localhost y export estático
 ├── prompt.md                 ← notas de trabajo
-├── spec_template/            ← plantilla SDD opcional; solo lectura
+├── spec/                     ← constitución, roadmap y features del proyecto
+│   ├── constitution/         ← misión, stack y roadmap
+│   └── features/             ← vacío hasta definir la primera feature
+├── spec_template/            ← plantilla original SDD; solo lectura
 ├── frontend/                 ← aplicación Next.js (aquí se ejecuta npm)
 │   ├── package.json          ← scripts y dependencias
 │   ├── next.config.ts        ← output: "export" (sitio estático)
@@ -156,7 +159,7 @@ myproject/
 - No conectes el frontend directamente a la base de datos ni dupliques lógica del backend.
 - No expongas secretos, credenciales ni claves de servicio en el frontend.
 - No instales dependencias nuevas (charts, UI kits, icon packs, animaciones, paquetes PHP) sin pedir permiso.
-- No modifiques `frontend/samples/` ni `spec_template/`; son material de referencia.
+- No modifiques `frontend/samples/` ni `spec_template/`; son material de referencia. `spec/` sí se actualiza con cada feature acordada.
 - No copies el HTML/CSS del template de muestra; replica la estructura, no el código.
 - No uses `any`, `@ts-ignore` ni casts forzados sin justificarlo en el código.
 - No hardcodees colores fuera de los tokens ni dupliques estilos en línea.
@@ -181,5 +184,8 @@ myproject/
 - `backend/AGENTS.md` — reglas de Laravel Boost, herramientas y convenciones del backend.
 - `frontend/AGENTS.md` — reglas específicas de Next.js 16 que se regeneran con `next dev`; respétalas al tocar el frontend.
 - `frontend/samples/` — página de referencia visual de la que se toma la estructura.
-- `spec_template/` — plantilla opcional para documentar features con spec, plan y tareas.
+- `spec/README.md` — cómo usar la carpeta de especificación y el flujo de una feature.
+- `spec/constitution/` — misión, stack técnico y roadmap del proyecto.
+- `spec/features/` — una carpeta por feature; vacío hasta acordar la primera.
+- `spec_template/` — plantilla original de la que nace `spec/`; solo lectura.
 - `frontend/node_modules/next/dist/docs/` — documentación de la versión exacta de Next.js instalada; consúltala antes de usar APIs nuevas.
