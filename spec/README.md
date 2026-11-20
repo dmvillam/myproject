@@ -7,8 +7,8 @@ La `constitution/` contiene las reglas estables del proyecto y manda sobre cualq
 ## Estado actual
 
 - `constitution/` está completo con la información disponible del proyecto.
-- `features/` está vacío: todavía no hay una primera feature acordada.
-- `features/.gitkeep` solo mantiene la carpeta en el repositorio; no es una feature.
+- `features/001-login/` contiene la primera feature documentada: spec, plan y tareas. Todavía **no está implementada**.
+- No se crean carpetas de features adicionales hasta acordar la siguiente.
 
 ## Estructura
 
@@ -19,8 +19,8 @@ spec/
 │   ├── mission.md           ← qué construimos, para quién y qué no es
 │   ├── tech-stack.md        ← tecnologías, convenciones y límites
 │   └── roadmap.md           ← estado y orden previsto de las features
-└── features/                ← una carpeta por feature (vacío por ahora)
-    └── NNN-nombre-feature/
+└── features/                ← una carpeta por feature
+    └── 001-login/
         ├── spec.md          ← qué hace + criterios de aceptación
         ├── plan.md          ← cómo se implementa
         └── tasks.md         ← checklist de tareas

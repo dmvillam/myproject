@@ -7,11 +7,11 @@
 - **Gráficos e iconos:** SVG propios; iconos desde `frontend/components/Icon.tsx`.
 - **Backend:** PHP 8.5 (Laravel exige `^8.3`), Laravel 13.17.
 - **API:** REST en JSON, versionada desde el inicio (`/api/v1/...`), con Eloquent API Resources.
-- **Base de datos:** SQLite en local. El motor de producción está por definir.
+- **Base de datos:** SQLite en local. El motor de producción está por definir. La feature 001 propone migrar a MySQL `myproject`.
 - **Tests:** PHPUnit en el backend. El frontend todavía no tiene suite de tests; se valida con lint, typecheck y build.
 - **Runtime del frontend:** Node.js 22 LTS recomendado (`frontend/.nvmrc`).
 - **Despliegue:** por definir. El frontend se mantiene como export estático mientras `frontend/next.config.ts` declare `output: "export"`; el backend se despliega por separado.
-- **Autenticación:** pendiente de definir para la API. Fortify y passkeys existen en el starter kit del backend, pero no implican el esquema definitivo.
+- **Autenticación:** pendiente de definir para la API. La feature 001 propone Sanctum SPA con cookies de sesión; ver `spec/features/001-login/`.
 
 ## Archivos / módulos clave
 

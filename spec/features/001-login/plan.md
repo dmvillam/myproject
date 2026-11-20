@@ -1,0 +1,342 @@
+# Plan técnico · 001 Login por API
+
+> **Estado:** propuesta. No ejecutar hasta aprobar las decisiones y la dependencia de Sanctum.
+
+## Enfoque
+
+Autenticación de SPA con **Laravel Sanctum en modo stateful**: el backend mantiene la sesión en una cookie `HttpOnly` y protege las escrituras con CSRF. El frontend no guarda tokens en JavaScript. La sesión se comprueba con `GET /api/v1/me`; como el frontend es un export estático, la protección de rutas se hace en un componente cliente.
+
+Flujo:
+
+1. El usuario abre `/`.
+2. `AuthGuard` llama a `GET /api/v1/me` con `credentials: "include"`.
+3. Sin sesión, redirige a `/login?next=%2F`.
+4. El formulario solicita `GET /sanctum/csrf-cookie`, envía `POST /api/v1/login` y, si recibe `200`, vuelve al destino seguro.
+5. Laravel autentica con `Auth::attempt`, regenera la sesión y, si `remember` es verdadero, emite la cookie persistente.
+
+## Decisiones
+
+| Tema | Decisión | Motivo |
+| --- | --- | --- |
+| Autenticación | Sanctum SPA con cookies de sesión | Vía oficial para SPA propio; evita tokens en `localStorage`. |
+| CSRF | Cookie `XSRF-TOKEN` + cabecera `X-XSRF-TOKEN` | Protege escrituras con cookies. |
+| Protección de rutas | Guard cliente en el layout protegido | `output: "export"` no soporta middleware/proxy ni redirecciones de servidor. |
+| Config frontend | `NEXT_PUBLIC_APP_URL` y `NEXT_PUBLIC_BACKEND_URL` | URLs centralizadas; `API_URL` y `CSRF_URL` se derivan. |
+| Config backend | `.env` + `config/` de Laravel | Laravel ya centraliza URL, sesión, CORS y Sanctum. |
+| Base de datos | MySQL `myproject` | Lo pedido; SQLite deja de ser el motor local. |
+| Seeder admin | Solo `local`/`testing`, idempotente | Evita crear un admin débil en producción. |
+| Dependencia nueva | `laravel/sanctum` mediante `php artisan install:api` | Requiere aprobación explícita antes de implementar. |
+
+### Alternativas descartadas
+
+- **Token Bearer en `localStorage`:** expone el token a XSS y obliga a gestionar expiración/renovación a mano.
+- **Sesión propia sin Sanctum en rutas `api`:** reimplementa CSRF, stateful domains y cookies; más superficie de error.
+- **Redirección desde middleware de Next.js:** no está disponible con `output: "export"`.
+- **Guardar solo un flag en el frontend:** no valida la sesión real ni sobrevive a una recarga.
+
+## Backend
+
+### Dependencia y rutas
+
+- Instalar Sanctum con `php artisan install:api --no-interaction` (crea `routes/api.php`, publica la configuración y añade la migración de tokens).
+- Añadir `$middleware->statefulApi();` en `backend/bootstrap/app.php`.
+- Añadir `HasApiTokens` a `App\Models\User`.
+- Crear `routes/api.php` con prefijo `v1`:
+
+```php
+Route::prefix('v1')->group(function () {
+    Route::post('/login', [AuthController::class, 'store'])
+        ->middleware('throttle:login');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/me', [AuthController::class, 'me']);
+    });
+});
+```
+
+El prefijo `/api` lo aporta Laravel; el resultado es `/api/v1/login` y `/api/v1/me`.
+
+### Archivos previstos
+
+- `backend/app/Http/Controllers/Api/V1/AuthController.php` — `store` y `me`.
+- `backend/app/Http/Requests/Api/V1/LoginRequest.php` — validación y normalización del correo.
+- `backend/app/Http/Resources/UserResource.php` — `id`, `name`, `email`.
+- `backend/app/Providers/AppServiceProvider.php` — rate limiter `login`.
+- `backend/config/cors.php` — origen del frontend y credenciales.
+- `backend/config/sanctum.php` — dominios stateful.
+- `backend/.env.example` — variables nuevas.
+- `backend/tests/Feature/Api/V1/Auth/LoginTest.php`.
+- `backend/tests/Feature/Api/V1/Auth/MeTest.php`.
+
+### LoginRequest
+
+- `email`: `required`, `string`, `email`, `max:255`; se normaliza a minúsculas y se recorta.
+- `password`: `required`, `string`; no se recorta.
+- `remember`: `sometimes`, `boolean`; por defecto `false`.
+- Mensajes de validación en español si se añaden traducciones; el frontend no depende del texto del backend.
+
+### AuthController
+
+`store`:
+
+1. Valida con `LoginRequest`.
+2. Ejecuta `Auth::attempt(['email' => ..., 'password' => ...], $request->boolean('remember'))`.
+3. Si falla, responde `401` con un mensaje genérico y no revela el motivo.
+4. Si acierta, `$request->session()->regenerate()`.
+5. Devuelve `200` con `UserResource`.
+
+`me`:
+
+- Devuelve `200` con `UserResource` o deja que `auth:sanctum` responda `401` en JSON.
+
+No se registran contraseñas ni tokens. No se devuelven campos sensibles.
+
+### Rate limiting
+
+En `AppServiceProvider::boot`:
+
+```php
+RateLimiter::for('login', function (Request $request) {
+    $email = Str::lower((string) $request->input('email'));
+
+    return Limit::perMinute(5)->by($email.'|'.$request->ip());
+});
+```
+
+El middleware `throttle:login` devuelve `429` y `Retry-After`.
+
+### CORS y sesión
+
+`config/cors.php`:
+
+- `paths`: `api/*`, `sanctum/csrf-cookie`.
+- `allowed_origins`: `[env('FRONTEND_URL', 'http://localhost:3000')]`.
+- `allowed_methods`: `GET`, `POST`, `OPTIONS`.
+- `allowed_headers`: `Content-Type`, `Accept`, `X-Requested-With`, `X-XSRF-TOKEN`.
+- `supports_credentials`: `true`.
+- No usar `*` con credenciales.
+
+`.env` local propuesto:
+
+```dotenv
+APP_NAME=MyProject
+APP_URL=http://localhost/myproject
+FRONTEND_URL=http://localhost:3000
+
+SANCTUM_STATEFUL_DOMAINS=localhost:3000,localhost,127.0.0.1:3000
+SESSION_DOMAIN=localhost
+SESSION_SECURE_COOKIE=false
+SESSION_SAME_SITE=lax
+```
+
+Producción, como ejemplo:
+
+```dotenv
+APP_URL=https://my.project
+FRONTEND_URL=https://app.my.project
+SANCTUM_STATEFUL_DOMAINS=app.my.project
+SESSION_DOMAIN=.my.project
+SESSION_SECURE_COOKIE=true
+SESSION_SAME_SITE=lax
+```
+
+Si frontend y backend quedaran en sitios distintos, habría que evaluar `SameSite=None` y sus implicaciones; no es el escenario previsto.
+
+### Cookies y CSRF
+
+- `SESSION_PATH=/` para que el frontend pueda leer `XSRF-TOKEN`. La cookie de sesión sigue siendo `HttpOnly`.
+- `XSRF-TOKEN` no es `HttpOnly`; el frontend la lee y la envía como `X-XSRF-TOKEN`.
+- El frontend usa `credentials: "include"` en todas las llamadas.
+- No se usa `localStorage` ni `sessionStorage` para credenciales.
+
+### Base de datos
+
+1. Crear la base con MySQL de XAMPP:
+
+```sql
+CREATE DATABASE IF NOT EXISTS myproject
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+```
+
+2. Actualizar `backend/.env`:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=myproject
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+3. Ejecutar con PHP 8.3+:
+
+```bash
+php artisan config:clear
+php artisan migrate --seed
+```
+
+### Seeder del administrador
+
+- Crear `backend/database/seeders/AdminUserSeeder.php`.
+- Guardar con `User::updateOrCreate(['email' => 'admin@my.project'], [...])`.
+- Asignar `name = Administrador`, `password = 12345678`, `email_verified_at = now()`.
+- El cast `hashed` del modelo se encarga del hash.
+- Ejecutar solo en `local` o `testing`; en otros entornos no crear el usuario.
+- `DatabaseSeeder` llama a `AdminUserSeeder` y deja de crear el usuario de prueba genérico.
+- Verificar con `Hash::check('12345678', $user->password)`.
+
+## Frontend
+
+### Configuración centralizada
+
+- Crear `frontend/config/env.ts`.
+- Variables:
+  - `NEXT_PUBLIC_APP_URL` — origen del frontend.
+  - `NEXT_PUBLIC_BACKEND_URL` — origen del backend, sin `/api/v1`.
+- Derivados:
+  - `env.appUrl`
+  - `env.backendUrl`
+  - `env.apiUrl = ${backendUrl}/api/v1`
+  - `env.csrfUrl = ${backendUrl}/sanctum/csrf-cookie`
+- Normalizar barras finales y validar con `new URL`.
+- Referenciar `process.env.NEXT_PUBLIC_*` de forma estática; Next los incorpora en build.
+- Si falta o es inválida una variable, lanzar un error claro al cargar el módulo.
+- Ningún otro archivo lee `process.env.NEXT_PUBLIC_*`.
+
+Archivos:
+
+- `frontend/.env.example`:
+
+```dotenv
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_BACKEND_URL=http://localhost/myproject
+```
+
+- `frontend/.env.local` — mismos valores para desarrollo; no se versiona.
+- `.gitignore` — permitir `.env.example` y seguir ignorando `.env.local`.
+
+### Cliente API
+
+`frontend/lib/api.ts`:
+
+- `getCookie(name)`.
+- `ensureCsrfCookie()` — `GET env.csrfUrl` con `credentials: "include"`.
+- `apiFetch<T>(path, init)`:
+  - Base `env.apiUrl`.
+  - `credentials: "include"`.
+  - `Accept: application/json`.
+  - `Content-Type: application/json` cuando hay body.
+  - `X-XSRF-TOKEN` con el valor de la cookie `XSRF-TOKEN` decodificado con `decodeURIComponent`, si existe.
+  - `cache: "no-store"`.
+  - Errores normalizados en `ApiError` con `status` y payload.
+
+`frontend/lib/auth.ts`:
+
+- Tipos `AuthUser`, `LoginPayload`.
+- `login(payload)` → `POST /login`.
+- `me()` → `GET /me`.
+- Sin dependencias nuevas.
+
+### Protección de rutas
+
+- Mover el dashboard actual de `frontend/app/page.tsx` a `frontend/app/(app)/page.tsx`.
+- Crear `frontend/app/(app)/layout.tsx` que renderice `<AuthGuard>{children}</AuthGuard>`.
+- `AuthGuard` es cliente y:
+  - Consulta `me()` al montar.
+  - Mientras carga, muestra un estado accesible y no renderiza el contenido protegido.
+  - En `401`, redirige a `/login?next=<ruta actual>` con `router.replace`.
+  - En error de red, muestra un estado de error con reintento; no muestra el contenido.
+  - No redirige si ya está en `/login`.
+- `next` se construye con `pathname + search` y se valida antes de usarlo.
+- El guard es solo de interfaz: la API sigue siendo la autoridad y devuelve `401` cuando corresponde.
+
+### Pantalla de login
+
+- Mantener `frontend/app/login/page.tsx` como Server Component con metadatos.
+- Extraer `frontend/app/login/LoginForm.tsx` como Client Component.
+- Campos:
+  - Correo (`type="email"`, `autoComplete="email"`).
+  - Contraseña (`type="password"`, `autoComplete="current-password"`).
+  - `remember` booleano.
+  - Mostrar/ocultar contraseña con botón accesible.
+- Envío:
+  1. Validación cliente.
+  2. `ensureCsrfCookie()`.
+  3. `login()`.
+  4. `router.replace(safeNext)`.
+- Errores:
+  - `401` → «Correo o contraseña incorrectos.»
+  - `422` → mensaje de revisión y errores por campo si llegan.
+  - `429` → «Demasiados intentos. Espera un minuto e inténtalo de nuevo.»
+  - Red/5xx → «No se pudo conectar con el servidor.»
+- Estados:
+  - Botón deshabilitado y texto de carga.
+  - `aria-live` para errores.
+  - Foco en el primer campo inválido.
+- Copy en español y sin controles muertos:
+  - Traducir textos de plantilla.
+  - Retirar temporalmente «Forgot password?» y los botones sociales hasta que existan sus features.
+  - Mantener la composición visual y los estilos existentes; añadir solo clases para error/carga.
+- `next` seguro:
+  - Debe empezar por `/`.
+  - Rechazar `//`, `/\`, URLs absolutas y `/login`.
+  - Si no es válido, usar `/`.
+
+### Variables de entorno y build
+
+- `NEXT_PUBLIC_*` se inlinean en el export estático.
+- Documentar que cambiar la URL del backend exige `npm run build`.
+- En desarrollo, `npm run dev` carga `.env.local`.
+- No usar `NEXT_PUBLIC_*` para secretos.
+
+## Pruebas
+
+### Backend
+
+- Login correcto: `200`, usuario seguro, sesión autenticada.
+- Login con `remember=true`: se emite la cookie persistente.
+- Credenciales incorrectas: `401` genérico.
+- Campos ausentes o inválidos: `422`.
+- Sexto intento en un minuto: `429` con `Retry-After`.
+- `GET /me` sin sesión: `401`.
+- `GET /me` con sesión: `200` y solo campos públicos.
+- Seeder: crea el admin, contraseña verificable y es idempotente.
+- Ejecutar `composer run test` o, para acotar, `php artisan test --compact --filter=Login`.
+
+### Frontend
+
+- `npm run lint`.
+- `npm run typecheck`.
+- `npm run build` con Node 22.
+- Verificación manual:
+  - `/` sin sesión → `/login?next=%2F`.
+  - Login correcto → vuelta a `/`.
+  - Recarga de `/` → sigue autenticado.
+  - `remember` activo → sesión tras reiniciar el navegador.
+  - Credenciales incorrectas → error y sin redirección.
+  - Sexto intento → mensaje de límite.
+  - `next` malicioso (`https://evil.test`, `//evil.test`) → se ignora.
+  - 390 px y 1440 px; foco visible; errores anunciados.
+
+## Orden de implementación
+
+1. Aprobar decisiones y dependencia.
+2. Crear la base `myproject` y configurar el backend.
+3. Instalar Sanctum y configurar CORS, sesión y stateful API.
+4. Implementar backend, seeder y tests; validar con PHPUnit y Pint.
+5. Crear la configuración centralizada del frontend y el cliente API.
+6. Implementar el formulario de login y el guard de rutas.
+7. Ejecutar checks de frontend y probar el flujo completo contra XAMPP.
+8. Actualizar `spec/constitution/roadmap.md` y la documentación afectada.
+
+## Riesgos y mitigaciones
+
+- **Cookies entre puertos:** frontend en `:3000` y backend en `:80` comparten sitio `localhost`; se debe verificar que el navegador envía la sesión y permite leer `XSRF-TOKEN`.
+- **Subdirectorio de XAMPP:** `APP_URL` y las rutas deben incluir `/myproject`; probar el flujo real y no solo `php artisan serve`.
+- **CORS mal configurado:** usar origen exacto y `supports_credentials=true`; probar preflight.
+- **Contraseña débil:** `12345678` es solo para desarrollo; el seeder se bloquea fuera de `local`/`testing`.
+- **Export estático:** el guard cliente no sustituye la autorización del backend; ningún dato sensible puede estar en el bundle.
+- **Sin logout:** la sesión se mantiene hasta caducar o hasta borrar cookies. Se recomienda una feature 002 de cierre de sesión.
+- **Dependencia nueva:** Sanctum debe aprobarse antes de ejecutar las tareas.
