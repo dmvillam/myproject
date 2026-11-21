@@ -26,6 +26,8 @@ Flujo:
 | Base de datos | MySQL `myproject` | Lo pedido; SQLite deja de ser el motor local. |
 | Seeder admin | Solo `local`/`testing`, idempotente | Evita crear un admin débil en producción. |
 | Dependencia nueva | `laravel/sanctum` mediante `php artisan install:api` | Requiere aprobación explícita antes de implementar. |
+| Auditoría | Tabla `login_attempts` append-only | Registra logins correctos y fallidos sin datos sensibles. |
+| Usuarios | Tabla `users` existente | Única fuente de credenciales; la auditoría solo la referencia. |
 
 ### Alternativas descartadas
 
@@ -58,6 +60,10 @@ El prefijo `/api` lo aporta Laravel; el resultado es `/api/v1/login` y `/api/v1/
 
 ### Archivos previstos
 
+- `backend/database/migrations/..._create_login_attempts_table.php` — nueva tabla de auditoría.
+- `backend/app/Models/LoginAttempt.php` — modelo de la auditoría.
+- `backend/app/Models/User.php` — relación `loginAttempts`.
+- `backend/database/factories/LoginAttemptFactory.php` — datos de prueba.
 - `backend/app/Http/Controllers/Api/V1/AuthController.php` — `store` y `me`.
 - `backend/app/Http/Requests/Api/V1/LoginRequest.php` — validación y normalización del correo.
 - `backend/app/Http/Resources/UserResource.php` — `id`, `name`, `email`.
@@ -67,6 +73,7 @@ El prefijo `/api` lo aporta Laravel; el resultado es `/api/v1/login` y `/api/v1/
 - `backend/.env.example` — variables nuevas.
 - `backend/tests/Feature/Api/V1/Auth/LoginTest.php`.
 - `backend/tests/Feature/Api/V1/Auth/MeTest.php`.
+- `backend/tests/Feature/Api/V1/Auth/LoginAttemptTest.php`.
 
 ### LoginRequest
 
@@ -81,15 +88,55 @@ El prefijo `/api` lo aporta Laravel; el resultado es `/api/v1/login` y `/api/v1/
 
 1. Valida con `LoginRequest`.
 2. Ejecuta `Auth::attempt(['email' => ..., 'password' => ...], $request->boolean('remember'))`.
-3. Si falla, responde `401` con un mensaje genérico y no revela el motivo.
-4. Si acierta, `$request->session()->regenerate()`.
-5. Devuelve `200` con `UserResource`.
+3. Crea una fila en `login_attempts` con el resultado, el correo normalizado, IP, User-Agent, `remember` y `user_id` si se puede resolver.
+4. Si falla, responde `401` con un mensaje genérico y no revela el motivo.
+5. Si acierta, `$request->session()->regenerate()`.
+6. Devuelve `200` con `UserResource`.
 
 `me`:
 
 - Devuelve `200` con `UserResource` o deja que `auth:sanctum` responda `401` en JSON.
 
 No se registran contraseñas ni tokens. No se devuelven campos sensibles.
+
+### Modelo `login_attempts`
+
+Migración:
+
+- `id`.
+- `user_id` nullable, FK a `users.id` con `nullOnDelete`.
+- `email` string(255), normalizado.
+- `ip_address` string(45), nullable.
+- `user_agent` text, nullable; se trunca a 512 caracteres antes de guardar.
+- `successful` boolean, por defecto `false`.
+- `remember` boolean, por defecto `false`.
+- `created_at` timestamp con valor actual; sin `updated_at`.
+- Índices: `(user_id, created_at)`, `(email, created_at)` y `created_at`.
+- Sin claves foráneas en cascada que borren historial: al borrar un usuario, `user_id` pasa a `null`.
+
+Modelo `LoginAttempt`:
+
+- `belongsTo(User::class)`.
+- `User::loginAttempts()` con `hasMany(LoginAttempt::class)`.
+- Solo `created_at`; se desactiva `updated_at`.
+- Sigue el patrón de atributos del modelo `User` (`#[Fillable]`).
+- Factory `LoginAttemptFactory` con valores por defecto válidos.
+
+Contenido permitido:
+
+- `user_id`, `email`, `ip_address`, `user_agent`, `successful`, `remember`, `created_at`.
+
+Contenido prohibido:
+
+- Contraseñas, hashes, tokens, cookies, IDs de sesión y cuerpos completos de peticiones.
+- Cualquier dato que no sea necesario para auditar el intento.
+
+Registro:
+
+- Login correcto: `successful = true`, `user_id = $request->user()->id`, `remember` con el valor solicitado.
+- Login fallido: `successful = false`, `remember = false`, `user_id` resuelto por correo si existe o `null`.
+- La inserción es síncrona; si falla, la excepción se propaga y no se silencia.
+- Los `422` y `429` no llegan al controlador y no se registran en esta feature.
 
 ### Rate limiting
 
@@ -296,13 +343,17 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost/myproject
 ### Backend
 
 - Login correcto: `200`, usuario seguro, sesión autenticada.
-- Login con `remember=true`: se emite la cookie persistente.
-- Credenciales incorrectas: `401` genérico.
-- Campos ausentes o inválidos: `422`.
-- Sexto intento en un minuto: `429` con `Retry-After`.
+- Login correcto: crea una fila en `login_attempts` con `successful = true`, `user_id`, correo, IP, User-Agent y `remember`.
+- Login con `remember=true`: se emite la cookie persistente y se registra `remember = true`.
+- Credenciales incorrectas: `401` genérico y fila con `successful = false`.
+- El intento fallido no guarda contraseña, tokens, cookies ni ID de sesión.
+- Correo inexistente: fila con `user_id = null` y el correo intentado.
+- Campos ausentes o inválidos: `422` y sin fila nueva.
+- Sexto intento en un minuto: `429` con `Retry-After`; no se registra en esta feature.
 - `GET /me` sin sesión: `401`.
 - `GET /me` con sesión: `200` y solo campos públicos.
-- Seeder: crea el admin, contraseña verificable y es idempotente.
+- Seeder: crea el admin en `users`, contraseña verificable y es idempotente.
+- Relación `User::loginAttempts()` y factory `LoginAttemptFactory`.
 - Ejecutar `composer run test` o, para acotar, `php artisan test --compact --filter=Login`.
 
 ### Frontend
@@ -325,11 +376,12 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost/myproject
 1. Aprobar decisiones y dependencia.
 2. Crear la base `myproject` y configurar el backend.
 3. Instalar Sanctum y configurar CORS, sesión y stateful API.
-4. Implementar backend, seeder y tests; validar con PHPUnit y Pint.
-5. Crear la configuración centralizada del frontend y el cliente API.
-6. Implementar el formulario de login y el guard de rutas.
-7. Ejecutar checks de frontend y probar el flujo completo contra XAMPP.
-8. Actualizar `spec/constitution/roadmap.md` y la documentación afectada.
+4. Crear la migración, el modelo, la relación y la factory de `login_attempts`.
+5. Implementar backend, seeder y tests; validar con PHPUnit y Pint.
+6. Crear la configuración centralizada del frontend y el cliente API.
+7. Implementar el formulario de login y el guard de rutas.
+8. Ejecutar checks de frontend y probar el flujo completo contra XAMPP.
+9. Actualizar `spec/constitution/roadmap.md` y la documentación afectada.
 
 ## Riesgos y mitigaciones
 
@@ -339,4 +391,7 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost/myproject
 - **Contraseña débil:** `12345678` es solo para desarrollo; el seeder se bloquea fuera de `local`/`testing`.
 - **Export estático:** el guard cliente no sustituye la autorización del backend; ningún dato sensible puede estar en el bundle.
 - **Sin logout:** la sesión se mantiene hasta caducar o hasta borrar cookies. Se recomienda una feature 002 de cierre de sesión.
+- **Datos personales en la auditoría:** `login_attempts` guarda correo, IP y User-Agent. Se debe restringir el acceso y definir su retención antes de producción.
+- **IP detrás de proxy:** `$request->ip()` depende de los proxies de confianza; en producción habrá que configurarlos para no guardar la IP del balanceador.
+- **Fallo al registrar el intento:** la inserción es síncrona y una excepción se propaga; no se silencia para no perder auditoría.
 - **Dependencia nueva:** Sanctum debe aprobarse antes de ejecutar las tareas.

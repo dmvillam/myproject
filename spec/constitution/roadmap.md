@@ -8,7 +8,7 @@ Todavía no hay features completadas. La base visual del frontend y el starter d
 
 ## Siguiente 🔜
 
-1. **001 · Login por API** — autenticación con sesión, `remember` y protección de rutas. Spec, plan y tareas listos; pendiente de aprobación y de la dependencia Sanctum.
+1. **001 · Login por API** — autenticación con sesión, `remember`, protección de rutas y registro de intentos en `login_attempts`. Spec, plan y tareas listos; pendiente de aprobación y de la dependencia Sanctum.
 
 ## Backlog / ideas 💡
 

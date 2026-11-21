@@ -22,8 +22,10 @@ Permitir que un usuario inicie sesión contra la API Laravel, mantenga la sesió
 - Configuración centralizada de la URL del frontend y del backend en el frontend.
 - Configuración centralizada del backend en `.env` y `config/`.
 - Base de datos MySQL `myproject`.
+- Uso de la tabla `users` existente como origen único de usuarios y credenciales.
+- Nueva tabla `login_attempts` para registrar los intentos de inicio de sesión, correctos y fallidos.
 - Usuario inicial `admin@my.project` con contraseña `12345678`, solo para desarrollo local.
-- Tests de backend para login, sesión, validación y límite de intentos.
+- Tests de backend para login, sesión, validación, límite de intentos y registro de intentos.
 
 ### Fuera de alcance
 
@@ -34,6 +36,8 @@ Permitir que un usuario inicie sesión contra la API Laravel, mantenga la sesió
 - Verificación de correo, 2FA, passkeys y login social.
 - Multiempresa o aislamiento de datos por empresa.
 - Rediseño visual completo de la pantalla de login.
+- Pantalla o endpoint para consultar el historial de inicios de sesión.
+- Purga automática, alertas o reportes sobre `login_attempts`.
 
 ## Rutas y configuración
 
@@ -55,6 +59,9 @@ El frontend nunca debe componer URLs de API a mano fuera de `frontend/config/env
 - **FR-6 · Sesión existente:** al recargar `/`, el frontend consulta `GET {API_URL}/me` y mantiene la sesión si la cookie es válida.
 - **FR-7 · Errores:** credenciales incorrectas, validación, exceso de intentos y fallo de red muestran mensajes claros y accesibles, sin revelar si el correo existe.
 - **FR-8 · Carga:** el botón se deshabilita mientras se envía y la pantalla muestra un estado de carga; no se envían peticiones duplicadas.
+- **FR-9 · Registro correcto:** cada login válido inserta una fila en `login_attempts` con el usuario, correo, IP, usuario de navegador y valor de `remember`.
+- **FR-10 · Registro fallido:** cada intento con credenciales incorrectas inserta una fila con `successful = false`, el correo intentado y los mismos metadatos, sin contraseña.
+- **FR-11 · Tabla de usuarios:** los usuarios, incluido el inicial, viven en la tabla `users`; `login_attempts` solo referencia al usuario y no duplica credenciales.
 
 ## Contrato de API
 
@@ -95,6 +102,44 @@ Respuestas:
 
 Antes de la primera petición de escritura, el frontend solicita `GET {BACKEND_URL}/sanctum/csrf-cookie` y envía el valor de la cookie `XSRF-TOKEN` en `X-XSRF-TOKEN`.
 
+## Modelo de datos
+
+### `users` (existente)
+
+- Es la única tabla de usuarios y credenciales.
+- Campos relevantes: `id`, `name`, `email`, `password`, `remember_token`, `email_verified_at`, `created_at`, `updated_at`.
+- El usuario inicial y cualquier usuario futuro se crean aquí.
+- El modelo `User` ya usa el cast `hashed` para la contraseña.
+
+### `login_attempts` (nueva)
+
+Tabla append-only para auditar intentos de login.
+
+| Campo | Tipo | Reglas |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clave primaria. |
+| `user_id` | bigint unsigned, nullable | FK a `users.id` con `nullOnDelete`. Se resuelve por correo si el usuario existe. |
+| `email` | string(255) | Correo normalizado que se intentó usar. |
+| `ip_address` | string(45), nullable | IP del cliente. |
+| `user_agent` | text, nullable | User-Agent, truncado a 512 caracteres. |
+| `successful` | boolean | `true` si el login fue correcto; `false` si falló. |
+| `remember` | boolean | Valor solicitado; `false` en intentos fallidos. |
+| `created_at` | timestamp | Momento del intento; sin `updated_at` porque es append-only. |
+
+Índices:
+
+- `(user_id, created_at)` para historial por usuario.
+- `(email, created_at)` para investigar intentos por correo.
+- `created_at` para consultas por periodo.
+- Clave foránea `user_id` con `nullOnDelete`.
+
+Reglas:
+
+- Nunca se guardan contraseñas, tokens, cookies, IDs de sesión ni el cuerpo completo de la petición.
+- Los intentos rechazados por validación (`422`) o por rate limit (`429`) no llegan al controlador y no se registran en esta feature.
+- No habrá endpoint público para leer `login_attempts` en esta feature.
+- La retención de estos datos es una decisión pendiente; no se implementa purga automática todavía.
+
 ## Requisitos de seguridad
 
 - **SEC-1 · Contraseñas:** se guardan con el cast `hashed` de Laravel; nunca se devuelven ni se registran.
@@ -107,6 +152,9 @@ Antes de la primera petición de escritura, el frontend solicita `GET {BACKEND_U
 - **SEC-8 · Tokens:** no se guardan tokens en `localStorage` ni `sessionStorage`.
 - **SEC-9 · Datos:** la respuesta solo incluye `id`, `name` y `email`; nunca `password`, `remember_token` ni secretos 2FA.
 - **SEC-10 · Redirección:** `next` solo acepta rutas internas que empiecen por `/` y no sean `//`, `/\` ni `/login`.
+- **SEC-11 · Auditoría:** `login_attempts` no guarda contraseñas, tokens, cookies ni IDs de sesión.
+- **SEC-12 · Acceso a la auditoría:** la tabla no se expone por API en esta feature; solo se consulta desde la base de datos o un backoffice futuro.
+- **SEC-13 · Datos personales:** correo, IP y User-Agent son datos personales; se limitan a lo necesario y su retención se definirá antes de producción.
 
 ## Requisitos de configuración
 
@@ -140,11 +188,14 @@ Antes de la primera petición de escritura, el frontend solicita `GET {BACKEND_U
 6. Enviar el formulario sin correo o contraseña muestra validación accesible y no llama a la API.
 7. El sexto intento en un minuto devuelve `429` y un mensaje de espera.
 8. `GET /api/v1/me` devuelve `401` sin sesión y `200` con sesión.
-9. La base `myproject` existe, las migraciones están aplicadas y el usuario inicial puede autenticarse.
+9. La base `myproject` existe, las migraciones están aplicadas y el usuario inicial puede autenticarse desde la tabla `users`.
 10. Cambiar `NEXT_PUBLIC_BACKEND_URL` y reconstruir apunta todas las llamadas al nuevo backend.
 11. Las cookies de sesión son `HttpOnly`; `XSRF-TOKEN` es legible por el frontend y se envía en `X-XSRF-TOKEN`.
-12. El login funciona en 390 px y 1440 px, con foco visible, etiquetas y errores anunciados.
-13. `npm run lint`, `npm run typecheck`, `npm run build`, Pint, PHPStan y los tests del backend pasan.
+12. Un login correcto crea una fila en `login_attempts` con `successful = true`, `user_id` del usuario, correo, IP, User-Agent y `remember`.
+13. Un login con credenciales incorrectas crea una fila con `successful = false`, el correo intentado y sin contraseña ni tokens.
+14. La tabla `login_attempts` no guarda contraseñas, cookies, IDs de sesión ni cuerpos completos de peticiones.
+15. El login funciona en 390 px y 1440 px, con foco visible, etiquetas y errores anunciados.
+16. `npm run lint`, `npm run typecheck`, `npm run build`, Pint, PHPStan y los tests del backend pasan.
 
 ## Decisiones pendientes de aprobación
 
@@ -152,3 +203,4 @@ Antes de la primera petición de escritura, el frontend solicita `GET {BACKEND_U
 - Mantener el frontend como export estático y proteger rutas en cliente. Si se abandona `output: "export"`, se puede mover la protección a middleware o a un servidor.
 - Confirmar los dominios de producción y que frontend y backend compartan sitio para las cookies.
 - Confirmar si el login debe conservar la composición visual actual o si el rediseño se trata en otra feature.
+- Definir la retención de `login_attempts` y si se registrarán también los intentos bloqueados por rate limit en una feature posterior.

@@ -52,14 +52,19 @@
 
 ## Modelo de datos / dominio
 
-Todavía no hay entidades, campos ni relaciones acordadas. Los módulos candidatos son:
+Todavía no hay entidades de negocio acordadas. Los módulos candidatos son:
 
 - Empresas y trabajadores.
 - Inventario y activos.
 - Cotizaciones.
 - Servicios de entrega.
 
-Los modelos `User`, passkeys y sesiones que trae el starter kit son infraestructura de autenticación, no el modelo de negocio. Cualquier entidad de dominio debe definirse en una `spec.md` antes de crear migraciones o modelos.
+La feature 001 define el modelo de autenticación:
+
+- `users` — tabla existente y única fuente de usuarios y credenciales. El usuario inicial se crea aquí.
+- `login_attempts` — auditoría append-only de intentos de login correctos y fallidos; referencia a `users`, correo, IP, User-Agent, `successful`, `remember` y `created_at`. No guarda contraseñas, tokens, cookies ni IDs de sesión.
+
+Los modelos `User`, passkeys y sesiones que trae el starter kit son infraestructura de autenticación. Cualquier entidad de dominio nueva debe definirse en una `spec.md` antes de crear migraciones o modelos.
 
 ## Convenciones
 
