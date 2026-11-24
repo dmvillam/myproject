@@ -62,11 +62,6 @@
   color: #fff;
 }
 
-.brand:focus-visible {
-  outline-color: #fff;
-  border-radius: 8px;
-}
-
 /* Tarjeta central translúcida */
 .card {
   width: 100%;
@@ -132,8 +127,11 @@
 
 /* Campos de texto */
 .field {
-  position: relative;
   margin-bottom: 1rem;
+}
+
+.control {
+  position: relative;
 }
 
 .input {
@@ -147,6 +145,10 @@
   font-size: 0.95rem;
   line-height: 1.5;
   transition: all 0.2s;
+}
+
+.inputWithAction {
+  padding-right: 2.9rem;
 }
 
 .input::placeholder {
@@ -166,6 +168,14 @@
   box-shadow: 0 0 0 3px rgba(33, 37, 41, 0.14);
 }
 
+.inputError,
+.inputError:focus,
+.inputError:focus-visible {
+  border-color: #b4472e;
+  background-color: #fff6f4;
+  box-shadow: 0 0 0 3px rgba(180, 71, 46, 0.14);
+}
+
 .fieldIcon {
   position: absolute;
   top: 50%;
@@ -178,13 +188,49 @@
 .reveal {
   position: absolute;
   top: 50%;
-  right: 1rem;
+  right: 0.65rem;
   display: flex;
-  color: #6c757d;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #5c6770;
   transform: translateY(-50%);
 }
 
-/* Recordarme y enlace de contraseña */
+.reveal:hover {
+  background-color: rgba(33, 37, 41, 0.06);
+}
+
+.reveal:focus-visible {
+  outline: 2px solid #212529;
+  outline-offset: 1px;
+}
+
+.fieldError {
+  margin: 0.4rem 0 0;
+  padding-left: 0.25rem;
+  color: #a13a26;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.error {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgba(180, 71, 46, 0.35);
+  border-radius: 0.85rem;
+  background-color: #fdf1ee;
+  color: #8a2c15;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* Recordarme */
 .options {
   display: flex;
   align-items: center;
@@ -231,22 +277,6 @@
   cursor: pointer;
 }
 
-.forgot {
-  color: #212529;
-  font-size: 0.82rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.forgot:hover {
-  text-decoration: underline;
-}
-
-.forgot:focus-visible {
-  outline-color: #212529;
-  border-radius: 4px;
-}
-
 /* Botón principal */
 .submit {
   width: 100%;
@@ -267,89 +297,20 @@
   opacity: 0.9;
 }
 
+.submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .submit:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
   box-shadow: 0 0 0 4px rgba(33, 37, 41, 0.45), 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-/* Divisor */
-.divider {
-  display: flex;
-  align-items: center;
-  margin: 1.2rem 0;
-  color: #adb5bd;
-  font-size: 0.8rem;
-  text-align: center;
-}
-
-.divider::before,
-.divider::after {
-  content: "";
-  flex: 1;
-  border-bottom: 1px dashed #dee2e6;
-}
-
-.divider::before {
-  margin-right: 0.75em;
-}
-
-.divider::after {
-  margin-left: 0.75em;
-}
-
-/* Botones sociales */
-.socials {
-  display: flex;
-  flex-wrap: wrap;
-  margin: -0.5rem -0.25rem 0;
-}
-
-.socialCol {
-  width: 33.3333%;
-  margin-top: 0.5rem;
-  padding: 0 0.25rem;
-}
-
-.social {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: 0.6rem;
-  border: 1px solid #e9ecef;
-  border-radius: 0.85rem;
-  background-color: #ffffff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-  color: #212529;
-  transition: background-color 0.2s;
-}
-
-.social:hover {
-  border-color: #dee2e6;
-  background-color: #f8f9fa;
-}
-
-.social:focus-visible {
-  outline-color: #212529;
-}
-
-.google {
-  color: #dc3545;
-}
-
-.facebook {
-  color: #0d6efd;
-}
-
-.apple {
-  color: #212529;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .input,
-  .submit,
-  .social {
+  .submit {
     transition: none;
   }
 }

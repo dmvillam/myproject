@@ -4,11 +4,11 @@ Estado y orden previsto de las features. Cada feature completada apuntará a su 
 
 ## Hecho ✅
 
-Todavía no hay features completadas. La base visual del frontend y el starter de Laravel no cuentan como feature.
+1. **001 · Login por API** — autenticación Sanctum SPA con cookies de sesión, `remember`, guard de rutas en cliente y registro de intentos en `login_attempts`. Ver [`features/001-login/`](../features/001-login/). Pendiente: validación manual en navegador y política de retención de la auditoría.
 
 ## Siguiente 🔜
 
-1. **001 · Login por API** — autenticación con sesión, `remember`, protección de rutas y registro de intentos en `login_attempts`. Spec, plan y tareas listos; pendiente de aprobación y de la dependencia Sanctum.
+1. **002 · Cierre de sesión** — revocación explícita de la sesión y de la cookie `remember`. Requiere acordar su spec antes de implementar.
 
 ## Backlog / ideas 💡
 
@@ -18,7 +18,6 @@ Ideas iniciales, sin comprometer orden ni alcance:
 - **Inventario y activos** — control de existencias, ubicaciones y activos asignados.
 - **Cotizaciones** — elaboración, seguimiento y estados de cotizaciones.
 - **Servicios de entrega** — planificación y seguimiento de entregas.
-- **Cierre de sesión** — revocación explícita de la sesión y de la cookie `remember`.
 - **Roles y permisos** — autorización por perfil y por módulo.
 - **Resumen operativo** — vista consolidada del estado de los módulos.
 

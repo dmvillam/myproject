@@ -1,6 +1,6 @@
 # Plan técnico · 001 Login por API
 
-> **Estado:** propuesta. No ejecutar hasta aprobar las decisiones y la dependencia de Sanctum.
+> **Estado:** implementada. Sanctum instalado y aprobado; pendientes de decisión la retención de `login_attempts` y la confirmación de dominios de producción.
 
 ## Enfoque
 

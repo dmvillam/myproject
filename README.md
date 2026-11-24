@@ -2,7 +2,9 @@
 
 Dashboard de analítica de una sola página, con estética de producto y datos de demostración. La interfaz está construida con Next.js (App Router) y React, y toma como referencia la estructura del HTML incluido en `frontend/samples/`.
 
-La página que se levanta en localhost es la que vive en **`/front/frontend/app/page.tsx`**; todos los componentes, estilos, datos y configuración de la aplicación están contenidos en **`/front/frontend`**.
+La página que se levanta en localhost es la que vive en **`frontend/app/(app)/page.tsx`**, protegida por sesión; todos los componentes, estilos, datos y configuración de la aplicación están contenidos en **`frontend/`**.
+
+La autenticación se resuelve contra la API de Laravel (`backend/`) con Sanctum en modo SPA: cookies de sesión `HttpOnly` y CSRF, sin tokens en `localStorage`. El detalle está en [`spec/features/001-login/`](./spec/features/001-login/spec.md).
 
 ---
 
@@ -10,6 +12,7 @@ La página que se levanta en localhost es la que vive en **`/front/frontend/app/
 
 - **Node.js 20.9 o superior.** Recomendado: **Node 22 LTS** (el proyecto incluye `frontend/.nvmrc` con `22`).
 - **npm 10 o superior** (viene con Node).
+- **PHP 8.3 o superior y MySQL** (XAMPP) para la API y la autenticación; ver §3.1.
 - Conexión a internet la primera vez: npm descarga dependencias y `next/font` obtiene las tipografías durante el primer arranque/build.
 
 > ⚠️ **Node 26:** `npm run dev` funciona, pero `next build` falla en Node 26 con un error de prerender de Next 16.4.6 (`Cannot read properties of null (reading 'useContext')`). Si necesitas generar el export estático, usa Node 22 LTS.
@@ -70,6 +73,32 @@ npm run dev -- -p 3001
 
 y abre `http://localhost:3001`.
 
+### 3.1 API y autenticación en local
+
+El dashboard exige sesión. El frontend solo necesita `frontend/.env.local` (copia de `frontend/.env.example`):
+
+```dotenv
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
+```
+
+`NEXT_PUBLIC_BACKEND_URL` es el origen del backend **sin** `/api/v1`; `frontend/config/env.ts` deriva la URL de la API y la de CSRF. Los valores `NEXT_PUBLIC_*` se incorporan en el build: si cambias la URL del backend, vuelve a ejecutar `npm run build`.
+
+El backend, desde `backend/`, debe estar en marcha:
+
+```bash
+composer install
+php artisan migrate --seed
+php artisan serve
+```
+
+- Base de datos local: MySQL `myproject` (XAMPP), `utf8mb4` y `utf8mb4_unicode_ci`.
+- Usuario de desarrollo: `admin@my.project` / `12345678`. El seeder solo crea este usuario en `local` y `testing`.
+- CORS, Sanctum y cookies se configuran en `backend/.env`: `APP_URL`, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN`, `SESSION_SECURE_COOKIE` y `SESSION_SAME_SITE`.
+- Al abrir `/` sin sesión, la app redirige a `/login?next=%2F`.
+
+Si despliegas el backend en un subdirectorio de XAMPP (`http://localhost/myproject`), apunta el `DocumentRoot` del host virtual a `backend/public` y actualiza `NEXT_PUBLIC_BACKEND_URL`; con `php artisan serve` el backend queda en `http://localhost:8000`.
+
 ---
 
 ## 4. Qué incluye la página
@@ -83,43 +112,58 @@ y abre `http://localhost:3001`.
 - **Ingresos y previsión** (gráfico de líneas con objetivo y llamada de insight).
 - **Mercados principales** y objetivos anuales.
 - **Tabla de rendimiento por canal** y **actividad reciente**.
+- **Inicio de sesión** en `/login`; el dashboard (`/`) queda detrás de un guard de sesión.
 
-Interacciones disponibles (todo en cliente, sin backend):
+Interacciones disponibles (en cliente):
 
+- Iniciar sesión con correo, contraseña y la opción de mantener la sesión; mostrar u ocultar la contraseña.
 - Cambiar entre tema claro y oscuro con el botón de sol/luna. La preferencia se guarda en `localStorage`.
 - Abrir el buscador de vistas con el botón de búsqueda, `⌘K` o `Ctrl + K`.
 - En pantallas pequeñas, abrir/cerrar la navegación con el botón de menú.
 
-Todos los datos son ficticios y están centralizados en `frontend/data/dashboard.ts`.
+Todos los datos del dashboard son ficticios y están centralizados en `frontend/data/dashboard.ts`.
 
 ---
 
 ## 5. Estructura relevante
 
 ```text
-front/
+myproject/
 ├── AGENTS.md              ← reglas para agentes que trabajen en el proyecto
 ├── README.md              ← este archivo
+├── spec/                  ← constitución y features del proyecto
 ├── spec_template/         ← plantilla SDD opcional (no es código de la app)
-└── frontend/              ← proyecto Next.js: aquí se ejecutan los comandos
-    ├── package.json
-    ├── next.config.ts     ← output: "export"
-    ├── tsconfig.json
-    ├── eslint.config.mjs
-    ├── .nvmrc
-    ├── app/
-    │   ├── layout.tsx     ← fuentes, metadatos y estructura del documento
-    │   ├── page.tsx       ← página del dashboard
-    │   ├── globals.css    ← tokens y estilos
-    │   └── icon.svg       ← favicon
-    ├── components/
-    │   ├── Sidebar.tsx
-    │   ├── Topbar.tsx
-    │   ├── Icon.tsx
-    │   └── charts/        ← gráficos SVG y utilidades
-    ├── data/
-    │   └── dashboard.ts   ← contenido de demostración
-    └── samples/           ← referencia visual (no forma parte de la app)
+├── frontend/              ← proyecto Next.js: aquí se ejecutan los comandos npm
+│   ├── package.json
+│   ├── next.config.ts     ← output: "export"
+│   ├── tsconfig.json
+│   ├── eslint.config.mjs
+│   ├── .nvmrc
+│   ├── .env.example       ← variables públicas documentadas
+│   ├── app/
+│   │   ├── layout.tsx     ← fuentes, metadatos y estructura del documento
+│   │   ├── (app)/
+│   │   │   ├── layout.tsx ← guard de sesión
+│   │   │   └── page.tsx   ← dashboard protegido
+│   │   ├── login/         ← pantalla de acceso y formulario
+│   │   ├── demo/          ← réplica del template de referencia
+│   │   ├── globals.css    ← tokens y estilos
+│   │   └── icon.svg       ← favicon
+│   ├── config/env.ts      ← URLs del frontend y del backend
+│   ├── lib/               ← cliente HTTP y autenticación
+│   ├── components/
+│   │   ├── AuthGuard.tsx
+│   │   ├── Sidebar.tsx
+│   │   ├── Topbar.tsx
+│   │   ├── Icon.tsx
+│   │   └── charts/        ← gráficos SVG y utilidades
+│   ├── data/
+│   │   └── dashboard.ts   ← contenido de demostración
+│   └── samples/           ← referencia visual (no forma parte de la app)
+└── backend/               ← Laravel y API REST (aquí se ejecutan composer/artisan)
+    ├── routes/api.php     ← /api/v1/login y /api/v1/me
+    ├── app/Http/Controllers/Api/V1/
+    └── database/          ← migraciones, factories y seeders
 ```
 
 ---
@@ -135,6 +179,15 @@ Todos se ejecutan desde `frontend/`.
 | `npm run typecheck` | Comprueba los tipos con TypeScript (`tsc --noEmit`). |
 | `npm run build` | Genera el sitio estático en `frontend/out/` (usar Node 22 LTS). |
 | `npx serve out` | Sirve el export estático para probarlo en local. |
+
+Backend, desde `backend/`:
+
+| Comando | Qué hace |
+| --- | --- |
+| `php artisan serve` | Arranca la API en `http://localhost:8000`. |
+| `php artisan migrate --seed` | Aplica migraciones y crea el admin local. |
+| `php artisan test --compact` | Ejecuta la suite de PHPUnit. |
+| `composer run test` | Pint, PHPStan y PHPUnit. |
 
 ---
 
@@ -182,9 +235,13 @@ npm run dev
 
 `next/font` descarga Sora e IBM Plex durante el primer arranque/build. Comprueba la conexión y vuelve a intentarlo. Si trabajas tras un proxy, configura `HTTPS_PROXY` antes de `npm install` / `npm run dev`.
 
+**El login falla o se queda en «Comprobando la sesión…»**
+
+Comprueba que el backend esté escuchando en la URL de `NEXT_PUBLIC_BACKEND_URL` y que `FRONTEND_URL` en `backend/.env` sea exactamente el origen del frontend (`http://localhost:3000`). Si cambiaste `NEXT_PUBLIC_BACKEND_URL`, reconstruye el frontend. Las cookies de sesión se comparten porque el dominio configurado es `localhost`.
+
 **Quiero cambiar los datos**
 
-Edita `frontend/data/dashboard.ts`. La estructura visual de cada bloque está en `frontend/app/page.tsx` y los tokens de color/tipografía en `frontend/app/globals.css`.
+Edita `frontend/data/dashboard.ts`. La estructura visual de cada bloque está en `frontend/app/(app)/page.tsx` y los tokens de color/tipografía en `frontend/app/globals.css`.
 
 ---
 

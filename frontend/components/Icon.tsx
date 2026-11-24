@@ -33,6 +33,7 @@ export type IconName =
   | "loginArrow"
   | "mail"
   | "lock"
+  | "eye"
   | "eyeOff"
   | "google"
   | "facebook"
@@ -182,6 +183,12 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <rect x="4.6" y="10" width="14.8" height="10.8" rx="2.4" fill="currentColor" stroke="none" />
       <path d="M8 10V7.4a4 4 0 0 1 8 0V10" strokeWidth="2" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
+      <circle cx="12" cy="12" r="3" />
     </>
   ),
   eyeOff: (

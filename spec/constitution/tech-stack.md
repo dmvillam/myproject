@@ -7,21 +7,23 @@
 - **Gráficos e iconos:** SVG propios; iconos desde `frontend/components/Icon.tsx`.
 - **Backend:** PHP 8.5 (Laravel exige `^8.3`), Laravel 13.17.
 - **API:** REST en JSON, versionada desde el inicio (`/api/v1/...`), con Eloquent API Resources.
-- **Base de datos:** SQLite en local. El motor de producción está por definir. La feature 001 propone migrar a MySQL `myproject`.
+- **Base de datos:** MySQL `myproject` (`utf8mb4` / `utf8mb4_unicode_ci`) en local, gestionado con XAMPP. El motor de producción está por definir; los tests usan SQLite en memoria.
 - **Tests:** PHPUnit en el backend. El frontend todavía no tiene suite de tests; se valida con lint, typecheck y build.
 - **Runtime del frontend:** Node.js 22 LTS recomendado (`frontend/.nvmrc`).
 - **Despliegue:** por definir. El frontend se mantiene como export estático mientras `frontend/next.config.ts` declare `output: "export"`; el backend se despliega por separado.
-- **Autenticación:** pendiente de definir para la API. La feature 001 propone Sanctum SPA con cookies de sesión; ver `spec/features/001-login/`.
+- **Autenticación:** Laravel Sanctum en modo SPA con cookies de sesión y CSRF (`XSRF-TOKEN` + `X-XSRF-TOKEN`). El frontend no guarda tokens; protege rutas con un guard cliente porque el export es estático. Sin roles, permisos ni cierre de sesión todavía. Ver `spec/features/001-login/`.
 
 ## Archivos / módulos clave
 
-- `frontend/app/` — rutas, layout y estilos globales de la interfaz.
-- `frontend/components/` — componentes compartidos, navegación, iconos y gráficos SVG.
+- `frontend/app/` — rutas, layout y estilos globales de la interfaz. El dashboard vive en `app/(app)/` detrás del guard de sesión; `/login` y `/demo` son públicas.
+- `frontend/components/` — componentes compartidos, navegación, iconos, gráficos SVG y `AuthGuard`.
+- `frontend/config/env.ts` — única fuente de `NEXT_PUBLIC_APP_URL` y `NEXT_PUBLIC_BACKEND_URL`; deriva `apiUrl` y `csrfUrl`.
+- `frontend/lib/` — cliente HTTP (`api.ts`) y funciones de autenticación (`auth.ts`).
 - `frontend/data/` — datos de demostración del dashboard actual.
 - `frontend/next.config.ts` — configuración del export estático.
-- `backend/app/Http/Controllers/` — controladores web/Inertia actuales; los de la API irán separados por versión.
-- `backend/app/Models/` — modelos Eloquent.
-- `backend/routes/` — rutas web, de ajustes y de consola. `api.php` se añadirá al habilitar la API.
+- `backend/app/Http/Controllers/Api/V1/` — controladores de la API versionada; separados de los de Inertia.
+- `backend/app/Models/` — modelos Eloquent (`User`, `LoginAttempt`, etc.).
+- `backend/routes/api.php` — rutas `/api/v1/login` y `/api/v1/me`.
 - `backend/database/` — migraciones, factories y seeders.
 - `backend/tests/` — tests Feature y Unit con PHPUnit.
 - `AGENTS.md` — reglas de desarrollo y flujo de trabajo.

@@ -73,12 +73,20 @@ myproject/
 │   ├── samples/              ← referencia visual; solo lectura
 │   ├── app/
 │   │   ├── layout.tsx        ← fuentes, metadatos y <html lang="es">
-│   │   ├── page.tsx          ← dashboard de analítica actual
+│   │   ├── (app)/            ← rutas protegidas por sesión
+│   │   │   ├── layout.tsx    ← AuthGuard
+│   │   │   └── page.tsx      ← dashboard de analítica actual
 │   │   ├── globals.css       ← tokens, layout, componentes y responsive
 │   │   ├── icon.svg          ← favicon de la app
 │   │   ├── demo/             ← réplica visual del template de referencia
-│   │   └── login/            ← pantalla de acceso estática, aún sin API
+│   │   └── login/            ← pantalla de acceso y LoginForm
+│   ├── config/
+│   │   └── env.ts            ← URLs centralizadas del frontend y backend
+│   ├── lib/
+│   │   ├── api.ts            ← fetch con CSRF, credenciales y errores
+│   │   └── auth.ts           ← login, me y validación de next
 │   ├── components/
+│   │   ├── AuthGuard.tsx     ← comprobación de sesión en cliente
 │   │   ├── Sidebar.tsx       ← navegación lateral y estado del workspace
 │   │   ├── Topbar.tsx        ← cliente: tema, menú móvil y buscador (⌘K / Ctrl+K)
 │   │   ├── Icon.tsx          ← mapa tipado de iconos SVG
@@ -95,9 +103,10 @@ myproject/
     ├── app/
     │   ├── Actions/          ← acciones del starter kit
     │   ├── Concerns/         ← traits compartidos
-    │   ├── Http/Controllers/ ← controladores web/Inertia actuales
+    │   ├── Http/Controllers/ ← controladores web/Inertia y Api/V1
     │   ├── Http/Middleware/
-    │   ├── Http/Requests/    ← validación de formularios
+    │   ├── Http/Requests/    ← validación de formularios y API
+    │   ├── Http/Resources/   ← transformación de respuestas API
     │   ├── Models/
     │   └── Providers/
     ├── bootstrap/app.php     ← configuración de rutas y middleware
@@ -109,7 +118,8 @@ myproject/
     ├── routes/
     │   ├── web.php
     │   ├── settings.php
-    │   └── console.php       ← `api.php` se añadirá al habilitar la API
+    │   ├── api.php           ← /api/v1/login y /api/v1/me
+    │   └── console.php
     ├── tests/                ← PHPUnit (Feature y Unit)
     ├── resources/js/         ← starter kit Inertia; no es la UI objetivo
     ├── public/
@@ -149,7 +159,7 @@ myproject/
 - Organiza los controladores de la API separados de los de Inertia y por versión (`app/Http/Controllers/Api/V1/...`).
 - Las migraciones ya aplicadas no se editan: crea una migración nueva.
 - Crea factories y seeders para los modelos nuevos; los tests usan factories.
-- La autenticación y la autorización de la API están pendientes de definir. No las implementes por tu cuenta ni dejes endpoints de negocio sin protección.
+- El login con Sanctum (cookies de sesión y CSRF) está definido en `spec/features/001-login/`. El cierre de sesión, los roles y los permisos siguen pendientes de definir: no los implementes por tu cuenta ni dejes endpoints de negocio sin protección.
 - No añadas nuevas pantallas Inertia ni lógica de presentación en `backend/resources/js`; la interfaz vive en `frontend/`.
 
 ## No hagas

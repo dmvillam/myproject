@@ -1,6 +1,6 @@
 # 001 · Login por API
 
-> **Estado:** spec propuesta. No implementar hasta aprobar las decisiones del `plan.md`.
+> **Estado:** implementada. La validación automatizada y de API está completa; quedan pendientes la verificación manual en navegador y la decisión de retención de `login_attempts`.
 
 ## Problema
 
