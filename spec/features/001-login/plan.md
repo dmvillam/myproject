@@ -1,6 +1,6 @@
 # Plan técnico · 001 Login por API
 
-> **Estado:** implementada. Sanctum instalado y aprobado; pendientes de decisión la retención de `login_attempts` y la confirmación de dominios de producción.
+> **Estado:** implementada. Sanctum instalado, despliegue en un solo dominio confirmado y retención de `login_attempts` definida con purga diaria.
 
 ## Enfoque
 
@@ -68,12 +68,15 @@ El prefijo `/api` lo aporta Laravel; el resultado es `/api/v1/login` y `/api/v1/
 - `backend/app/Http/Requests/Api/V1/LoginRequest.php` — validación y normalización del correo.
 - `backend/app/Http/Resources/UserResource.php` — `id`, `name`, `email`.
 - `backend/app/Providers/AppServiceProvider.php` — rate limiter `login`.
+- `backend/config/login_attempts.php` — días de retención de la auditoría.
+- `backend/routes/console.php` — purga diaria programada.
 - `backend/config/cors.php` — origen del frontend y credenciales.
 - `backend/config/sanctum.php` — dominios stateful.
 - `backend/.env.example` — variables nuevas.
 - `backend/tests/Feature/Api/V1/Auth/LoginTest.php`.
 - `backend/tests/Feature/Api/V1/Auth/MeTest.php`.
 - `backend/tests/Feature/Api/V1/Auth/LoginAttemptTest.php`.
+- `backend/tests/Feature/Api/V1/Auth/LoginAttemptRetentionTest.php`.
 
 ### LoginRequest
 
@@ -167,27 +170,38 @@ El middleware `throttle:login` devuelve `429` y `Retry-After`.
 
 ```dotenv
 APP_NAME=MyProject
-APP_URL=http://localhost/myproject
+APP_URL=http://localhost:8000
 FRONTEND_URL=http://localhost:3000
 
-SANCTUM_STATEFUL_DOMAINS=localhost:3000,localhost,127.0.0.1:3000
+SANCTUM_STATEFUL_DOMAINS=localhost:3000,localhost,127.0.0.1:3000,127.0.0.1:8000
 SESSION_DOMAIN=localhost
 SESSION_SECURE_COOKIE=false
 SESSION_SAME_SITE=lax
+LOGIN_ATTEMPTS_RETENTION_DAYS=90
 ```
 
-Producción, como ejemplo:
+Producción (mismo dominio, confirmado):
 
 ```dotenv
-APP_URL=https://my.project
-FRONTEND_URL=https://app.my.project
-SANCTUM_STATEFUL_DOMAINS=app.my.project
-SESSION_DOMAIN=.my.project
+APP_URL=https://mysite.com
+FRONTEND_URL=https://mysite.com
+SANCTUM_STATEFUL_DOMAINS=mysite.com
+SESSION_DOMAIN=mysite.com
 SESSION_SECURE_COOKIE=true
 SESSION_SAME_SITE=lax
+LOGIN_ATTEMPTS_RETENTION_DAYS=90
 ```
 
-Si frontend y backend quedaran en sitios distintos, habría que evaluar `SameSite=None` y sus implicaciones; no es el escenario previsto.
+El servidor web sirve el export estático en `/` y enruta `/api/*` y `/sanctum/*` a Laravel. Al compartir origen no hay CORS entre sitios y las cookies son first-party; `SameSite=None` no es necesario.
+
+### Retención de `login_attempts`
+
+- `config/login_attempts.php` expone `retention_days` desde `LOGIN_ATTEMPTS_RETENTION_DAYS` (90 por defecto).
+- `LoginAttempt` usa `MassPrunable`; `prunable()` selecciona las filas con `created_at` anterior a `now()->subDays(retention_days)`. Un valor inválido cae al valor por defecto.
+- `routes/console.php` programa `model:prune --model=App\Models\LoginAttempt` todos los días a las 03:00 con `withoutOverlapping()`.
+- La purga requiere que el servidor ejecute el scheduler (`php artisan schedule:work` en local o el cron `schedule:run` en producción).
+- No hay endpoint para consultar la auditoría; el acceso es directo a la base de datos por el equipo técnico.
+- Tests: `tests/Feature/Api/V1/Auth/LoginAttemptRetentionTest.php` cubre periodo por defecto, periodo personalizado y valor inválido.
 
 ### Cookies y CSRF
 
@@ -354,6 +368,7 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost/myproject
 - `GET /me` con sesión: `200` y solo campos públicos.
 - Seeder: crea el admin en `users`, contraseña verificable y es idempotente.
 - Relación `User::loginAttempts()` y factory `LoginAttemptFactory`.
+- Retención: la purga elimina filas fuera del periodo, respeta el periodo configurado y cae al valor por defecto si es inválido.
 - Ejecutar `composer run test` o, para acotar, `php artisan test --compact --filter=Login`.
 
 ### Frontend
@@ -382,16 +397,17 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost/myproject
 7. Implementar el formulario de login y el guard de rutas.
 8. Ejecutar checks de frontend y probar el flujo completo contra XAMPP.
 9. Actualizar `spec/constitution/roadmap.md` y la documentación afectada.
+10. Definir la retención de `login_attempts` y programar la purga diaria.
 
 ## Riesgos y mitigaciones
 
-- **Cookies entre puertos:** frontend en `:3000` y backend en `:80` comparten sitio `localhost`; se debe verificar que el navegador envía la sesión y permite leer `XSRF-TOKEN`.
-- **Subdirectorio de XAMPP:** `APP_URL` y las rutas deben incluir `/myproject`; probar el flujo real y no solo `php artisan serve`.
-- **CORS mal configurado:** usar origen exacto y `supports_credentials=true`; probar preflight.
+- **Cookies entre puertos (solo local):** frontend en `:3000` y backend en `:8000` comparten sitio `localhost`; se verificó que el navegador envía la sesión y permite leer `XSRF-TOKEN`.
+- **Servidor único en producción:** el servidor debe servir el export estático y enrutar `/api/*` y `/sanctum/*` a Laravel en el mismo origen (`https://mysite.com`). Si se separan en subdominios o sitios distintos, habría que revisar cookies y CORS.
+- **CORS mal configurado (local):** usar origen exacto y `supports_credentials=true`; probar preflight.
 - **Contraseña débil:** `12345678` es solo para desarrollo; el seeder se bloquea fuera de `local`/`testing`.
 - **Export estático:** el guard cliente no sustituye la autorización del backend; ningún dato sensible puede estar en el bundle.
 - **Sin logout:** la sesión se mantiene hasta caducar o hasta borrar cookies. Se recomienda una feature 002 de cierre de sesión.
-- **Datos personales en la auditoría:** `login_attempts` guarda correo, IP y User-Agent. Se debe restringir el acceso y definir su retención antes de producción.
+- **Datos personales en la auditoría:** `login_attempts` guarda correo, IP y User-Agent. Se limita el acceso al equipo técnico y se purga a los 90 días por defecto.
+- **Scheduler apagado:** si `schedule:run` no está programado en el servidor, la purga no se ejecuta; hay que comprobarlo al desplegar.
 - **IP detrás de proxy:** `$request->ip()` depende de los proxies de confianza; en producción habrá que configurarlos para no guardar la IP del balanceador.
 - **Fallo al registrar el intento:** la inserción es síncrona y una excepción se propaga; no se silencia para no perder auditoría.
-- **Dependencia nueva:** Sanctum debe aprobarse antes de ejecutar las tareas.

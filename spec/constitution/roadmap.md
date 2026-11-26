@@ -4,7 +4,7 @@ Estado y orden previsto de las features. Cada feature completada apuntará a su 
 
 ## Hecho ✅
 
-1. **001 · Login por API** — autenticación Sanctum SPA con cookies de sesión, `remember`, guard de rutas en cliente y registro de intentos en `login_attempts`. Ver [`features/001-login/`](../features/001-login/). Pendiente: validación manual en navegador y política de retención de la auditoría.
+1. **001 · Login por API** — autenticación Sanctum SPA con cookies de sesión, `remember`, guard de rutas en cliente, registro de intentos en `login_attempts` y purga diaria a los 90 días. Frontend y API comparten dominio en producción. Ver [`features/001-login/`](../features/001-login/). Pendiente: validación manual en navegador.
 
 ## Siguiente 🔜
 

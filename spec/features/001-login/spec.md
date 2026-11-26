@@ -1,6 +1,6 @@
 # 001 · Login por API
 
-> **Estado:** implementada. La validación automatizada y de API está completa; quedan pendientes la verificación manual en navegador y la decisión de retención de `login_attempts`.
+> **Estado:** implementada. La validación automatizada y de API está completa, incluida la retención de `login_attempts`; solo queda la verificación manual en navegador.
 
 ## Problema
 
@@ -25,7 +25,7 @@ Permitir que un usuario inicie sesión contra la API Laravel, mantenga la sesió
 - Uso de la tabla `users` existente como origen único de usuarios y credenciales.
 - Nueva tabla `login_attempts` para registrar los intentos de inicio de sesión, correctos y fallidos.
 - Usuario inicial `admin@my.project` con contraseña `12345678`, solo para desarrollo local.
-- Tests de backend para login, sesión, validación, límite de intentos y registro de intentos.
+- Tests de backend para login, sesión, validación, límite de intentos, registro de intentos y retención.
 
 ### Fuera de alcance
 
@@ -37,17 +37,17 @@ Permitir que un usuario inicie sesión contra la API Laravel, mantenga la sesió
 - Multiempresa o aislamiento de datos por empresa.
 - Rediseño visual completo de la pantalla de login.
 - Pantalla o endpoint para consultar el historial de inicios de sesión.
-- Purga automática, alertas o reportes sobre `login_attempts`.
+- Alertas o reportes sobre `login_attempts`.
 
 ## Rutas y configuración
 
 - **Frontend local:** `http://localhost:3000` (`NEXT_PUBLIC_APP_URL`).
-- **Backend local:** `http://localhost/myproject` (`NEXT_PUBLIC_BACKEND_URL` en el frontend y `APP_URL` en Laravel).
-- **API local:** `http://localhost/myproject/api/v1`.
-- **Backend futuro enmascarado:** por ejemplo `http://my.project`, sin cambios de código; solo configuración.
-- **Frontend futuro:** por ejemplo `https://app.my.project`; debe seguir siendo del mismo sitio que el backend para que las cookies de sesión funcionen.
+- **Backend local:** `http://localhost:8000` (`NEXT_PUBLIC_BACKEND_URL` en el frontend y `APP_URL` en Laravel).
+- **API local:** `http://localhost:8000/api/v1`.
+- **Producción (confirmado):** frontend y API comparten el mismo origen. Ejemplo: `https://mysite.com` sirve el frontend y `https://mysite.com/api/v1/...` sirve la API. No hay subdominio de API ni CORS entre sitios: el servidor web sirve el export estático y enruta `/api/*` y `/sanctum/*` a Laravel.
+- **Cookies en producción:** al compartir sitio, la sesión usa `Secure` y `SameSite=Lax` con el dominio compartido; el CSRF se lee del mismo origen.
 
-El frontend nunca debe componer URLs de API a mano fuera de `frontend/config/env.ts`.
+El frontend nunca debe componer URLs de API a mano fuera de `frontend/config/env.ts`. En producción `NEXT_PUBLIC_APP_URL` y `NEXT_PUBLIC_BACKEND_URL` valen el mismo origen.
 
 ## Requisitos funcionales
 
@@ -138,12 +138,15 @@ Reglas:
 - Nunca se guardan contraseñas, tokens, cookies, IDs de sesión ni el cuerpo completo de la petición.
 - Los intentos rechazados por validación (`422`) o por rate limit (`429`) no llegan al controlador y no se registran en esta feature.
 - No habrá endpoint público para leer `login_attempts` en esta feature.
-- La retención de estos datos es una decisión pendiente; no se implementa purga automática todavía.
+- **Retención definida:** se conservan **90 días** por defecto, configurables con `LOGIN_ATTEMPTS_RETENTION_DAYS`. Una purga diaria programada (`model:prune` para `LoginAttempt`, a las 03:00) elimina las filas con `created_at` anterior al periodo. Un valor ausente, no numérico o menor que 1 cae al valor por defecto de 90 días.
+- La purga no distingue entre intentos correctos y fallidos: se aplica la misma retención a toda la fila.
+- **Acceso:** la auditoría no se expone por API. Solo se consulta con acceso directo a la base de datos por el equipo técnico responsable de operación y seguridad, para investigar accesos anómalos. Cualquier backoffice futuro exigirá rol de administrador y su propia feature.
+- No se exportan estos datos a terceros ni se usan para fines distintos de la seguridad del acceso.
 
 ## Requisitos de seguridad
 
 - **SEC-1 · Contraseñas:** se guardan con el cast `hashed` de Laravel; nunca se devuelven ni se registran.
-- **SEC-2 · Cookies:** sesión y `remember` con `HttpOnly`; `Secure` en producción; `SameSite=Lax` para el escenario same-site local.
+- **SEC-2 · Cookies:** sesión y `remember` con `HttpOnly`; `Secure` en producción; `SameSite=Lax` porque frontend y API comparten sitio.
 - **SEC-3 · CSRF:** todas las peticiones de escritura usan el token CSRF de Laravel.
 - **SEC-4 · CORS:** solo se permite el origen exacto del frontend, con credenciales.
 - **SEC-5 · Fuerza bruta:** límite de 5 intentos por minuto por combinación de correo e IP; respuesta `429`.
@@ -153,8 +156,8 @@ Reglas:
 - **SEC-9 · Datos:** la respuesta solo incluye `id`, `name` y `email`; nunca `password`, `remember_token` ni secretos 2FA.
 - **SEC-10 · Redirección:** `next` solo acepta rutas internas que empiecen por `/` y no sean `//`, `/\` ni `/login`.
 - **SEC-11 · Auditoría:** `login_attempts` no guarda contraseñas, tokens, cookies ni IDs de sesión.
-- **SEC-12 · Acceso a la auditoría:** la tabla no se expone por API en esta feature; solo se consulta desde la base de datos o un backoffice futuro.
-- **SEC-13 · Datos personales:** correo, IP y User-Agent son datos personales; se limitan a lo necesario y su retención se definirá antes de producción.
+- **SEC-12 · Acceso a la auditoría:** la tabla no se expone por API en esta feature; solo se consulta con acceso directo a la base de datos por el equipo técnico responsable de operación y seguridad.
+- **SEC-13 · Datos personales:** correo, IP y User-Agent son datos personales; se limitan a lo necesario, se conservan 90 días por defecto (`LOGIN_ATTEMPTS_RETENTION_DAYS`) y se purgan automáticamente cada día.
 
 ## Requisitos de configuración
 
@@ -196,11 +199,14 @@ Reglas:
 14. La tabla `login_attempts` no guarda contraseñas, cookies, IDs de sesión ni cuerpos completos de peticiones.
 15. El login funciona en 390 px y 1440 px, con foco visible, etiquetas y errores anunciados.
 16. `npm run lint`, `npm run typecheck`, `npm run build`, Pint, PHPStan y los tests del backend pasan.
+17. La purga diaria elimina los intentos con más de 90 días y conserva los recientes; `LOGIN_ATTEMPTS_RETENTION_DAYS` permite cambiar el periodo.
+18. En producción, frontend y API comparten origen (`https://mysite.com` y `https://mysite.com/api/v1`), sin CORS entre sitios y con cookies first-party.
 
-## Decisiones pendientes de aprobación
+## Decisiones cerradas
 
-- Usar **Laravel Sanctum en modo SPA** con cookies de sesión. Es la vía oficial de Laravel para un SPA propio y evita guardar tokens en JavaScript. Requiere instalar `laravel/sanctum` (dependencia nueva).
-- Mantener el frontend como export estático y proteger rutas en cliente. Si se abandona `output: "export"`, se puede mover la protección a middleware o a un servidor.
-- Confirmar los dominios de producción y que frontend y backend compartan sitio para las cookies.
-- Confirmar si el login debe conservar la composición visual actual o si el rediseño se trata en otra feature.
-- Definir la retención de `login_attempts` y si se registrarán también los intentos bloqueados por rate limit en una feature posterior.
+- Laravel Sanctum en modo SPA con cookies de sesión; instalado y en uso.
+- El frontend sigue como export estático y protege rutas en cliente.
+- Frontend y backend comparten dominio en producción: `https://mysite.com` y `https://mysite.com/api/v1`. El servidor web sirve el export y enruta `/api/*` y `/sanctum/*` a Laravel.
+- Se mantiene la composición visual actual del login.
+- Retención de `login_attempts`: 90 días por defecto, configurables, con purga diaria. Acceso solo por base de datos para el equipo técnico; sin API en esta feature.
+- Los intentos bloqueados por rate limit (`429`) no se registran; si se necesitan, será una feature posterior.

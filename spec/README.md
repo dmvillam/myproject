@@ -7,7 +7,7 @@ La `constitution/` contiene las reglas estables del proyecto y manda sobre cualq
 ## Estado actual
 
 - `constitution/` está completo con la información disponible del proyecto.
-- `features/001-login/` está implementada: autenticación Sanctum SPA, guard de rutas y auditoría de intentos. Quedan pendientes la validación manual en navegador y la retención de `login_attempts`.
+- `features/001-login/` está implementada: autenticación Sanctum SPA, guard de rutas, auditoría de intentos con retención de 90 días y despliegue en un solo dominio. Queda pendiente la validación manual en navegador.
 - No se crean carpetas de features adicionales hasta acordar la siguiente.
 
 ## Estructura

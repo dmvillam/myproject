@@ -10,8 +10,8 @@
 - **Base de datos:** MySQL `myproject` (`utf8mb4` / `utf8mb4_unicode_ci`) en local, gestionado con XAMPP. El motor de producción está por definir; los tests usan SQLite en memoria.
 - **Tests:** PHPUnit en el backend. El frontend todavía no tiene suite de tests; se valida con lint, typecheck y build.
 - **Runtime del frontend:** Node.js 22 LTS recomendado (`frontend/.nvmrc`).
-- **Despliegue:** por definir. El frontend se mantiene como export estático mientras `frontend/next.config.ts` declare `output: "export"`; el backend se despliega por separado.
-- **Autenticación:** Laravel Sanctum en modo SPA con cookies de sesión y CSRF (`XSRF-TOKEN` + `X-XSRF-TOKEN`). El frontend no guarda tokens; protege rutas con un guard cliente porque el export es estático. Sin roles, permisos ni cierre de sesión todavía. Ver `spec/features/001-login/`.
+- **Despliegue:** frontend y API comparten origen en producción (por ejemplo `https://mysite.com` y `https://mysite.com/api/v1`). El servidor web sirve el export estático y enruta `/api/*` y `/sanctum/*` a Laravel. El frontend se mantiene como export estático mientras `frontend/next.config.ts` declare `output: "export"`.
+- **Autenticación:** Laravel Sanctum en modo SPA con cookies de sesión y CSRF (`XSRF-TOKEN` + `X-XSRF-TOKEN`). El frontend no guarda tokens; protege rutas con un guard cliente porque el export es estático. Sin roles, permisos ni cierre de sesión todavía. En producción frontend y API comparten origen (`https://mysite.com` y `/api/v1`). Ver `spec/features/001-login/`.
 
 ## Archivos / módulos clave
 
@@ -64,7 +64,7 @@ Todavía no hay entidades de negocio acordadas. Los módulos candidatos son:
 La feature 001 define el modelo de autenticación:
 
 - `users` — tabla existente y única fuente de usuarios y credenciales. El usuario inicial se crea aquí.
-- `login_attempts` — auditoría append-only de intentos de login correctos y fallidos; referencia a `users`, correo, IP, User-Agent, `successful`, `remember` y `created_at`. No guarda contraseñas, tokens, cookies ni IDs de sesión.
+- `login_attempts` — auditoría append-only de intentos de login correctos y fallidos; referencia a `users`, correo, IP, User-Agent, `successful`, `remember` y `created_at`. No guarda contraseñas, tokens, cookies ni IDs de sesión. Retención de 90 días por defecto (`LOGIN_ATTEMPTS_RETENTION_DAYS`) con purga diaria programada; sin API de consulta.
 
 Los modelos `User`, passkeys y sesiones que trae el starter kit son infraestructura de autenticación. Cualquier entidad de dominio nueva debe definirse en una `spec.md` antes de crear migraciones o modelos.
 

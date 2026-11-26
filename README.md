@@ -95,6 +95,7 @@ php artisan serve
 - Base de datos local: MySQL `myproject` (XAMPP), `utf8mb4` y `utf8mb4_unicode_ci`.
 - Usuario de desarrollo: `admin@my.project` / `12345678`. El seeder solo crea este usuario en `local` y `testing`.
 - CORS, Sanctum y cookies se configuran en `backend/.env`: `APP_URL`, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN`, `SESSION_SECURE_COOKIE` y `SESSION_SAME_SITE`.
+- La auditoría `login_attempts` se conserva 90 días por defecto (`LOGIN_ATTEMPTS_RETENTION_DAYS`); la purga diaria la ejecuta el scheduler de Laravel.
 - Al abrir `/` sin sesión, la app redirige a `/login?next=%2F`.
 
 Si despliegas el backend en un subdirectorio de XAMPP (`http://localhost/myproject`), apunta el `DocumentRoot` del host virtual a `backend/public` y actualiza `NEXT_PUBLIC_BACKEND_URL`; con `php artisan serve` el backend queda en `http://localhost:8000`.
@@ -202,6 +203,16 @@ npx serve out
 ```
 
 `serve` indicará la URL local (normalmente `http://localhost:3000`; si está ocupado, usa `npx serve out -l 4000`). No uses `npm run start` / `next start`: no está pensado para un export estático.
+
+### 7.1 Producción con frontend y API en el mismo dominio
+
+El escenario confirmado es un único origen: `https://mysite.com` sirve el frontend y `https://mysite.com/api/v1/...` sirve la API.
+
+- Frontend: `NEXT_PUBLIC_APP_URL=https://mysite.com` y `NEXT_PUBLIC_BACKEND_URL=https://mysite.com`; reconstruye el export con `npm run build`.
+- Backend: `APP_URL=https://mysite.com`, `FRONTEND_URL=https://mysite.com`, `SANCTUM_STATEFUL_DOMAINS=mysite.com`, `SESSION_DOMAIN=mysite.com`, `SESSION_SECURE_COOKIE=true` y `SESSION_SAME_SITE=lax`.
+- El servidor web sirve `frontend/out/` en `/` y enruta `/api/*` y `/sanctum/*` a Laravel mediante proxy inverso. Al compartir origen no hay CORS entre sitios y las cookies son first-party.
+- Programa el scheduler de Laravel (`php artisan schedule:run` cada minuto vía cron) para que la purga diaria de `login_attempts` se ejecute a las 03:00.
+- Si algún día el frontend y la API quedan en orígenes distintos, habrá que revisar `SameSite`, `Secure`, CORS y `SANCTUM_STATEFUL_DOMAINS`.
 
 ---
 

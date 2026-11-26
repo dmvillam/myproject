@@ -1,15 +1,15 @@
 # Tareas · 001 Login por API
 
-> **Estado:** implementada en local. Las pruebas automatizadas y las comprobaciones de API pasan; queda pendiente la validación manual en navegador (sección 12) y la decisión de retención de `login_attempts`.
+> **Estado:** implementada en local. Las pruebas automatizadas y las comprobaciones de API pasan; queda pendiente la validación manual en navegador (sección 12).
 
 ## 1. Aprobaciones y preparación
 
 - [x] Aprobar el enfoque Sanctum SPA con cookies de sesión.
 - [x] Aprobar la instalación de `laravel/sanctum`.
-- [ ] Confirmar que frontend y backend compartirán sitio en producción.
+- [x] Confirmar que frontend y backend compartirán sitio en producción: mismo origen (`https://mysite.com` y `https://mysite.com/api/v1`).
 - [x] Confirmar si se mantiene la composición visual actual del login.
 - [x] Confirmar los nombres de las variables de entorno.
-- [ ] Definir la retención de `login_attempts` y quién podrá consultarla.
+- [x] Definir la retención de `login_attempts` y quién podrá consultarla: 90 días por defecto, purga diaria y acceso directo solo para el equipo técnico.
 
 ## 2. Base de datos y entorno backend
 
@@ -179,4 +179,16 @@ Las comprobaciones de API, cookies, CORS y auditoría se validaron con peticione
 - [x] Actualizar `spec/constitution/roadmap.md` al completar la feature.
 - [x] Actualizar `spec/constitution/tech-stack.md` con la decisión de autenticación y el modelo `login_attempts`.
 - [x] Documentar las variables de entorno en `README.md` si cambia el arranque local.
-- [ ] Documentar la retención y el acceso a `login_attempts`.
+- [x] Documentar la retención y el acceso a `login_attempts`.
+
+## 14. Retención de la auditoría
+
+- [x] Crear `backend/config/login_attempts.php` con `retention_days` desde `LOGIN_ATTEMPTS_RETENTION_DAYS`.
+- [x] Añadir `LOGIN_ATTEMPTS_RETENTION_DAYS=90` a `backend/.env` y `.env.example`.
+- [x] Implementar `MassPrunable` y `prunable()` en `LoginAttempt`.
+- [x] Caer al valor por defecto si el periodo configurado es inválido.
+- [x] Programar `model:prune` para `LoginAttempt` a diario en `routes/console.php`.
+- [x] Crear `tests/Feature/Api/V1/Auth/LoginAttemptRetentionTest.php`.
+- [x] Verificar `php artisan schedule:list`.
+- [x] Documentar el acceso restringido y la ausencia de endpoint público.
+- [x] Documentar el requisito de ejecutar el scheduler en producción.
