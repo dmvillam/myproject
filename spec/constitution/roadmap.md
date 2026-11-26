@@ -8,7 +8,8 @@ Estado y orden previsto de las features. Cada feature completada apuntará a su 
 
 ## Siguiente 🔜
 
-1. **002 · Cierre de sesión** — revocación explícita de la sesión y de la cookie `remember`. Requiere acordar su spec antes de implementar.
+1. **002 · Panel, navegación y usuarios** — shell nuevo basado en `/demo`, conservación de la vista actual en `/old` y listado de usuarios simulado en `/users`. Definida; pendiente de implementar. Ver [`features/002-panel-usuarios/`](../features/002-panel-usuarios/).
+2. **003 · Cierre de sesión** — revocación explícita de la sesión y de la cookie `remember`. Requiere acordar su spec antes de implementar.
 
 ## Backlog / ideas 💡
 
