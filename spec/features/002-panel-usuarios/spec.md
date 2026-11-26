@@ -66,9 +66,9 @@ La barra lateral nueva solo enlaza `/` y `/users`. `/old` no aparece en ninguna 
 
 - **FR-1 · Shell compartido:** `/` y `/users` usan la misma barra lateral, barra superior y contenedor de contenido.
 - **FR-2 · Marca:** la barra lateral muestra logo, nombre y submensaje desde configuración. Sin `NEXT_PUBLIC_BRAND_LOGO_URL`, se usa la marca SVG interna del proyecto.
-- **FR-3 · Navegación:** dos entradas, Dashboard (`/`) y Usuarios (`/users`). La entrada activa se marca con `aria-current="page"`.
+- **FR-3 · Navegación:** dos entradas, Dashboard (`/`) y Usuarios (`/users`). La entrada activa se marca con `aria-current="page"`. La barra lateral no tiene submenús ni entradas adicionales.
 - **FR-4 · Ocultar barra lateral:** en escritorio, el botón izquierdo de la barra superior oculta y muestra la barra lateral; el contenido ocupa el ancho liberado. El estado vive en memoria y no se persiste.
-- **FR-5 · Barra lateral móvil:** por debajo del breakpoint de 1024 px la barra lateral está oculta por defecto. El mismo botón la despliega desde la izquierda sobre un fondo oscurecido. Se cierra con Escape, con el fondo, con el propio botón o al elegir una entrada.
+- **FR-5 · Barra lateral móvil:** por debajo del breakpoint de 1024 px la barra lateral está oculta por defecto, también en la orientación vertical de los móviles. El mismo botón la despliega desde la izquierda hacia la derecha sobre un fondo oscurecido. Se cierra con Escape, con el fondo, con el propio botón o al elegir una entrada.
 - **FR-6 · Usuario de la sesión:** la barra superior muestra el nombre y el correo que ya devuelve `GET /api/v1/me`. No se añade ninguna petición nueva.
 - **FR-7 · Avatar:** círculo con las iniciales del nombre (máximo dos letras). Si no hay nombre utilizable, muestra el icono de usuario.
 - **FR-8 · Rol provisional:** debajo del nombre se muestra «Administrador» como texto fijo. No se lee de la API ni se guarda.
@@ -76,7 +76,7 @@ La barra lateral nueva solo enlaza `/` y `/users`. `/old` no aparece en ninguna 
 - **FR-10 · Tema:** el botón alterna entre claro y oscuro, actualiza `data-theme` en `<html>` y guarda la preferencia en `localStorage` con la clave existente `northstar:theme`, compartida con `/old`.
 - **FR-11 · Fecha:** icono de calendario y fecha local del navegador en formato `d mmm yyyy` con mes en minúsculas (`26 nov 2026`). Se calcula en el cliente al montar; no se congela en el build.
 - **FR-12 · Menú del usuario:** al pulsar el bloque de usuario se despliega un panel con el nombre (mayor), el correo (menor), Perfil, Configuración, un separador y Cerrar sesión. Se cierra con Escape o al pulsar fuera. Las opciones no ejecutan acciones.
-- **FR-13 · Bienvenida:** `/` muestra un título «Bienvenido a {nombre de la compañía}» y una línea de apoyo. Sin métricas ni tarjetas.
+- **FR-13 · Bienvenida:** `/` muestra un título «Bienvenido a {nombre de la compañía}» y una línea de apoyo. Sin métricas ni tarjetas; el resto del cuerpo queda vacío.
 - **FR-14 · Referencia `/old`:** reproduce la vista actual de analítica, incluidos sus datos de demostración, su barra lateral y su barra superior, sin cambios funcionales.
 - **FR-15 · Listado de usuarios:** `/users` muestra una tabla con los usuarios simulados: nombre, correo, estado de verificación, fecha de alta y acciones.
 - **FR-16 · Detalle:** el icono «ver» abre un modal con todos los datos públicos del usuario (ID, nombre, correo, estado, alta y última actualización). Nunca muestra contraseña, `remember_token` ni otros campos sensibles.
@@ -143,8 +143,8 @@ Cuando exista la feature de usuarios, el listado requerirá al menos `GET /api/v
 
 ## Requisitos visuales y responsive
 
-- **VIS-1:** el estilo replica la estructura de `/demo` (barra lateral oscura, marca, navegación, barra superior con acciones a la derecha) sin copiar su HTML ni su CSS.
-- **VIS-2:** la barra superior imita la composición de `/old` en el grupo derecho: fecha, tema, campana y usuario.
+- **VIS-1:** el estilo replica la estructura de `/demo` —barra lateral con marca y navegación, barra superior con acciones y zona de contenido— sin copiar su HTML ni su CSS ni trasladar el resto del template.
+- **VIS-2:** la barra superior imita la composición y el tratamiento visual de `/old` en el grupo derecho: fecha, tema, campana y usuario, con el avatar centrado verticalmente respecto al nombre y el rol.
 - **VIS-3:** colores, radios y sombras salen de los tokens de `:root` y `[data-theme="dark"]`. Cualquier token nuevo se añade en ambos temas.
 - **VIS-4:** tema claro y oscuro con el mismo contraste y jerarquía.
 - **VIS-5:** a partir de 1025 px la barra lateral está visible y el botón la oculta por completo.
@@ -172,6 +172,29 @@ Cuando exista la feature de usuarios, el listado requerirá al menos `GET /api/v
 16. DevTools no registra llamadas nuevas a la API: la única es `GET /api/v1/me`.
 17. `npm run lint`, `npm run typecheck` y `npm run build` pasan; no se añaden dependencias.
 18. La interfaz se comprueba a 1440 px, 1024 px, 760 px y 390 px, en tema claro y oscuro, con foco visible y navegación por teclado.
+
+## Trazabilidad con `prompt.md`
+
+| Solicitud de `prompt.md` | Cobertura |
+| --- | --- |
+| Copiar la estructura de `/demo` en `/` y descartar el diseño actual | Objetivo; VIS-1; plan «Componentes». |
+| Conservar la vista actual como referencia en `/old` | Rutas; FR-14. |
+| Sin funcionalidad de backend; interacciones de front que no hacen nada | Fuera de alcance; FR-12, FR-16 a FR-19. |
+| Logo, nombre de compañía y submensaje configurables desde `.env` | Branding y configuración (CFG-1 a CFG-6). |
+| Barra lateral con Dashboard (`/`) y Usuarios (`/users`) | FR-3. |
+| Cuerpo de `/` vacío con un mensaje de bienvenida y el nombre de la empresa | FR-13. |
+| `/users` con la misma barra lateral y el listado de usuarios con todos sus datos | FR-15; «Datos de `/users`». |
+| Tres controles por fila: ver, borrar y checkbox | FR-15, FR-18, FR-19; decisiones cerradas. |
+| «Ver» abre un modal con los datos del usuario | FR-16. |
+| Doble clic sobre un texto lo reemplaza por un campo de edición | FR-17. |
+| «Borrar» no hace nada | FR-19. |
+| Checkbox para seleccionar y preparar el multiborrado, que aún no aplica | FR-18. |
+| Zona superior derecha: usuario con rol y avatar, campana, tema y fecha | FR-6 a FR-11; VIS-2. |
+| Imitar el estilo visual de `/old` en esa zona | VIS-2; plan «AppTopbar». |
+| Botón izquierdo para ocultar/mostrar la barra lateral | FR-4; VIS-5 y VIS-6. |
+| En móvil en vertical la barra está oculta y se despliega desde la izquierda | FR-5. |
+| Menú del usuario: nombre, correo, Perfil, Configuración, separador y Cerrar sesión | FR-12. |
+| Ningún botón tiene funcionalidad todavía | Fuera de alcance; FR-12, FR-19. |
 
 ## Decisiones cerradas
 

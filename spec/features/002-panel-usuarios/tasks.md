@@ -44,6 +44,7 @@
 
 - [ ] Crear `AppShell` con estado de colapso en escritorio y apertura en móvil.
 - [ ] Crear `AppSidebar` con `Brand` y las dos entradas de navegación.
+- [ ] Confirmar que la barra lateral no tiene submenús ni una tercera entrada.
 - [ ] Marcar la entrada activa con `usePathname()` y `aria-current="page"`.
 - [ ] Aplicar `is-collapsed` para ocultar la barra lateral en escritorio.
 - [ ] Aplicar `nav-open` para el panel deslizante móvil.
@@ -51,6 +52,7 @@
 - [ ] Gestionar Escape, clic en el fondo y cierre al navegar.
 - [ ] Mover el foco al primer enlace al abrir y devolverlo al botón al cerrar.
 - [ ] Evitar que los enlaces del panel cerrado sean enfocables.
+- [ ] Comprobar en un móvil en vertical que la barra está oculta por defecto y se despliega de izquierda a derecha.
 
 ## 6. Barra superior
 
@@ -65,6 +67,8 @@
 - [ ] Implementar `UserMenu` con iniciales, nombre, rol, correo, Perfil, Configuración y Cerrar sesión.
 - [ ] Cerrar los desplegables con Escape y con clic fuera, devolviendo el foco.
 - [ ] Añadir los iconos que falten a `Icon.tsx`: `trash`, `logout`, `close`, `user`.
+- [ ] Replicar medidas, tipografías y separadores del grupo derecho de `/old`.
+- [ ] Comprobar que el avatar queda centrado verticalmente respecto al nombre y el rol.
 - [ ] No añadir buscador ni paleta de comandos.
 
 ## 7. Vista `/`
@@ -72,6 +76,7 @@
 - [ ] Crear el encabezado «Bienvenido a {nombre de la compañía}».
 - [ ] Añadir una línea de apoyo neutra.
 - [ ] No incluir tarjetas, métricas ni gráficos.
+- [ ] Confirmar que el resto del cuerpo queda vacío.
 
 ## 8. Referencia `/old`
 

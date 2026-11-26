@@ -135,7 +135,7 @@ frontend/components/
 - `Brand` arriba.
 - `<nav>` con dos `<a>`: Dashboard (`/`) y Usuarios (`/users`).
 - Activo con `usePathname()`: `/` exacto y `/users` exacto; `aria-current="page"`.
-- Sin tarjetas de estado ni cuenta al pie (eso pertenece a `/old`).
+- Sin submenús, sin tercera entrada y sin tarjetas de estado ni cuenta al pie (eso pertenece a `/old`).
 
 ### AppTopbar
 
@@ -145,6 +145,8 @@ Composición, de izquierda a derecha:
 2. Grupo derecho: `SystemDate` → `ThemeToggle` → `NotificationsMenu` → separador → `UserMenu`.
 
 Sin buscador: no está en el requisito y la paleta actual pertenece a `/old`.
+
+Las medidas, tipografías y separadores del grupo derecho toman como referencia visual `.date-pill`, `.icon-button`, `.notification` y `.account.compact` de `/old`; las clases nuevas llevan el prefijo `app-` para no acoplar el shell nuevo al legado.
 
 ### SystemDate
 
@@ -181,7 +183,7 @@ const formatter = new Intl.DateTimeFormat("es-ES", {
 </main>
 ```
 
-Sin tarjetas, gráficos ni métricas.
+Sin tarjetas, gráficos ni métricas. El resto del cuerpo queda vacío.
 
 ### `/old` · Referencia
 
