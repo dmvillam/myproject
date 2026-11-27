@@ -115,16 +115,17 @@ Si despliegas el backend en un subdirectorio de XAMPP (`http://localhost/myproje
 - **Barra superior**: usuario de la sesión con rol provisional, campana con notificaciones vacías, tema claro/oscuro y fecha del sistema.
 - **Responsive**: barra lateral deslizante en móvil y tabla apilada por filas a 760 px o menos.
 
-Interacciones disponibles (solo cliente, sin persistencia salvo el tema):
+Interacciones disponibles (el tema persiste en `localStorage`; los datos de ejemplo no se guardan):
 
 - Iniciar sesión con correo, contraseña y la opción de mantener la sesión; mostrar u ocultar la contraseña.
 - Cambiar entre tema claro y oscuro con el botón de sol/luna. La preferencia se guarda en `localStorage` (`northstar:theme`).
 - Ocultar/mostrar la barra lateral en escritorio y abrirla/cerrarla en móvil con el botón de menú.
 - Abrir el menú de usuario y el panel de notificaciones; ambos se cierran con Escape o clic fuera.
+- Cerrar la sesión desde el menú de usuario: revoca la sesión en la API, expira la cookie `remember` y vuelve a `/login`.
 - En `/users`: ver el detalle en un modal, editar nombre y correo con doble clic o Enter, y seleccionar filas con el checkbox.
-- El borrado y las acciones de Perfil, Configuración y Cerrar sesión todavía no tienen funcionalidad.
+- El borrado y las acciones de Perfil y Configuración todavía no tienen funcionalidad.
 
-Los datos de `/old` viven en `frontend/data/dashboard.ts`; los usuarios simulados de `/users`, en `frontend/data/users.ts`. La tabla no consulta la API: el único endpoint en uso sigue siendo `/api/v1/me`.
+Los datos de `/old` viven en `frontend/data/dashboard.ts`; los usuarios simulados de `/users`, en `frontend/data/users.ts`. La tabla no consulta la API: las llamadas al backend se limitan a autenticación (`/api/v1/login`, `/api/v1/me` y `/api/v1/logout`).
 
 ---
 
@@ -171,7 +172,7 @@ myproject/
 │   │   └── users.ts       ← usuarios simulados de /users
 │   └── samples/           ← referencia visual (no forma parte de la app)
 └── backend/               ← Laravel y API REST (aquí se ejecutan composer/artisan)
-    ├── routes/api.php     ← /api/v1/login y /api/v1/me
+    ├── routes/api.php     ← /api/v1/login, /api/v1/me y /api/v1/logout
     ├── app/Http/Controllers/Api/V1/
     └── database/          ← migraciones, factories y seeders
 ```
@@ -269,7 +270,6 @@ Comprueba que el backend esté escuchando en la URL de `NEXT_PUBLIC_BACKEND_URL`
 
 ## 9. Siguientes pasos
 
-- Implementar el cierre de sesión (feature 003).
 - Definir el contrato de `GET /api/v1/users` y sustituir el mock de `/users` por datos reales.
 - Conectar el resto de módulos del panel cuando se acuerden sus specs.
 - Incorporar tests visuales o de accesibilidad si el proyecto crece.

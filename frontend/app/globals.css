@@ -2203,6 +2203,24 @@ tbody .delta {
   color: var(--ink);
 }
 
+.app-dropdown-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.app-dropdown-item:disabled:hover {
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.app-dropdown-error {
+  margin: 2px 8px 6px;
+  color: var(--negative);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .app-dropdown-sep {
   height: 1px;
   margin: 6px 4px;

@@ -11,7 +11,7 @@
 - **Tests:** PHPUnit en el backend. El frontend todavía no tiene suite de tests; se valida con lint, typecheck y build.
 - **Runtime del frontend:** Node.js 22 LTS recomendado (`frontend/.nvmrc`).
 - **Despliegue:** frontend y API comparten origen en producción (por ejemplo `https://mysite.com` y `https://mysite.com/api/v1`). El servidor web sirve el export estático y enruta `/api/*` y `/sanctum/*` a Laravel. El frontend se mantiene como export estático mientras `frontend/next.config.ts` declare `output: "export"`.
-- **Autenticación:** Laravel Sanctum en modo SPA con cookies de sesión y CSRF (`XSRF-TOKEN` + `X-XSRF-TOKEN`). El frontend no guarda tokens; protege rutas con un guard cliente porque el export es estático. Sin roles ni permisos todavía; el cierre de sesión está especificado en `spec/features/003-logout/` y pendiente de implementar. En producción frontend y API comparten origen (`https://mysite.com` y `/api/v1`). Ver `spec/features/001-login/`.
+- **Autenticación:** Laravel Sanctum en modo SPA con cookies de sesión y CSRF (`XSRF-TOKEN` + `X-XSRF-TOKEN`). El frontend no guarda tokens; protege rutas con un guard cliente porque el export es estático. Sin roles ni permisos todavía; el cierre de sesión se define en `spec/features/003-logout/` y usa `POST /api/v1/logout`. En producción frontend y API comparten origen (`https://mysite.com` y `/api/v1`). Ver `spec/features/001-login/`.
 
 ## Archivos / módulos clave
 

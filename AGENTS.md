@@ -166,7 +166,7 @@ myproject/
 - Organiza los controladores de la API separados de los de Inertia y por versión (`app/Http/Controllers/Api/V1/...`).
 - Las migraciones ya aplicadas no se editan: crea una migración nueva.
 - Crea factories y seeders para los modelos nuevos; los tests usan factories.
-- El login con Sanctum (cookies de sesión y CSRF) está definido en `spec/features/001-login/` y el cierre de sesión en `spec/features/003-logout/`; este último está pendiente de implementar. Los roles y los permisos siguen pendientes de definir: no los implementes por tu cuenta ni dejes endpoints de negocio sin protección.
+- El login con Sanctum (cookies de sesión y CSRF) está definido en `spec/features/001-login/` y el cierre de sesión en `spec/features/003-logout/` e implementado. Los roles y los permisos siguen pendientes de definir: no los implementes por tu cuenta ni dejes endpoints de negocio sin protección.
 - No añadas nuevas pantallas Inertia ni lógica de presentación en `backend/resources/js`; la interfaz vive en `frontend/`.
 
 ## No hagas

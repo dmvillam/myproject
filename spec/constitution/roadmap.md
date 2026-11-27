@@ -6,10 +6,11 @@ Estado y orden previsto de las features. Cada feature completada apuntará a su 
 
 1. **001 · Login por API** — autenticación Sanctum SPA con cookies de sesión, `remember`, guard de rutas en cliente, registro de intentos en `login_attempts` y purga diaria a los 90 días. Frontend y API comparten dominio en producción. Ver [`features/001-login/`](../features/001-login/). Pendiente: validación manual en navegador.
 2. **002 · Panel, navegación y usuarios** — shell nuevo basado en `/demo`, vista anterior conservada en `/old` y listado de usuarios simulado en `/users` con modal, edición en línea, selección y marca por `.env`. Ver [`features/002-panel-usuarios/`](../features/002-panel-usuarios/). Pendiente: pasada con lector de pantalla real.
+3. **003 · Cierre de sesión** — `POST /api/v1/logout` con `auth:sanctum`, invalidación de la sesión actual, expiración de la cookie `remember`, botón real en el menú del usuario, redirección a `/login` y errores accesibles. Ver [`features/003-logout/`](../features/003-logout/). Pendiente: verificación manual en navegador.
 
 ## Siguiente 🔜
 
-1. **003 · Cierre de sesión** — especificada en [`features/003-logout/`](../features/003-logout/): `POST /api/v1/logout`, revocación de la sesión actual y de la cookie `remember`, redirección a `/login` y errores accesibles. Implementación pendiente.
+1. Pendiente de acordar la siguiente feature.
 
 ## Backlog / ideas 💡
 

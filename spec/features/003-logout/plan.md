@@ -1,6 +1,6 @@
 # Plan técnico · 003 Cierre de sesión
 
-> **Estado:** especificada. No hay cambios de código todavía. Este plan describe la implementación prevista sobre el estado actual del proyecto.
+> **Estado:** implementada. `POST /api/v1/logout`, `logout()` en el cliente y el botón del menú están en su sitio; el flujo de API se validó con peticiones reales. Queda pendiente la revisión visual y de teclado en navegador.
 
 ## Enfoque
 
@@ -90,6 +90,7 @@ Detalles:
 - `backend/routes/api.php` — nueva ruta.
 - `backend/app/Http/Controllers/Api/V1/AuthController.php` — `destroy`.
 - `backend/tests/Feature/Api/V1/Auth/LogoutTest.php` — tests nuevos.
+- `backend/phpunit.xml` — entorno de tests fijado para no depender del `.env` local.
 
 No se modifican migraciones, modelos, factories, seeders, `config/sanctum.php`, `config/cors.php` ni `composer.json`.
 
@@ -98,7 +99,7 @@ No se modifican migraciones, modelos, factories, seeders, `config/sanctum.php`, 
 Crear `backend/tests/Feature/Api/V1/Auth/LogoutTest.php` con `RefreshDatabase` y el mismo patrón de `Origin` que `LoginTest` y `MeTest`:
 
 - `test_logout_requires_an_authenticated_session`: `POST` sin sesión → `401`.
-- `test_logout_invalidates_the_current_session`: login, `POST` → `204`; `GET /me` → `401`; `assertGuest()`.
+- `test_logout_invalidates_the_current_session`: login, `POST` → `204`; el guard `web` queda sin usuario y `GET /me` → `401`.
 - `test_logout_expires_the_remember_cookie`: login con `remember = true`, comprobar la cookie con `Auth::guard('web')->getRecallerName()`, cerrar y usar `assertCookieExpired`.
 - `test_logout_rotates_the_remember_token`: guardar el token tras el login con `remember`, cerrar y comprobar que cambió.
 - `test_logout_does_not_record_a_login_attempt`: contar filas antes y después; solo debe existir la fila del login.
@@ -106,8 +107,10 @@ Crear `backend/tests/Feature/Api/V1/Auth/LogoutTest.php` con `RefreshDatabase` y
 
 Notas:
 
-- El test de `419` no es fiable en PHPUnit porque Laravel desactiva la validación CSRF en el entorno de tests. Se comprueba en la verificación manual con el navegador o con una petición real sin cabecera.
+- El test de `419` no es fiable en PHPUnit porque Laravel desactiva la validación CSRF en el entorno de tests. Se verificó con una petición real sin cabecera `X-XSRF-TOKEN` (respuesta `419`) y con la cabecera (respuesta `204`).
 - Los tests usan `Origin: http://localhost:3000` para que Sanctum trate la petición como stateful.
+- `phpunit.xml` fija `APP_URL`, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN` y las variables de sesión para que la suite no dependa de que el `.env` local use `localhost` o `my.project`.
+- En el test de invalidación se llama a `Auth::forgetGuards()` antes de la petición posterior: el guard de Sanctum cachea el usuario resuelto dentro del mismo proceso de test.
 - No se crean tests de frontend: el proyecto no tiene suite de UI.
 
 ## Frontend
@@ -150,7 +153,7 @@ Reglas:
 - Estado `pending` y `error`.
 - Una ref `inFlight` para bloquear dobles clics, como en `LoginForm`.
 - Una ref al botón de cierre para devolver el foco si el menú se cerró durante la petición.
-- Un efecto que limpia el error cuando el desplegable se cierra.
+- El error se renderiza solo dentro del panel abierto y se limpia al reabrir el menú o al usar «Perfil»/«Configuración».
 
 Flujo de `handleLogout`:
 
@@ -246,34 +249,46 @@ POST /api/v1/logout  (sin cuerpo, X-XSRF-TOKEN)
 
 ### Backend
 
-- `php artisan test --compact tests/Feature/Api/V1/Auth/LogoutTest.php`.
-- `composer run test`.
-- `vendor/bin/pint --dirty --format agent`.
-- `composer run types:check`.
+- [x] `php artisan test --compact tests/Feature/Api/V1/Auth/LogoutTest.php` → 5 tests, 21 aserciones.
+- [x] `composer run test` → 69 tests, 239 aserciones, Pint y PHPStan en verde.
+- [x] `vendor/bin/pint --dirty --format agent`.
+- [x] `composer run types:check`.
 
 ### Frontend
 
-- `npm run lint`.
-- `npm run typecheck`.
-- `npm run build` con Node 22 LTS.
-- No se añaden dependencias.
+- [x] `npm run lint`.
+- [x] `npm run typecheck`.
+- [x] `npm run build` (pasó con Node 26; se recomienda Node 22 LTS).
+- [x] No se añaden dependencias.
 
-### Manual
+### API real
 
-- Con sesión activa, abrir el menú desde `/` y desde `/users`, pulsar «Cerrar sesión» y comprobar en DevTools:
-  - `GET /sanctum/csrf-cookie`.
-  - `POST /api/v1/logout` → `204`.
-  - Redirección a `/login`.
-  - `GET /api/v1/me` → `401` al recargar o volver a `/`.
-- Repetir con `remember` activo y reiniciar el navegador: la sesión no debe restaurarse.
-- Detener el backend y pulsar «Cerrar sesión»: error visible, sin redirección; reiniciar el backend y reintentar.
-- Simular un token CSRF inválido desde DevTools y comprobar el refresco y el reintento.
-- Pulsar varias veces el botón y confirmar que solo sale una petición.
-- Cerrar el desplegable con Escape mientras se espera y comprobar que la petición termina; si falla, se reabre con el error.
-- Navegar con teclado: abrir menú, tabular, activar, reintentar.
-- Comprobar 1440 px y 390 px, tema claro y oscuro.
-- Confirmar que `login_attempts` no recibe filas nuevas.
-- Confirmar que otras pestañas siguen mostrando la UI hasta su siguiente petición o recarga; entonces reciben `401`.
+Verificado con peticiones `curl` contra `http://api.my.project` y `Origin: http://my.project`:
+
+- [x] `GET /sanctum/csrf-cookie`.
+- [x] `POST /api/v1/login` → `200`.
+- [x] `GET /api/v1/me` → `200` con la sesión activa.
+- [x] `POST /api/v1/logout` → `204` sin cuerpo.
+- [x] `GET /api/v1/me` → `401` después del cierre.
+- [x] `POST /api/v1/logout` sin `X-XSRF-TOKEN` → `419`.
+- [x] `POST /api/v1/logout` con `remember` → `Set-Cookie` de `remember_web_*` con `Max-Age=0`.
+
+### Manual pendiente
+
+- [ ] Abrir el menú desde `/` y `/users`, pulsar «Cerrar sesión» y comprobar en DevTools las peticiones y la redirección a `/login`.
+- [ ] Repetir con `remember` activo y reiniciar el navegador: la sesión no debe restaurarse.
+- [ ] Detener el backend y pulsar «Cerrar sesión»: error visible, sin redirección; reiniciar el backend y reintentar.
+- [ ] Simular un token CSRF inválido desde DevTools y comprobar el refresco y el reintento.
+- [ ] Pulsar varias veces el botón y confirmar que solo sale una petición.
+- [ ] Cerrar el desplegable con Escape mientras se espera y comprobar que la petición termina; si falla, se reabre con el error.
+- [ ] Navegar con teclado: abrir menú, tabular, activar, reintentar.
+- [ ] Comprobar 1440 px y 390 px, tema claro y oscuro.
+- [ ] Confirmar que otras pestañas siguen mostrando la UI hasta su siguiente petición o recarga; entonces reciben `401`.
+
+### Entorno de tests
+
+- `phpunit.xml` fija `APP_URL`, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS` y las variables de sesión. Antes, la suite dependía de que el `.env` local usara `localhost`; con el entorno actual (`my.project`) los tests de login fallaban con «Session store not set on request».
+- `Auth::forgetGuards()` se usa en el test de invalidación porque el guard de Sanctum cachea el usuario entre peticiones dentro del mismo proceso de test.
 
 ## Orden de implementación
 

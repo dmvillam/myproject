@@ -1,6 +1,6 @@
 # 003 · Cierre de sesión
 
-> **Estado:** especificada. `spec.md`, `plan.md` y `tasks.md` están escritos; la implementación no ha comenzado y no se ha modificado código de la aplicación.
+> **Estado:** implementada. Backend, cliente y menú de usuario están conectados; el flujo de API se verificó con peticiones reales. Queda pendiente la comprobación manual de la interfaz en navegador (breakpoints, temas y teclado).
 
 ## Problema
 
@@ -61,7 +61,7 @@ El desplegable del usuario vive en la barra superior del shell nuevo y ya está 
 - **FR-6 · CSRF desincronizado:** si el cierre responde `419`, el frontend solicita un token CSRF nuevo y reintenta el cierre una sola vez. Si el reintento devuelve `401`, se aplica FR-5; si vuelve a fallar, se aplica FR-7.
 - **FR-7 · Error:** ante un fallo de red, `5xx`, `419` persistente u otro error no contemplado, el usuario permanece en la pantalla actual sin perder la sesión visible. El desplegable muestra «No se pudo cerrar la sesión. Inténtalo de nuevo.» en una región `role="alert"`, el botón vuelve a estar habilitado y se puede reintentar. No se redirige ni se limpia estado local.
 - **FR-8 · Carga:** mientras la petición está en curso, el botón se deshabilita, muestra «Cerrando sesión…», el contenedor expone `aria-busy="true"` y un guard evita peticiones duplicadas. Al terminar en error, el botón se rehabilita.
-- **FR-9 · Desplegable:** el desplegable no se cierra al iniciar el cierre. Si el usuario lo cierra con Escape o con un clic fuera mientras la petición está en curso, la petición no se cancela; si falla, el desplegable se reabre con el error y el foco vuelve al botón. Al cerrar el desplegable se limpia el error.
+- **FR-9 · Desplegable:** el desplegable no se cierra al iniciar el cierre. Si el usuario lo cierra con Escape o con un clic fuera mientras la petición está en curso, la petición no se cancela; si falla, el desplegable se reabre con el error y el foco vuelve al botón. El error deja de mostrarse al cerrar el desplegable y se limpia al reabrirlo.
 - **FR-10 · Sin efectos colaterales:** el cierre no crea filas en `login_attempts`, no crea tablas nuevas, no añade variables de entorno y no modifica el estado del tema ni de la marca.
 - **FR-11 · Vuelta a una ruta protegida:** después del cierre, `GET /api/v1/me` devuelve `401`. Si el usuario usa el historial para volver a una ruta protegida, `AuthGuard` comprueba la sesión y redirige a `/login?next=...` como ya hace hoy.
 

@@ -1,4 +1,4 @@
-import { apiFetch, ensureCsrfCookie } from "@/lib/api";
+import { ApiError, apiFetch, ensureCsrfCookie } from "@/lib/api";
 
 export type AuthUser = {
   id: number;
@@ -31,6 +31,25 @@ export async function me(): Promise<AuthUser> {
   const data = await apiFetch<UserResponse>("/me");
 
   return data.user;
+}
+
+/**
+ * Revoca la sesión actual y expira la cookie `remember`.
+ * Reintenta una sola vez si el token CSRF estaba desincronizado.
+ */
+export async function logout(): Promise<void> {
+  await ensureCsrfCookie();
+
+  try {
+    await apiFetch<void>("/logout", { method: "POST" });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 419) {
+      throw error;
+    }
+
+    await ensureCsrfCookie();
+    await apiFetch<void>("/logout", { method: "POST" });
+  }
 }
 
 /**
