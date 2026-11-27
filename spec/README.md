@@ -9,6 +9,7 @@ La `constitution/` contiene las reglas estables del proyecto y manda sobre cualq
 - `constitution/` está completo con la información disponible del proyecto.
 - `features/001-login/` está implementada: autenticación Sanctum SPA, guard de rutas, auditoría de intentos con retención de 90 días y despliegue en un solo dominio. Queda pendiente la validación manual en navegador.
 - `features/002-panel-usuarios/` está implementada: shell nuevo basado en `/demo`, vista anterior conservada en `/old`, listado de usuarios simulado en `/users` con modal, edición en línea, selección y marca configurable por `.env`. Queda pendiente una pasada con lector de pantalla real.
+- `features/003-logout/` está especificada: cierre de sesión desde el menú del usuario con `POST /api/v1/logout`, revocación de la sesión actual y de la cookie `remember`, redirección a `/login` y errores accesibles. Implementación pendiente.
 - No se crean carpetas de features adicionales hasta acordar la siguiente.
 
 ## Estructura

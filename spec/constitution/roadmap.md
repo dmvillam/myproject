@@ -9,7 +9,7 @@ Estado y orden previsto de las features. Cada feature completada apuntará a su 
 
 ## Siguiente 🔜
 
-1. **003 · Cierre de sesión** — revocación explícita de la sesión y de la cookie `remember`. Requiere acordar su spec antes de implementar.
+1. **003 · Cierre de sesión** — especificada en [`features/003-logout/`](../features/003-logout/): `POST /api/v1/logout`, revocación de la sesión actual y de la cookie `remember`, redirección a `/login` y errores accesibles. Implementación pendiente.
 
 ## Backlog / ideas 💡
 
