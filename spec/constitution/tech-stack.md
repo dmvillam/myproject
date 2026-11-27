@@ -15,11 +15,11 @@
 
 ## Archivos / módulos clave
 
-- `frontend/app/` — rutas, layout y estilos globales de la interfaz. El dashboard vive en `app/(app)/` detrás del guard de sesión; `/login` y `/demo` son públicas.
-- `frontend/components/` — componentes compartidos, navegación, iconos, gráficos SVG y `AuthGuard`.
-- `frontend/config/env.ts` — única fuente de `NEXT_PUBLIC_APP_URL` y `NEXT_PUBLIC_BACKEND_URL`; deriva `apiUrl` y `csrfUrl`.
-- `frontend/lib/` — cliente HTTP (`api.ts`) y funciones de autenticación (`auth.ts`).
-- `frontend/data/` — datos de demostración del dashboard actual.
+- `frontend/app/` — rutas, layout y estilos globales. `/` y `/users` viven en `app/(app)/(shell)/` detrás del guard de sesión; `/old` conserva el dashboard de analítica anterior; `/login` y `/demo` son públicas.
+- `frontend/components/` — `app-shell/` (marca, barra lateral, barra superior, menús, tema y fecha), `users/` (tabla, fila, edición en línea y modal), `AuthGuard`, iconos y gráficos SVG. `Sidebar` y `Topbar` pertenecen al shell anterior de `/old`.
+- `frontend/config/env.ts` — única fuente de `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_BACKEND_URL` y la marca (`NEXT_PUBLIC_BRAND_NAME`, `NEXT_PUBLIC_BRAND_TAGLINE`, `NEXT_PUBLIC_BRAND_LOGO_URL`); deriva `apiUrl`, `csrfUrl` y `brand`.
+- `frontend/lib/` — cliente HTTP (`api.ts`), autenticación (`auth.ts`), contexto de sesión (`session.tsx`) y formato de fechas (`format.ts`).
+- `frontend/data/` — `dashboard.ts` para `/old` y `users.ts` (simulado) para `/users`.
 - `frontend/next.config.ts` — configuración del export estático.
 - `backend/app/Http/Controllers/Api/V1/` — controladores de la API versionada; separados de los de Inertia.
 - `backend/app/Models/` — modelos Eloquent (`User`, `LoginAttempt`, etc.).

@@ -1,6 +1,6 @@
 # 002 · Panel, navegación y usuarios
 
-> **Estado:** definida. Pendiente de implementar. Solo frontend: no añade endpoints, modelos ni migraciones.
+> **Estado:** implementada y verificada en navegador (1440, 1024, 760 y 390 px; tema claro y oscuro). Solo frontend: no añade endpoints, modelos ni migraciones. Queda pendiente una pasada con lector de pantalla real.
 
 ## Problema
 

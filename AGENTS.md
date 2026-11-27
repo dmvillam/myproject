@@ -13,7 +13,7 @@ Panel de administración para gestionar empresas y sus operaciones: trabajadores
   - Otros módulos por definir.
 - No inventes entidades, campos, relaciones, roles, permisos ni reglas de negocio. Antes de implementar un módulo, acuerda su alcance y su contrato de API.
 - No asumas multiempresa ni aislamiento de datos por empresa hasta que se defina explícitamente.
-- El dashboard de analítica actual (`/`), la réplica en `/demo` y la pantalla `/login` son el punto de partida visual, no la arquitectura final. `frontend/samples/` es solo una referencia de estructura.
+- El panel nuevo vive en `/` y `/users` (shell de la feature 002); el dashboard de analítica anterior se conserva en `/old` como referencia, la réplica del template en `/demo` y la pantalla `/login`. `frontend/samples/` es solo una referencia de estructura.
 - `backend/` parte del Laravel React Starter Kit (Inertia, Fortify y passkeys). La arquitectura objetivo es una API REST consumida por `frontend/`; las vistas Inertia existentes no son el destino de la interfaz nueva.
 - `spec/` recoge la constitución, el roadmap y las features del proyecto siguiendo SDD. `spec_template/` es la plantilla original de referencia; no es código de la aplicación.
 
@@ -75,7 +75,11 @@ myproject/
 │   │   ├── layout.tsx        ← fuentes, metadatos y <html lang="es">
 │   │   ├── (app)/            ← rutas protegidas por sesión
 │   │   │   ├── layout.tsx    ← AuthGuard
-│   │   │   └── page.tsx      ← dashboard de analítica actual
+│   │   │   ├── (shell)/
+│   │   │   │   ├── layout.tsx ← AppShell: barra lateral + superior
+│   │   │   │   ├── page.tsx   ← bienvenida (/)
+│   │   │   │   └── users/     ← listado de usuarios (/users)
+│   │   │   └── old/page.tsx  ← dashboard de analítica anterior (/old)
 │   │   ├── globals.css       ← tokens, layout, componentes y responsive
 │   │   ├── icon.svg          ← favicon de la app
 │   │   ├── demo/             ← réplica visual del template de referencia
@@ -86,9 +90,11 @@ myproject/
 │   │   ├── api.ts            ← fetch con CSRF, credenciales y errores
 │   │   └── auth.ts           ← login, me y validación de next
 │   ├── components/
+│   │   ├── app-shell/        ← shell nuevo: marca, sidebar, topbar y menús
+│   │   ├── users/            ← tabla, fila, edición en línea y modal
 │   │   ├── AuthGuard.tsx     ← comprobación de sesión en cliente
-│   │   ├── Sidebar.tsx       ← navegación lateral y estado del workspace
-│   │   ├── Topbar.tsx        ← cliente: tema, menú móvil y buscador (⌘K / Ctrl+K)
+│   │   ├── Sidebar.tsx       ← shell anterior (/old): navegación lateral
+│   │   ├── Topbar.tsx        ← shell anterior (/old): tema y buscador
 │   │   ├── Icon.tsx          ← mapa tipado de iconos SVG
 │   │   └── charts/
 │   │       ├── TrafficChart.tsx
@@ -97,7 +103,8 @@ myproject/
 │   │       ├── Donut.tsx
 │   │       └── utils.ts      ← suavizado de líneas y escalado de puntos
 │   └── data/
-│       └── dashboard.ts      ← datos de demostración del dashboard
+│       ├── dashboard.ts      ← datos de demostración de /old
+│       └── users.ts          ← usuarios simulados de /users
 └── backend/                  ← Laravel y API REST (aquí se ejecuta composer/artisan)
     ├── AGENTS.md             ← reglas de Laravel Boost para este backend
     ├── app/

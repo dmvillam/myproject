@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { Icon } from "@/components/Icon";
 import { Sidebar } from "@/components/Sidebar";
@@ -17,7 +18,11 @@ import {
   traffic,
 } from "@/data/dashboard";
 
-export default function Home() {
+export const metadata: Metadata = {
+  title: { absolute: "Panel anterior · Referencia" },
+};
+
+export default function OldDashboardPage() {
   return (
     <>
       <a className="skip-link" href="#contenido">

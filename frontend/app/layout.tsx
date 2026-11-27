@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Sora } from "next/font/google";
+import { env } from "@/config/env";
 import "./globals.css";
 
 const display = Sora({
@@ -25,9 +26,12 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Analítica de producto · Northstar",
+  title: {
+    default: `Panel de administración · ${env.brand.name}`,
+    template: `%s · ${env.brand.name}`,
+  },
   description:
-    "Panel estático de analítica con indicadores, tráfico en tiempo real, previsión de ingresos y actividad del workspace.",
+    "Panel de administración para gestionar empresas y sus operaciones.",
 };
 
 export const viewport: Viewport = {

@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { me } from "@/lib/auth";
+import type { AuthUser } from "@/lib/auth";
+import { SessionProvider } from "@/lib/session";
 import styles from "./AuthGuard.module.css";
 
 type SessionStatus = "checking" | "authorized" | "error";
@@ -16,6 +18,7 @@ type AuthGuardProps = {
 export function AuthGuard({ children }: AuthGuardProps) {
   const router = useRouter();
   const [status, setStatus] = useState<SessionStatus>("checking");
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -25,9 +28,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
       setStatus("checking");
 
       try {
-        await me();
+        const sessionUser = await me();
 
         if (active) {
+          setUser(sessionUser);
           setStatus("authorized");
         }
       } catch (error) {
@@ -53,8 +57,8 @@ export function AuthGuard({ children }: AuthGuardProps) {
     };
   }, [attempt, router]);
 
-  if (status === "authorized") {
-    return <>{children}</>;
+  if (status === "authorized" && user) {
+    return <SessionProvider user={user}>{children}</SessionProvider>;
   }
 
   return (

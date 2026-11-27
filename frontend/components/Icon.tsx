@@ -35,6 +35,10 @@ export type IconName =
   | "lock"
   | "eye"
   | "eyeOff"
+  | "trash"
+  | "logout"
+  | "close"
+  | "user"
   | "google"
   | "facebook"
   | "apple";
@@ -197,6 +201,26 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7" />
       <path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
       <path d="M2 2l20 20" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4 7h16M9.5 7V4.5h5V7" />
+      <path d="M6.5 7l.8 12.5h9.4L17.5 7" />
+      <path d="M10.2 11v5.5M13.8 11v5.5" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M9.5 3.5h-4A1.5 1.5 0 0 0 4 5v14a1.5 1.5 0 0 0 1.5 1.5h4" />
+      <path d="M13 8l4 4-4 4M9 12h8" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M4.8 20.5a7.2 7.2 0 0 1 14.4 0" />
     </>
   ),
   google: (

@@ -80,9 +80,12 @@ El dashboard exige sesión. El frontend solo necesita `frontend/.env.local` (cop
 ```dotenv
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
+NEXT_PUBLIC_BRAND_NAME=Northstar
+NEXT_PUBLIC_BRAND_TAGLINE=Panel de administración
+NEXT_PUBLIC_BRAND_LOGO_URL=
 ```
 
-`NEXT_PUBLIC_BACKEND_URL` es el origen del backend **sin** `/api/v1`; `frontend/config/env.ts` deriva la URL de la API y la de CSRF. Los valores `NEXT_PUBLIC_*` se incorporan en el build: si cambias la URL del backend, vuelve a ejecutar `npm run build`.
+`NEXT_PUBLIC_BACKEND_URL` es el origen del backend **sin** `/api/v1`; `frontend/config/env.ts` deriva la URL de la API y la de CSRF. `NEXT_PUBLIC_BRAND_NAME` es obligatorio; `NEXT_PUBLIC_BRAND_TAGLINE` y `NEXT_PUBLIC_BRAND_LOGO_URL` son opcionales. El logo admite una URL `http(s)` o una ruta pública que empiece por `/`; si está vacío se usa la marca SVG interna. Los valores `NEXT_PUBLIC_*` se incorporan en el build: si cambias el backend o la marca, vuelve a ejecutar `npm run build`.
 
 El backend, desde `backend/`, debe estar en marcha:
 
@@ -102,27 +105,26 @@ Si despliegas el backend en un subdirectorio de XAMPP (`http://localhost/myproje
 
 ---
 
-## 4. Qué incluye la página
+## 4. Qué incluye la aplicación
 
-- **Sidebar** con navegación, estado del workspace y cuenta.
-- **Topbar** con buscador de vistas, fecha, cambio de tema claro/oscuro y menú móvil.
-- **Cabecera** con breadcrumb y resumen del periodo.
-- **4 tarjetas KPI** con variación y sparkline.
-- **Tráfico en tiempo real** (gráfico de área con comparativa).
-- **Dispositivos** (donut + porcentajes).
-- **Ingresos y previsión** (gráfico de líneas con objetivo y llamada de insight).
-- **Mercados principales** y objetivos anuales.
-- **Tabla de rendimiento por canal** y **actividad reciente**.
-- **Inicio de sesión** en `/login`; el dashboard (`/`) queda detrás de un guard de sesión.
+- **Shell nuevo** (`app/(app)/(shell)/`) con barra lateral de marca y barra superior compartida por las vistas nuevas.
+- **`/`**: bienvenida con el nombre de la compañía. El resto del cuerpo queda vacío por ahora.
+- **`/users`**: tabla de usuarios simulados, modal de detalle, edición en línea y selección múltiple sin persistencia.
+- **`/old`**: el dashboard de analítica anterior (sidebar, topbar, KPI, gráficos y tablas), conservado como referencia.
+- **`/login`**: inicio de sesión; todas las vistas de `(app)` quedan detrás del guard de sesión.
+- **Barra superior**: usuario de la sesión con rol provisional, campana con notificaciones vacías, tema claro/oscuro y fecha del sistema.
+- **Responsive**: barra lateral deslizante en móvil y tabla apilada por filas a 760 px o menos.
 
-Interacciones disponibles (en cliente):
+Interacciones disponibles (solo cliente, sin persistencia salvo el tema):
 
 - Iniciar sesión con correo, contraseña y la opción de mantener la sesión; mostrar u ocultar la contraseña.
-- Cambiar entre tema claro y oscuro con el botón de sol/luna. La preferencia se guarda en `localStorage`.
-- Abrir el buscador de vistas con el botón de búsqueda, `⌘K` o `Ctrl + K`.
-- En pantallas pequeñas, abrir/cerrar la navegación con el botón de menú.
+- Cambiar entre tema claro y oscuro con el botón de sol/luna. La preferencia se guarda en `localStorage` (`northstar:theme`).
+- Ocultar/mostrar la barra lateral en escritorio y abrirla/cerrarla en móvil con el botón de menú.
+- Abrir el menú de usuario y el panel de notificaciones; ambos se cierran con Escape o clic fuera.
+- En `/users`: ver el detalle en un modal, editar nombre y correo con doble clic o Enter, y seleccionar filas con el checkbox.
+- El borrado y las acciones de Perfil, Configuración y Cerrar sesión todavía no tienen funcionalidad.
 
-Todos los datos del dashboard son ficticios y están centralizados en `frontend/data/dashboard.ts`.
+Los datos de `/old` viven en `frontend/data/dashboard.ts`; los usuarios simulados de `/users`, en `frontend/data/users.ts`. La tabla no consulta la API: el único endpoint en uso sigue siendo `/api/v1/me`.
 
 ---
 
@@ -145,21 +147,28 @@ myproject/
 │   │   ├── layout.tsx     ← fuentes, metadatos y estructura del documento
 │   │   ├── (app)/
 │   │   │   ├── layout.tsx ← guard de sesión
-│   │   │   └── page.tsx   ← dashboard protegido
+│   │   │   ├── (shell)/
+│   │   │   │   ├── layout.tsx ← AppShell (barra lateral + superior)
+│   │   │   │   ├── page.tsx   ← bienvenida (/)
+│   │   │   │   └── users/     ← listado de usuarios (/users)
+│   │   │   └── old/page.tsx   ← dashboard de analítica anterior (/old)
 │   │   ├── login/         ← pantalla de acceso y formulario
 │   │   ├── demo/          ← réplica del template de referencia
 │   │   ├── globals.css    ← tokens y estilos
 │   │   └── icon.svg       ← favicon
-│   ├── config/env.ts      ← URLs del frontend y del backend
-│   ├── lib/               ← cliente HTTP y autenticación
+│   ├── config/env.ts      ← URLs y marca del frontend
+│   ├── lib/               ← cliente HTTP, autenticación, sesión y formato
 │   ├── components/
+│   │   ├── app-shell/     ← shell nuevo, marca, menús, tema y fecha
+│   │   ├── users/         ← tabla, fila, edición en línea y modal
 │   │   ├── AuthGuard.tsx
-│   │   ├── Sidebar.tsx
-│   │   ├── Topbar.tsx
+│   │   ├── Sidebar.tsx    ← shell anterior (/old)
+│   │   ├── Topbar.tsx     ← shell anterior (/old)
 │   │   ├── Icon.tsx
 │   │   └── charts/        ← gráficos SVG y utilidades
 │   ├── data/
-│   │   └── dashboard.ts   ← contenido de demostración
+│   │   ├── dashboard.ts   ← contenido de /old
+│   │   └── users.ts       ← usuarios simulados de /users
 │   └── samples/           ← referencia visual (no forma parte de la app)
 └── backend/               ← Laravel y API REST (aquí se ejecutan composer/artisan)
     ├── routes/api.php     ← /api/v1/login y /api/v1/me
@@ -252,14 +261,17 @@ Comprueba que el backend esté escuchando en la URL de `NEXT_PUBLIC_BACKEND_URL`
 
 **Quiero cambiar los datos**
 
-Edita `frontend/data/dashboard.ts`. La estructura visual de cada bloque está en `frontend/app/(app)/page.tsx` y los tokens de color/tipografía en `frontend/app/globals.css`.
+- `/old`: edita `frontend/data/dashboard.ts`. La estructura visual está en `frontend/app/(app)/old/page.tsx`.
+- `/users`: edita `frontend/data/users.ts`. La tabla, la edición y el modal están en `frontend/components/users/`.
+- Tokens de color y tipografía: `frontend/app/globals.css`.
 
 ---
 
 ## 9. Siguientes pasos
 
-- Conectar una fuente de datos real (API o CMS) manteniendo el modo estático para el contenido de demostración.
-- Añadir rutas para las vistas del sidebar (`/campanas`, `/audiencias`, etc.).
+- Implementar el cierre de sesión (feature 003).
+- Definir el contrato de `GET /api/v1/users` y sustituir el mock de `/users` por datos reales.
+- Conectar el resto de módulos del panel cuando se acuerden sus specs.
 - Incorporar tests visuales o de accesibilidad si el proyecto crece.
 
 Para las reglas de desarrollo y el flujo de trabajo del proyecto, consulta [`AGENTS.md`](./AGENTS.md).
