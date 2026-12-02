@@ -150,12 +150,104 @@ myproject/
 - Componentes en PascalCase y un componente exportado por archivo (salvo helpers). Funciones y variables en camelCase.
 - Server Components por defecto. Usa `"use client"` solo para estado o interacción real (hoy: `Topbar`). No conviertas la página entera en cliente.
 - CSS: clases semánticas en kebab-case (`kpi-grid`, `card-head`, `chart-note`). No uses estilos inline salvo valores calculados por datos (anchos de barras, colores de series).
-- Colores, radios y sombras siempre desde los tokens de `:root` / `[data-theme="dark"]`. Si un token no existe, añádelo en ambos temas.
+- Colores, radios y sombras siempre desde los tokens de `:root` / `[data-theme="dark"]`. La paleta oficial es la de `/demo`; cualquier componente nuevo debe usarla (ver «Paleta visual»). Si un token no existe, añádelo en ambos temas.
 - Para un icono nuevo, añade su nombre a `IconName` y su SVG al mapa de `Icon.tsx`; no introduzcas librerías de iconos.
 - Los gráficos son SVG puros con `viewBox`, ancho 100 % y `role="img"` + `aria-label`. Reutiliza `smoothPath`, `areaPath` y `toPoints` de `frontend/components/charts/utils.ts`.
 - Accesibilidad obligatoria: HTML semántico, `aria-current` en la navegación, foco visible, contraste suficiente, textos alternativos en gráficos y respeto a `prefers-reduced-motion`.
 - Responsive: comprueba al menos 1440 px y 390 px. Breakpoints actuales en `globals.css`: 1280, 1024, 760 y 520 px.
 - La URL base de la API se configura por variable de entorno; no la repitas en cada componente.
+
+### Paleta visual (referencia `/demo`)
+
+La paleta oficial de la interfaz es la de `/demo` (Admindek, `data-pc-preset="preset-1"`). Fuente: `frontend/public/demo-assets/css/style.css` (`:root`) y `style-preset.css` (`preset-1`). Toda pantalla o componente nuevo debe usar estos valores a través de los tokens de `frontend/app/globals.css`; no se hardcodean hex en componentes ni se introducen tonos, degradados o sombras fuera de esta tabla. Al tocar un componente existente, migra sus tokens a esta paleta.
+
+#### Superficies y texto (tema claro)
+
+| Rol | Valor | Token | Uso |
+| --- | --- | --- | --- |
+| Lienzo | `#f4f7fa` | `--canvas` | Fondo general del área de contenido. |
+| Superficie | `#ffffff` | `--surface` | Tarjetas, tablas, modales y menús. |
+| Superficie sutil | `#f3f5f7` | `--surface-2` | Hover de filas, cabecera de tabla y fondos de control. |
+| Superficie tenue | `#f8f9fa` | `--surface-3` | Inputs, estados deshabilitados y zonas vacías. |
+| Barra superior | `rgba(255,255,255,.7)` | `--header-bg` | Fondo translúcido de la barra superior sobre el lienzo. |
+| Borde | `#f1f1f1` | `--line` | Separadores de tablas y tarjetas. |
+| Borde fuerte | `#dbe0e5` | `--line-strong` | Bordes de inputs y divisores con más contraste. |
+| Texto principal | `#1d2630` | `--ink` | Títulos y texto principal. |
+| Texto secundario | `#5b6b79` | `--ink-soft` | Párrafos, metadatos e iconos. |
+| Texto sutil | `#8996a4` | `--ink-muted` | Placeholder y ayudas no esenciales; no para texto pequeño. |
+| Texto sobre color | `#ffffff` | `--on-action` | Texto sobre rellenos de acción y peligro (botones azules o rojos). |
+
+`--on-brand` sigue siendo el texto sobre `--brand` cuando el fondo es el color de marca del tema (puede cambiar entre claro y oscuro); para rellenos fijos usa `--on-action`.
+
+#### Marca, acento y semánticos
+
+| Rol | Valor | Token | Uso |
+| --- | --- | --- | --- |
+| Marca / acción | `#4680ff` | `--brand` | Enlaces, iconos activos, foco, navegación activa, indicadores y texto grande. |
+| Marca hover | `#3c6dd9` | `--brand-strong` | Hover de enlaces y controles. |
+| Marca activa | `#3866cc` / `#3560bf` | `--brand-active` / `--brand-active-hover` | Estado pressed y fondo de botones con texto blanco (5.33:1); hover más oscuro (5.87:1). |
+| Marca suave | `#edf2ff` | `--brand-soft` | Fondos de selección, insignias y hover de filas. |
+| Acento teal | `#1abc9c` | `--accent` | Series de datos y detalles secundarios; no como texto sobre blanco. |
+| Éxito | `#2ecc71` / `#1e7e45` | `--positive` / `--positive-strong` | Relleno e iconos de éxito; el texto sobre fondo claro usa la variante fuerte. |
+| Éxito suave | `#d5f5e3` | `--positive-soft` | Fondo de insignias y avisos de éxito. |
+| Aviso | `#f1c40f` / `#131920` | `--warning` / `--on-warning` | Relleno e iconos; el texto encima usa siempre `--on-warning`, nunca blanco. |
+| Aviso suave | `#fcf3cf` | `--warning-soft` | Fondo de insignias pendientes. |
+| Peligro | `#e74c3c` / `#b4472e` | `--negative` / `--negative-strong` | Iconos y bordes destructivos; texto o botón con blanco usan la variante fuerte. |
+| Peligro suave | `#fadbd8` | `--negative-soft` | Fondo de errores e insignias. |
+| Información | `#4680ff` | `--info` | Avisos informativos; mismo tratamiento que la marca. |
+
+#### Barra lateral
+
+| Rol | Valor | Token | Uso |
+| --- | --- | --- | --- |
+| Fondo | `#263544` | `--sidebar` | Fondo de la barra lateral. |
+| Texto e iconos | `#a9b7d0` | `--sidebar-ink` | Enlaces inactivos (6.19:1). |
+| Texto activo | `#ffffff` | `--sidebar-ink-active` | Enlace y título activos. |
+| Acento activo | `#4680ff` | `--sidebar-active` | Indicador de la entrada activa. |
+| Hover | `rgba(255,255,255,.06)` | `--sidebar-hover` | Fondo al pasar el ratón. |
+| Línea | `rgba(255,255,255,.08)` | `--sidebar-line` | Separadores internos. |
+
+#### Tema oscuro
+
+| Rol | Valor | Token | Uso |
+| --- | --- | --- | --- |
+| Lienzo | `#212529` | `--canvas` | Fondo general. |
+| Superficie | `#2b2c2f` | `--surface` | Tarjetas, tablas y modales. |
+| Superficie sutil | `#343a40` | `--surface-2` | Hover y cabeceras. |
+| Barra superior | `rgba(33,37,41,.7)` | `--header-bg` | Fondo translúcido de la barra superior. |
+| Borde | `#46484c` | `--line` | Separadores. |
+| Borde fuerte | `#495057` | `--line-strong` | Bordes de inputs. |
+| Texto | `#dee2e6` | `--ink` | Texto principal. |
+| Texto secundario | `rgba(222,226,230,.75)` | `--ink-soft` | Texto secundario. |
+| Marca | `#6ea8fe` | `--brand` | Enlaces e indicadores. |
+| Marca hover | `#8bb9fe` | `--brand-strong` | Hover. |
+| Marca suave | `#031633` | `--brand-soft` | Fondos de selección. |
+| Éxito (texto) | `#75b798` | `--positive` | Texto de éxito. |
+| Aviso (texto) | `#ffda6a` | `--warning` | Texto de aviso. |
+| Peligro (texto) | `#ea868f` | `--negative` | Texto de error. |
+| Barra lateral | `#263544` | `--sidebar` | Se mantiene igual que en claro. |
+
+`--brand-active`, `--brand-active-hover`, `--negative-strong`, `--positive-strong` y `--on-warning` se mantienen iguales en ambos temas: son rellenos que siempre llevan texto blanco o texto oscuro sobre amarillo.
+
+#### Series de datos
+
+Mismo orden en ambos temas: `#4680ff`, `#1abc9c`, `#2ecc71`, `#f1c40f`, `#e74c3c`, `#9b59b6`, `#7c4dff`, `#3ebfea`, `#e83e8c`, `#fd7e14`. Los colores de serie son relleno: las etiquetas usan `--ink` o `--ink-soft`, nunca el color de la serie.
+
+#### Reglas de contraste (obligatorias)
+
+- `#4680ff` sobre blanco da 3.63:1: solo vale para texto grande (≥ 24 px, o ≥ 18.66 px en negrita), iconos e indicadores. Para botones con texto blanco usa `#3866cc` (5.33:1).
+- Blanco sobre `#e74c3c` da 3.82:1: usa `#b4472e` (5.41:1) para texto o botones destructivos con blanco.
+- `#2ecc71` (2.10:1) y `#f1c40f` (1.66:1) no se usan como texto sobre blanco; con texto oscuro `#131920` sí (8.41:1 y 10.65:1).
+- `#888` del template (3.54:1) no se usa para texto pequeño; usa `--ink-soft` (`#5b6b79`, 5.49:1).
+- `--ink-muted` (`#8996a4`, 3.02:1) solo para placeholder o metadatos no esenciales.
+- El foco visible usa `--focus` derivado de la marca y cumple 3:1 sobre el fondo.
+
+#### Reglas de uso
+
+- Un color, un rol: no uses `--brand` para éxito ni `--negative` para decoración.
+- Si un token no existe, se añade en `:root` y `[data-theme="dark"]` en la misma tarea.
+- Prohibido hardcodear hex en JSX/TSX o en estilos inline; la única excepción son valores calculados por datos (series de gráficos).
+- Si un color de la tabla no tiene equivalente oscuro, se deriva de la misma familia y se registra en esta tabla antes de usarlo.
 
 ### Backend
 
@@ -179,7 +271,7 @@ myproject/
 - No modifiques `frontend/samples/` ni `spec_template/`; son material de referencia. `spec/` sí se actualiza con cada feature acordada.
 - No copies el HTML/CSS del template de muestra; replica la estructura, no el código.
 - No uses `any`, `@ts-ignore` ni casts forzados sin justificarlo en el código.
-- No hardcodees colores fuera de los tokens ni dupliques estilos en línea.
+- No hardcodees colores fuera de los tokens ni dupliques estilos en línea. No introduzcas colores, degradados ni sombras que no estén en la paleta de `/demo`.
 - No subas `frontend/.next/`, `frontend/out/`, `frontend/node_modules/`, `backend/vendor/`, `backend/.env` ni la base SQLite local al repositorio.
 - No elimines ni reduzcas la accesibilidad (foco, etiquetas, contraste) por estética.
 - No uses `next start` con este proyecto: al ser un export estático se sirve `frontend/out/` con un servidor estático.

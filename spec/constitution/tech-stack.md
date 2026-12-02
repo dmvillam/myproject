@@ -83,7 +83,8 @@ Los modelos `User`, passkeys y sesiones que trae el starter kit son infraestruct
 
 ## Estilo visual
 
-- Tokens de color, radios y sombras en `:root` y `[data-theme="dark"]`; no se hardcodean colores.
+- **Paleta oficial:** la de `/demo` (Admindek, `preset-1`), registrada en `AGENTS.md` → «Paleta visual». Acción azul `#4680ff` (botones con texto blanco sobre `#3866cc`), acento teal `#1abc9c`, lienzo `#f4f7fa`, superficie `#ffffff`, barra lateral `#263544`; éxito `#2ecc71`, aviso `#f1c40f`, peligro `#e74c3c` e información `#4680ff`.
+- Tokens de color, radios y sombras en `:root` y `[data-theme="dark"]`; no se hardcodean colores. Los componentes nuevos usan la paleta; los existentes se migran cuando se tocan.
 - Tipografías: Sora para títulos, IBM Plex Sans para texto e IBM Plex Mono para datos técnicos.
 - Temas claro y oscuro obligatorios en toda pantalla nueva.
 - Breakpoints actuales en `globals.css`: 1280, 1024, 760 y 520 px.

@@ -10,7 +10,8 @@ Estado y orden previsto de las features. Cada feature completada apuntará a su 
 
 ## Siguiente 🔜
 
-1. Pendiente de acordar la siguiente feature.
+1. **004 · Gestión de usuarios** — planificada, pendiente de ejecución. CRUD real de `/users`, paginación en servidor, alta con contraseña generada, edición, cambio de contraseña y borrado individual y múltiple. Ver [`features/004-gestion-usuarios/`](../features/004-gestion-usuarios/).
+2. **005 · Recuperación de contraseña** — planificada, pendiente de ejecución y dependiente de 004. Enlace por correo, token caducable y de un solo uso, pantallas públicas `/forgot-password` y `/reset-password`, revocación de sesiones y pruebas con Mailpit. Ver [`features/005-recuperacion-contrasena/`](../features/005-recuperacion-contrasena/).
 
 ## Backlog / ideas 💡
 
@@ -23,4 +24,4 @@ Ideas iniciales, sin comprometer orden ni alcance:
 - **Roles y permisos** — autorización por perfil y por módulo.
 - **Resumen operativo** — vista consolidada del estado de los módulos.
 
-> Estas ideas no son specs. No se crean carpetas en `features/` hasta que una de ellas se defina como primera feature.
+> Estas ideas no son specs. No se crean carpetas en `features/` hasta que una de ellas se defina como feature.
