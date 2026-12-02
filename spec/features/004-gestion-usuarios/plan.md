@@ -1,6 +1,6 @@
 # Plan técnico · 004 Gestión de usuarios
 
-> Solo planificación. No se ejecuta ninguna tarea hasta la confirmación explícita.
+> Implementado según este plan. Se conserva como referencia técnica.
 >
 > Base: `spec/features/004-gestion-usuarios/spec.md`. Respeta la constitución: API REST versionada, Eloquent API Resources, controladores finos, Form Requests, tests con factories, sin dependencias nuevas.
 

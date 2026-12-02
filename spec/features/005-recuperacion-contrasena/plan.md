@@ -1,6 +1,6 @@
 # Plan técnico · 005 Recuperación de contraseña
 
-> Solo planificación. Nada se ejecuta hasta la confirmación explícita.
+> Implementado según este plan. Se conserva como referencia técnica.
 >
 > Base: `spec/features/005-recuperacion-contrasena/spec.md`. Respeta la constitución: API REST versionada, Form Requests, notificaciones, tests con factories, sin dependencias nuevas.
 >

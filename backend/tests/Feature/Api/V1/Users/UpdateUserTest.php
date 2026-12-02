@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Feature\Api\V1\Users;
+
+use App\Actions\RevokeUserSessions;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class UpdateUserTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guests_cannot_update_users(): void
+    {
+        $user = User::factory()->create();
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['name' => 'Nuevo'])
+            ->assertUnauthorized();
+    }
+
+    public function test_it_returns_not_found_for_an_unknown_user(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson('/api/v1/users/999', ['name' => 'Nuevo'])
+            ->assertNotFound()
+            ->assertJsonPath('message', 'Usuario no encontrado.');
+    }
+
+    public function test_it_updates_the_name(): void
+    {
+        $user = User::factory()->create(['name' => 'Ana']);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['name' => '  Ana Ruiz  '])
+            ->assertOk()
+            ->assertJsonPath('user.name', 'Ana Ruiz');
+
+        $this->assertSame('Ana Ruiz', $user->fresh()->name);
+    }
+
+    public function test_it_updates_and_normalizes_the_email(): void
+    {
+        $user = User::factory()->create(['email' => 'ana@my.project']);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['email' => '  ANA.RUIZ@My.Project '])
+            ->assertOk()
+            ->assertJsonPath('user.email', 'ana.ruiz@my.project');
+
+        $this->assertSame('ana.ruiz@my.project', $user->fresh()->email);
+    }
+
+    public function test_it_allows_keeping_the_same_email(): void
+    {
+        $user = User::factory()->create(['email' => 'ana@my.project']);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['email' => 'ana@my.project'])
+            ->assertOk();
+    }
+
+    public function test_it_rejects_an_email_used_by_another_user(): void
+    {
+        User::factory()->create(['email' => 'other@my.project']);
+        $user = User::factory()->create(['email' => 'ana@my.project']);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['email' => 'other@my.project'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', 'Ese correo ya está registrado.');
+    }
+
+    public function test_it_validates_the_email_and_name(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['email' => 'bad'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', 'El correo no tiene un formato válido.');
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['name' => ''])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.name.0', 'El nombre es obligatorio.');
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['name' => str_repeat('a', 256)])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.name.0', 'El nombre no puede superar los 255 caracteres.');
+    }
+
+    public function test_it_requires_at_least_one_field(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.payload.0', 'No hay cambios que guardar.');
+    }
+
+    public function test_it_validates_the_password(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['password' => 'short'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.password.0', 'La contraseña debe tener al menos 8 caracteres.');
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['password' => ''])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.password.0', 'La contraseña no puede estar vacía.');
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['password' => str_repeat('a', 256)])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.password.0', 'La contraseña no puede superar los 255 caracteres.');
+    }
+
+    public function test_it_updates_the_password_and_rotates_the_remember_token(): void
+    {
+        $user = User::factory()->create([
+            'password' => 'OldSecret123',
+            'remember_token' => 'old-token',
+        ]);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['password' => 'NewSecret123'])
+            ->assertOk()
+            ->assertJsonMissingPath('user.password');
+
+        $user->refresh();
+
+        $this->assertTrue(Hash::check('NewSecret123', $user->password));
+        $this->assertNotSame('old-token', $user->remember_token);
+    }
+
+    public function test_updating_the_name_does_not_rotate_the_remember_token(): void
+    {
+        $user = User::factory()->create(['remember_token' => 'old-token']);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['name' => 'Nuevo nombre'])
+            ->assertOk();
+
+        $this->assertSame('old-token', $user->fresh()->remember_token);
+    }
+
+    public function test_a_password_change_revokes_the_user_sessions(): void
+    {
+        config(['session.driver' => 'database', 'session.table' => 'sessions']);
+
+        $target = User::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        DB::table('sessions')->insert([
+            ['id' => 'target-session-1', 'user_id' => $target->id, 'payload' => '', 'last_activity' => time()],
+            ['id' => 'target-session-2', 'user_id' => $target->id, 'payload' => '', 'last_activity' => time()],
+        ]);
+
+        $this->patchJson("/api/v1/users/{$target->id}", ['password' => 'NewSecret123'])
+            ->assertOk();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'target-session-1']);
+        $this->assertDatabaseMissing('sessions', ['id' => 'target-session-2']);
+    }
+
+    public function test_revoke_user_sessions_keeps_the_current_session(): void
+    {
+        config(['session.driver' => 'database', 'session.table' => 'sessions']);
+
+        $user = User::factory()->create();
+
+        DB::table('sessions')->insert([
+            ['id' => 'keep-session', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()],
+            ['id' => 'drop-session', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()],
+        ]);
+
+        app(RevokeUserSessions::class)->handle($user, 'keep-session');
+
+        $this->assertDatabaseHas('sessions', ['id' => 'keep-session']);
+        $this->assertDatabaseMissing('sessions', ['id' => 'drop-session']);
+    }
+}

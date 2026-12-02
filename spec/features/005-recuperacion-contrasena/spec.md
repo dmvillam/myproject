@@ -1,6 +1,6 @@
 # 005 · Recuperación de contraseña
 
-> **Estado:** planificada. Pendiente de la orden explícita de ejecución. No se ha modificado código de la aplicación.
+> **Estado:** implementada. Endpoints, notificación, vistas de correo, purga, pantallas públicas y tests completados. Queda pendiente la comprobación manual del flujo con Mailpit y la revisión visual en navegador.
 >
 > Depende de 004 para reutilizar `RevokeUserSessions`, los helpers de escritura con reintento `419` y el tratamiento de errores de validación. Si 005 se ejecuta antes que 004, esos elementos se crean aquí.
 
@@ -150,8 +150,7 @@ Respuesta `200`:
 | Situación | Código | Clave | Mensaje |
 | --- | --- | --- | --- |
 | Correo ausente | `422` | `email` | `El correo es obligatorio.` |
-| Correo inválido | `422` | `email` | `El correo no tiene un formato válido.` |
-| Correo > 255 | `422` | `email` | `El correo no puede superar los 255 caracteres.` |
+| Correo inválido o > 255 | `422` | `email` | `El correo no tiene un formato válido.` |
 | Token ausente | `422` | `token` | `El enlace no es válido. Solicita uno nuevo.` |
 | Token inválido, caducado, usado o correo inexistente | `422` | `token` | `El enlace no es válido o ha caducado. Solicita uno nuevo.` |
 | Contraseña ausente | `422` | `password` | `Escribe una contraseña nueva.` |

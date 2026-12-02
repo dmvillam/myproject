@@ -2,15 +2,20 @@
 
 import { useEffect, useRef } from "react";
 import { Icon } from "@/components/Icon";
-import type { DirectoryUser } from "@/data/users";
+import type { DirectoryUser } from "@/lib/users";
 import { formatDate } from "@/lib/format";
 
 type UserDetailDialogProps = {
   user: DirectoryUser | null;
   onClose: () => void;
+  onChangePassword: (user: DirectoryUser) => void;
 };
 
-export function UserDetailDialog({ user, onClose }: UserDetailDialogProps) {
+export function UserDetailDialog({
+  user,
+  onClose,
+  onChangePassword,
+}: UserDetailDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -111,11 +116,22 @@ export function UserDetailDialog({ user, onClose }: UserDetailDialogProps) {
             </div>
           </dl>
 
-          <form method="dialog" className="user-dialog-actions">
-            <button className="button button-primary" type="submit">
-              Cerrar
+          <div className="user-dialog-actions">
+            <button
+              className="button button-ghost"
+              type="button"
+              onClick={() => onChangePassword(user)}
+            >
+              <Icon name="lock" size={15} />
+              Cambiar contraseña
             </button>
-          </form>
+
+            <form method="dialog">
+              <button className="button button-action" type="submit">
+                Cerrar
+              </button>
+            </form>
+          </div>
         </div>
       ) : null}
     </dialog>

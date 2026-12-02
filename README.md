@@ -101,6 +101,34 @@ php artisan serve
 - La auditoría `login_attempts` se conserva 90 días por defecto (`LOGIN_ATTEMPTS_RETENTION_DAYS`); la purga diaria la ejecuta el scheduler de Laravel.
 - Al abrir `/` sin sesión, la app redirige a `/login?next=%2F`.
 
+Si usas un dominio local (por ejemplo `http://my.project`), usa ese mismo origen en `NEXT_PUBLIC_APP_URL` y en `FRONTEND_URL` del backend; los enlaces de los correos se construyen con `FRONTEND_URL`.
+
+### 3.2 Correo local con Mailpit
+
+Para ver los correos reales en local (recuperación de contraseña, invitaciones futuras) sin enviarlos a Internet, usa [Mailpit](https://mailpit.axllent.org/):
+
+1. Descarga el binario de Windows desde sus releases o instálalo con `scoop install mailpit`.
+2. Arráncalo: `mailpit` (SMTP en `127.0.0.1:1025`, interfaz en `http://localhost:8025`).
+3. En `backend/.env`:
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_HOST=127.0.0.1
+MAIL_PORT=1025
+MAIL_USERNAME=null
+MAIL_PASSWORD=null
+MAIL_FROM_ADDRESS="no-reply@my.project"
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+4. Ejecuta `php artisan config:clear` y prueba:
+
+```bash
+php artisan tinker --execute 'Mail::raw("Prueba", function ($message) { $message->to("admin@my.project")->subject("Prueba local"); });'
+```
+
+El correo aparece en `http://localhost:8025`. `MAIL_MAILER=log` sigue siendo el valor por defecto de `.env.example`; Mailpit es solo para el entorno local. En producción se configurará un proveedor real (SES, Postmark, Resend o Mailgun) con SPF/DKIM/DMARC.
+
 Si despliegas el backend en un subdirectorio de XAMPP (`http://localhost/myproject`), apunta el `DocumentRoot` del host virtual a `backend/public` y actualiza `NEXT_PUBLIC_BACKEND_URL`; con `php artisan serve` el backend queda en `http://localhost:8000`.
 
 ---
@@ -109,9 +137,10 @@ Si despliegas el backend en un subdirectorio de XAMPP (`http://localhost/myproje
 
 - **Shell nuevo** (`app/(app)/(shell)/`) con barra lateral de marca y barra superior compartida por las vistas nuevas.
 - **`/`**: bienvenida con el nombre de la compañía. El resto del cuerpo queda vacío por ahora.
-- **`/users`**: tabla de usuarios simulados, modal de detalle, edición en línea y selección múltiple sin persistencia.
+- **`/users`**: listado real paginado contra la API, alta con contraseña generada, edición en línea de nombre y correo, cambio de contraseña desde el detalle y borrado individual y múltiple.
 - **`/old`**: el dashboard de analítica anterior (sidebar, topbar, KPI, gráficos y tablas), conservado como referencia.
-- **`/login`**: inicio de sesión; todas las vistas de `(app)` quedan detrás del guard de sesión.
+- **`/login`**: inicio de sesión; todas las vistas de `(app)` quedan detrás del guard de sesión. Incluye el enlace a la recuperación de contraseña.
+- **`/forgot-password`** y **`/reset-password`**: recuperación de contraseña por correo con enlace de un solo uso y caducidad de 60 minutos.
 - **Barra superior**: usuario de la sesión con rol provisional, campana con notificaciones vacías, tema claro/oscuro y fecha del sistema.
 - **Responsive**: barra lateral deslizante en móvil y tabla apilada por filas a 760 px o menos.
 

@@ -1,6 +1,6 @@
 # 004 · Gestión de usuarios
 
-> **Estado:** planificada. Pendiente de aprobación y de la orden explícita de ejecución. No se ha modificado ningún archivo de código.
+> **Estado:** implementada. Backend, seeder, tests y frontend conectados. Verificada con PHPStan, Pint, la suite completa de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 
 ## Problema
 
@@ -178,8 +178,7 @@ Respuesta `200`:
 | `name` no textual | `422` | `name` | `El nombre debe ser texto.` |
 | `name` > 255 | `422` | `name` | `El nombre no puede superar los 255 caracteres.` |
 | `email` ausente | `422` | `email` | `El correo es obligatorio.` |
-| `email` inválido | `422` | `email` | `El correo no tiene un formato válido.` |
-| `email` > 255 | `422` | `email` | `El correo no puede superar los 255 caracteres.` |
+| `email` inválido o > 255 | `422` | `email` | `El correo no tiene un formato válido.` |
 | `email` duplicado | `422` | `email` | `Ese correo ya está registrado.` |
 | `password` < 8 al crear | `422` | `password` | `La contraseña debe tener al menos 8 caracteres.` |
 | `password` > 255 | `422` | `password` | `La contraseña no puede superar los 255 caracteres.` |

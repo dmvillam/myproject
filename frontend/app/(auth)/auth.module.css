@@ -13,6 +13,7 @@
   min-height: 100vh;
   padding: 1rem;
   overflow-x: hidden;
+  background-color: #dfe7f2;
   background-image: url("https://images.unsplash.com/photo-1534447677768-be436bb09401?q=80&w=2000&auto=format&fit=crop");
   background-size: cover;
   background-position: center bottom;
@@ -235,6 +236,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 1rem;
   padding: 0 0.25rem;
 }
@@ -311,6 +314,137 @@
 @media (prefers-reduced-motion: reduce) {
   .input,
   .submit {
+    transition: none;
+  }
+}
+
+/* ---------------- Recuperación de contraseña ---------------- */
+
+.forgotLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--brand-active);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.forgotLink:hover {
+  text-decoration: underline;
+}
+
+.forgotLink:focus-visible {
+  outline: 2px solid var(--brand-active);
+  outline-offset: 2px;
+}
+
+.submitAction {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  border: none;
+  border-radius: 0.85rem;
+  background: var(--brand-active);
+  box-shadow: 0 4px 12px rgba(56, 102, 204, 0.25);
+  color: var(--on-action);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5;
+  transition: background 0.2s;
+}
+
+.submitAction:hover {
+  background: var(--brand-active-hover);
+}
+
+.submitAction:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.submitAction:focus-visible {
+  outline: 2px solid var(--brand-active);
+  outline-offset: 2px;
+}
+
+.linkButton {
+  display: block;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  border-radius: 0.85rem;
+  background: var(--brand-active);
+  color: var(--on-action);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.linkButton:hover {
+  background: var(--brand-active-hover);
+}
+
+.linkButton:focus-visible {
+  outline: 2px solid var(--brand-active);
+  outline-offset: 2px;
+}
+
+.authLink {
+  color: var(--brand-active);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.authLink:hover {
+  text-decoration: underline;
+}
+
+.authLink:focus-visible {
+  outline: 2px solid var(--brand-active);
+  outline-offset: 2px;
+}
+
+.success {
+  padding: 12px 14px;
+  margin-bottom: 1rem;
+  border: 1px solid #cfe6d8;
+  border-radius: 10px;
+  background: #e7f2ec;
+  color: #165c36;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.hint {
+  margin: 0.4rem 0 0;
+  color: #5b6b79;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.invalidLink {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.formActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: #5b6b79;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submitAction,
+  .linkButton {
     transition: none;
   }
 }

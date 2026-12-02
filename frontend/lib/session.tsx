@@ -1,10 +1,15 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { AuthUser } from "@/lib/auth";
 
-const SessionContext = createContext<AuthUser | null>(null);
+type SessionValue = {
+  user: AuthUser;
+  setUser: (user: AuthUser) => void;
+};
+
+const SessionContext = createContext<SessionValue | null>(null);
 
 type SessionProviderProps = {
   user: AuthUser;
@@ -12,20 +17,38 @@ type SessionProviderProps = {
 };
 
 export function SessionProvider({ user, children }: SessionProviderProps) {
-  return (
-    <SessionContext.Provider value={user}>{children}</SessionContext.Provider>
+  const [current, setCurrent] = useState(user);
+  const update = useCallback((next: AuthUser) => setCurrent(next), []);
+  const value = useMemo(
+    () => ({ user: current, setUser: update }),
+    [current, update],
   );
+
+  return (
+    <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
+  );
+}
+
+function useSessionValue(): SessionValue {
+  const value = useContext(SessionContext);
+
+  if (!value) {
+    throw new Error("La sesión debe usarse dentro de <AuthGuard>.");
+  }
+
+  return value;
 }
 
 /**
  * Devuelve el usuario autenticado. Solo es válido dentro de `AuthGuard`.
  */
 export function useSession(): AuthUser {
-  const user = useContext(SessionContext);
+  return useSessionValue().user;
+}
 
-  if (!user) {
-    throw new Error("useSession debe usarse dentro de <AuthGuard>.");
-  }
-
-  return user;
+/**
+ * Permite reflejar cambios del propio usuario sin recargar el panel.
+ */
+export function useSessionUpdater(): (user: AuthUser) => void {
+  return useSessionValue().setUser;
 }

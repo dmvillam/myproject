@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { ApiError } from "@/lib/api";
 import { getSafeNextPath, login } from "@/lib/auth";
-import styles from "./login.module.css";
+import styles from "../auth.module.css";
 
 type FieldErrors = {
   email?: string;
@@ -212,6 +213,10 @@ export function LoginForm() {
             Mantener la sesión iniciada
           </label>
         </div>
+
+        <Link className={styles.forgotLink} href="/forgot-password">
+          ¿Olvidaste tu contraseña?
+        </Link>
       </div>
 
       {formError ? (

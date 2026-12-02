@@ -16,3 +16,10 @@ Artisan::command('inspire', function () {
 Schedule::command('model:prune', ['--model' => [LoginAttempt::class]])
     ->dailyAt('03:00')
     ->withoutOverlapping();
+
+/*
+ * Purga diaria de tokens de recuperación de contraseña residuales.
+ */
+Schedule::command('password-reset:prune')
+    ->dailyAt('03:15')
+    ->withoutOverlapping();

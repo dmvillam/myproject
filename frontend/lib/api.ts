@@ -106,3 +106,92 @@ export async function apiFetch<T>(
 
   return payload as T;
 }
+
+/**
+ * Prepara el CSRF y reintenta una sola vez si Laravel responde 419.
+ */
+export async function apiWrite<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  await ensureCsrfCookie();
+
+  try {
+    return await apiFetch<T>(path, init);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 419) {
+      throw error;
+    }
+
+    await ensureCsrfCookie();
+
+    return apiFetch<T>(path, init);
+  }
+}
+
+/**
+ * Extrae los errores de validación de Laravel sin usar `any`.
+ */
+export function getValidationErrors(error: unknown): Record<string, string[]> {
+  if (!(error instanceof ApiError)) {
+    return {};
+  }
+
+  const payload = error.payload;
+
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("errors" in payload)
+  ) {
+    return {};
+  }
+
+  const errors = (payload as { errors?: unknown }).errors;
+
+  if (typeof errors !== "object" || errors === null) {
+    return {};
+  }
+
+  const result: Record<string, string[]> = {};
+
+  for (const [field, messages] of Object.entries(
+    errors as Record<string, unknown>,
+  )) {
+    if (
+      Array.isArray(messages) &&
+      messages.every((message) => typeof message === "string")
+    ) {
+      result[field] = messages;
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Devuelve el mensaje del backend o el texto de respaldo.
+ */
+export function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    const payload = error.payload;
+
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "message" in payload
+    ) {
+      const message = (payload as { message?: unknown }).message;
+
+      if (typeof message === "string" && message.trim()) {
+        return message;
+      }
+    }
+
+    if (error.message.trim()) {
+      return error.message;
+    }
+  }
+
+  return fallback;
+}

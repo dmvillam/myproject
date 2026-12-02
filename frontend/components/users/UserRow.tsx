@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import type { DirectoryUser } from "@/data/users";
+import type { DirectoryUser } from "@/lib/users";
 import { formatDate } from "@/lib/format";
 import { InlineEdit } from "./InlineEdit";
 
@@ -11,11 +11,17 @@ type UserRowProps = {
   user: DirectoryUser;
   selected: boolean;
   editingField: EditableField | null;
+  isCurrentUser: boolean;
   onSelect: (id: number) => void;
   onStartEdit: (id: number, field: EditableField) => void;
-  onCommit: (id: number, field: EditableField, value: string) => void;
+  onCommit: (
+    id: number,
+    field: EditableField,
+    value: string,
+  ) => Promise<void>;
   onCancel: () => void;
   onView: (user: DirectoryUser) => void;
+  onDelete: (user: DirectoryUser) => void;
 };
 
 function CellButton({
@@ -50,11 +56,13 @@ export function UserRow({
   user,
   selected,
   editingField,
+  isCurrentUser,
   onSelect,
   onStartEdit,
   onCommit,
   onCancel,
   onView,
+  onDelete,
 }: UserRowProps) {
   return (
     <tr>
@@ -74,7 +82,8 @@ export function UserRow({
           <InlineEdit
             value={user.name}
             label={`Editar nombre de ${user.name}`}
-            onCommit={(value) => onCommit(user.id, "name", value)}
+            emptyMessage="El nombre no puede estar vacío."
+            onSubmit={(value) => onCommit(user.id, "name", value)}
             onCancel={onCancel}
           />
         ) : (
@@ -91,7 +100,8 @@ export function UserRow({
           <InlineEdit
             value={user.email}
             label={`Editar correo de ${user.name}`}
-            onCommit={(value) => onCommit(user.id, "email", value)}
+            emptyMessage="El correo no puede estar vacío."
+            onSubmit={(value) => onCommit(user.id, "email", value)}
             onCancel={onCancel}
           />
         ) : (
@@ -132,9 +142,18 @@ export function UserRow({
           <button
             className="icon-button"
             type="button"
-            disabled
-            aria-label={`Borrar a ${user.name} (no disponible todavía)`}
-            title="Borrar (próximamente)"
+            disabled={isCurrentUser}
+            onClick={() => onDelete(user)}
+            aria-label={
+              isCurrentUser
+                ? "No puedes borrar tu propia cuenta"
+                : `Borrar a ${user.name}`
+            }
+            title={
+              isCurrentUser
+                ? "No puedes borrar tu propia cuenta"
+                : "Borrar usuario"
+            }
           >
             <Icon name="trash" size={17} />
           </button>
