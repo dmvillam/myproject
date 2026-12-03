@@ -3181,7 +3181,11 @@ tbody .delta {
   border-radius: 10px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  animation: toast-in 0.18s ease-out;
+  animation: toast-in 0.22s ease-out both;
+}
+
+.user-toast.is-leaving {
+  animation: toast-out 0.22s ease-in both;
 }
 
 .user-toast-icon {
@@ -3211,12 +3215,24 @@ tbody .delta {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px);
   }
 
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
 
@@ -3228,7 +3244,8 @@ tbody .delta {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .user-toast {
+  .user-toast,
+  .user-toast.is-leaving {
     animation: none;
   }
 }

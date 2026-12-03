@@ -42,7 +42,7 @@
 | CORS | `allowed_methods` incluye `PATCH` y `DELETE`. | Sin ellos el preflight bloqueaba edición y borrado en el navegador. |
 | Soft delete | `deleted_at` + `SoftDeletes`; `deleted_at` oculta el registro de consultas y autenticación. | D-5; la fila se conserva. |
 | Correo reutilizable | Índice único parcial en SQLite/PostgreSQL y columna generada `active_email` en MySQL. | D-15; la unicidad solo aplica a cuentas activas. |
-| Toast | Componente `UserToast` fijo y una región `aria-live` persistente; autocierre y cierre manual. | D-16; aviso visual tras el borrado. |
+| Toast | Componente `UserToast` fijo, entrada/salida suave, autocierre a 5 s, botón de cierre y región `aria-live` persistente. | D-16; aviso visual tras el borrado. |
 
 ### Alternativas descartadas
 
@@ -726,5 +726,12 @@ Al cerrar: actualizar `spec/README.md`, `spec/constitution/roadmap.md` y marcar 
 2. **Correo reutilizable.** Se elimina el índice único global de `email`. En SQLite/PostgreSQL se crea un índice único parcial limitado a `deleted_at IS NULL`; en MySQL, una columna generada `active_email` (`CASE WHEN deleted_at IS NULL THEN email ELSE NULL END`) con índice único. `StoreUserRequest` y `UpdateUserRequest` usan `Rule::unique(...)->whereNull('deleted_at')`.
 3. **Contraseña siempre generada.** `StoreUserRequest` deja de aceptar `password` (respuesta `422` si llega no vacío). `UserController@store` genera `Str::password(16)`, guarda el hash y envía `UserCredentialsNotification` con el correo, la contraseña y el enlace de acceso. La respuesta `201` devuelve `email_sent` y nunca la contraseña.
 4. **Frontend del alta.** `UserCreateDialog` pierde el campo de contraseña, «Generar», «Mostrar/Ocultar» y «Copiar». Solo pide nombre y correo; la confirmación indica que las credenciales se enviaron por correo y advierte si `email_sent` es `false`.
-5. **Toast de borrado.** Nuevo `UserToast` con autocierre a 6 s, botón «Cerrar aviso» y animación desactivada con `prefers-reduced-motion`; el mensaje se anuncia en una región `aria-live` persistente. `UsersScreen` lo usa para el resultado de borrados, altas, ediciones y cambios de contraseña.
+5. **Toast de borrado.** Nuevo `UserToast` con entrada y salida suaves, autocierre a 5 s, botón «Cerrar aviso» y animación desactivada con `prefers-reduced-motion`; el mensaje se anuncia en una región `aria-live` persistente. `UsersScreen` lo usa para el resultado de borrados, altas, ediciones y cambios de contraseña.
 6. **Documentación y verificación.** Tests nuevos de soft delete, exclusión del listado, correo reutilizable, contraseña prohibida y credenciales por notificación. Verificado en MySQL local y con PHPUnit sobre SQLite, además de Pint, PHPStan, lint, typecheck y build.
+
+## Revisión 3 · Animación del toast
+
+1. **Entrada y salida suaves.** `UserToast` añade el estado `leaving`; la entrada usa `toast-in` (opacidad 0 y `translateY(10px)` → posición final) y la salida `toast-out` (posición final → opacidad 0 y `translateY(10px)`), ambas de 0.22 s.
+2. **Autocierre a 5 s.** El temporizador inicia la salida a los 5 segundos y desmonta el toast al terminar la animación. El botón «Cerrar aviso» ejecuta la misma salida; una ref evita dobles cierres.
+3. **Movimiento reducido.** Con `prefers-reduced-motion: reduce`, el toast se desmonta sin esperar animación y el CSS desactiva `toast-in`/`toast-out`.
+4. **Documentación y verificación.** Se actualizaron spec, plan y tareas; lint, typecheck y build pasan.

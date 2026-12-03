@@ -1,6 +1,6 @@
 # Tareas · 004 Gestión de usuarios
 
-> **Estado:** implementada y revisada dos veces. Backend, frontend y tests completados; la segunda revisión añadió soft delete con correo reutilizable, contraseña generada y enviada por correo, y toast de borrado. Quedan las comprobaciones manuales de navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla) y con Mailpit.
+> **Estado:** implementada y revisada en tres rondas. Backend, frontend y tests completados; la segunda revisión añadió soft delete con correo reutilizable, contraseña generada y enviada por correo, y toast de borrado; la tercera pulió su animación de entrada y salida. Quedan las comprobaciones manuales de navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla) y con Mailpit.
 >
 > Referencias: [`spec.md`](./spec.md) y [`plan.md`](./plan.md).
 
@@ -192,3 +192,13 @@
 - [x] Actualizar `spec.md`, `plan.md` y este checklist con la revisión.
 - [x] Verificar migración en MySQL local, PHPUnit completo, Pint, PHPStan, lint, typecheck y build.
 - [ ] Comprobar en navegador el toast, el alta con correo en Mailpit y el soft delete contra la API local.
+
+## 19. Revisión 3 · animación del toast
+
+- [x] Añadir transición de entrada desde opacidad 0 y 10 px por debajo de la posición final.
+- [x] Añadir transición de salida hacia opacidad 0 y 10 px por debajo.
+- [x] Autocierre a los 5 segundos y cierre anticipado con el botón «Cerrar aviso».
+- [x] Evitar dobles cierres y respetar `prefers-reduced-motion`.
+- [x] Actualizar spec, plan y checklist.
+- [x] Verificar con lint, typecheck y build.
+- [ ] Comprobar visualmente la animación en navegador, en claro y oscuro.

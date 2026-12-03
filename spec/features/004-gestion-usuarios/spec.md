@@ -1,6 +1,6 @@
 # 004 · Gestión de usuarios
 
-> **Estado:** implementada y revisada dos veces. Backend, seeder, tests y frontend conectados. La segunda revisión de `prompt.md` añadió soft delete con correo reutilizable, envío de la contraseña generada por correo y aviso visual tras el borrado. Verificada con PHPStan, Pint, la suite completa de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
+> **Estado:** implementada y revisada en tres rondas. Backend, seeder, tests y frontend conectados. La segunda revisión de `prompt.md` añadió soft delete con correo reutilizable, envío de la contraseña generada por correo y aviso visual tras el borrado; la tercera añadió la transición suave de entrada y salida del toast. Verificada con PHPStan, Pint, la suite completa de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 
 ## Problema
 
@@ -62,7 +62,7 @@ Convertir `/users` en la primera pantalla operativa del panel: listado real pagi
 - **D-13 · Selección:** se reinicia al cambiar de página, al cambiar el tamaño de página y después de cualquier mutación que altere el listado.
 - **D-14 · Paleta:** la UI nueva de 004 usa la paleta oficial de `/demo` registrada en `AGENTS.md` y `spec/constitution/tech-stack.md`. El botón «Nuevo usuario» usa el azul de marca (`--brand`, `#4680ff`) con fondo accesible `--brand-active` (`#3866cc`) y texto blanco; no se reutilizan los verdes antiguos ni se escriben hex sueltos en los componentes.
 - **D-15 · Correo reutilizable:** el índice único de `email` solo aplica a cuentas activas. En SQLite/PostgreSQL se usa un índice único parcial (`WHERE deleted_at IS NULL`); en MySQL, una columna generada `active_email` con índice único. La validación `Rule::unique(...)->whereNull('deleted_at')` replica la regla y devuelve `422` antes de la base de datos.
-- **D-16 · Aviso de borrado:** el resultado de un borrado se muestra en un toast no modal con autocierre a los 6 segundos y botón «Cerrar aviso»; el texto se anuncia en una región `aria-live="polite"` persistente. También se usa para el resto de avisos de la pantalla (alta, edición y contraseña).
+- **D-16 · Aviso de borrado:** el resultado de un borrado se muestra en un toast no modal que entra desde abajo con opacidad y desplazamiento suaves, se cierra solo a los 5 segundos con la misma transición y ofrece «Cerrar aviso» para hacerlo antes. El texto se anuncia en una región `aria-live="polite"` persistente. También se usa para el resto de avisos de la pantalla (alta, edición y contraseña).
 
 ## Contrato de API
 
@@ -287,7 +287,7 @@ Reglas:
 - **FR-22 · Desaparición concurrente:** si un `PATCH` devuelve `404`, se cierra el editor, se recarga la lista y se anuncia «Ese usuario ya no existe.».
 - **FR-23 · Sin datos simulados:** `frontend/data/users.ts` se elimina; el tipo `DirectoryUser` pasa a `frontend/lib/users.ts` y todos los datos provienen de la API.
 - **FR-24 · Contador fiable:** el contador usa `meta.total`, no la longitud de la página actual.
-- **FR-25 · Toast de borrado:** al confirmar un borrado, además de recalcular la página, aparece un toast visible con el número de usuarios eliminados. Se cierra solo a los 6 segundos o con el botón «Cerrar aviso»; no bloquea el foco ni la interacción.
+- **FR-25 · Toast de borrado:** al confirmar un borrado, además de recalcular la página, aparece un toast visible con el número de usuarios eliminados. Entra con una transición suave desde opacidad 0 y 10 px por debajo de su posición, se cierra solo a los 5 segundos con la transición inversa o antes con el botón «Cerrar aviso»; no bloquea el foco ni la interacción.
 - **FR-26 · Soft delete visible desde fuera:** un usuario borrado no aparece en el listado, no cuenta en `meta.total`, no puede iniciar sesión ni recuperar su contraseña, y un `PATCH` sobre su id responde `404`.
 
 ## Requisitos de accesibilidad
@@ -303,7 +303,7 @@ Reglas:
 - **ACC-9:** los checkboxes conservan etiqueta accesible, estado indeterminado por propiedad DOM y relación con la fila.
 - **ACC-10:** la barra de selección se anuncia con `role="status"` y no roba el foco.
 - **ACC-11:** contraste mínimo 4.5:1, foco visible y respeto a `prefers-reduced-motion`.
-- **ACC-12:** el toast visible no atrapa el foco, tiene un botón «Cerrar aviso» con nombre accesible y desaparece sin animación con `prefers-reduced-motion`. El mensaje se anuncia mediante una región `aria-live="polite"` persistente para no depender de que el lector anuncie un nodo recién insertado.
+- **ACC-12:** el toast visible no atrapa el foco, tiene un botón «Cerrar aviso» con nombre accesible y respeta `prefers-reduced-motion`: con movimiento reducido aparece y desaparece sin animación. El mensaje se anuncia mediante una región `aria-live="polite"` persistente para no depender de que el lector anuncie un nodo recién insertado.
 
 ## Requisitos visuales y responsive
 
@@ -317,7 +317,7 @@ Reglas:
 - **VIS-8:** a 390 px el botón «Nuevo usuario» es de ancho completo, el selector y los controles de página caben sin desbordar y los diálogos ocupan el ancho disponible con margen.
 - **VIS-9:** los diálogos limitan su altura al viewport y su contenido hace scroll interno (`max-block-size`, `overscroll-behavior: contain`).
 - **VIS-10:** los componentes nuevos de 004 (botón de alta, diálogos, formularios, paginación y barra de selección) se alinean con la paleta de `/demo`; no se introducen hex fuera de los tokens ni se reutilizan los verdes antiguos. La tabla y las insignias existentes conservan sus tokens actuales hasta la tarea de alineación global.
-- **VIS-11:** el toast se ancla abajo a la derecha con 24 px de margen, ancho máximo 420 px, fondo `--surface`, borde `--line`, icono de éxito con `--positive`/`--positive-soft` y sombra `--shadow`. A 760 px ocupa el ancho disponible con 16 px a cada lado.
+- **VIS-11:** el toast se ancla abajo a la derecha con 24 px de margen, ancho máximo 420 px, fondo `--surface`, borde `--line`, icono de éxito con `--positive`/`--positive-soft` y sombra `--shadow`. Entra y sale en 0.22 s con opacidad y un desplazamiento vertical de 10 px. A 760 px ocupa el ancho disponible con 16 px a cada lado.
 
 ## Criterios de aceptación
 
