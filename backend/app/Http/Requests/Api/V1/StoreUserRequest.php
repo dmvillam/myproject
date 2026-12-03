@@ -33,6 +33,7 @@ class StoreUserRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->whereNull('deleted_at'),
             ],
+            'role_id' => ['required', 'integer', 'exists:roles,id'],
             'password' => ['prohibited'],
         ];
     }
@@ -53,6 +54,9 @@ class StoreUserRequest extends FormRequest
             'email.email' => 'El correo no tiene un formato válido.',
             'email.max' => 'El correo no puede superar los 255 caracteres.',
             'email.unique' => 'Ese correo ya está registrado.',
+            'role_id.required' => 'El rol es obligatorio.',
+            'role_id.integer' => 'El rol debe ser un número entero.',
+            'role_id.exists' => 'El rol seleccionado no existe.',
             'password.prohibited' => 'La contraseña se genera automáticamente y se envía por correo.',
         ];
     }

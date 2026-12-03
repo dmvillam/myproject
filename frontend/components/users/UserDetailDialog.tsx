@@ -2,12 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { getErrorMessage } from "@/lib/api";
+import type { Role } from "@/lib/roles";
 import type { DirectoryUser, EditableUserField } from "@/lib/users";
 import { formatDate } from "@/lib/format";
 import { InlineEdit } from "./InlineEdit";
+import { RoleSelect } from "./RoleSelect";
+
+type RolesState = "loading" | "ready" | "error";
 
 type UserDetailDialogProps = {
   user: DirectoryUser | null;
+  roles: Role[];
+  rolesState: RolesState;
+  rolesError: string | null;
+  onRetryRoles: () => void;
   onClose: () => void;
   onChangePassword: (user: DirectoryUser) => void;
   onUpdate: (
@@ -47,6 +56,10 @@ function EditableValue({
 
 export function UserDetailDialog({
   user,
+  roles,
+  rolesState,
+  rolesError,
+  onRetryRoles,
   onClose,
   onChangePassword,
   onUpdate,
@@ -55,6 +68,8 @@ export function UserDetailDialog({
   const [editingField, setEditingField] = useState<EditableUserField | null>(
     null,
   );
+  const [roleSaving, setRoleSaving] = useState(false);
+  const [roleError, setRoleError] = useState<string | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -83,6 +98,7 @@ export function UserDetailDialog({
 
     const handleClose = () => {
       setEditingField(null);
+      setRoleError(null);
       onClose();
     };
 
@@ -101,6 +117,25 @@ export function UserDetailDialog({
 
     await onUpdate(user.id, field, value);
     setEditingField(null);
+  }
+
+  async function saveRole(value: number | ""): Promise<void> {
+    if (!user || value === "") {
+      return;
+    }
+
+    setRoleSaving(true);
+    setRoleError(null);
+
+    try {
+      await onUpdate(user.id, "role_id", String(value));
+    } catch (cause) {
+      setRoleError(
+        getErrorMessage(cause, "No se pudo actualizar el rol. Inténtalo de nuevo."),
+      );
+    } finally {
+      setRoleSaving(false);
+    }
   }
 
   return (
@@ -172,6 +207,26 @@ export function UserDetailDialog({
               </dd>
             </div>
             <div>
+              <dt>Rol</dt>
+              <dd>
+                <RoleSelect
+                  id="detail-user-role"
+                  label="Rol del usuario"
+                  value={user.role?.id ?? ""}
+                  roles={roles}
+                  state={rolesState}
+                  error={roleError ?? rolesError}
+                  disabled={roleSaving}
+                  placeholder="Sin rol"
+                  allowEmpty={user.role === null}
+                  onChange={(value) => {
+                    void saveRole(value);
+                  }}
+                  onRetry={onRetryRoles}
+                />
+              </dd>
+            </div>
+            <div>
               <dt>Estado</dt>
               <dd>
                 <span
@@ -202,8 +257,8 @@ export function UserDetailDialog({
           </dl>
 
           <p className="user-detail-hint">
-            Doble clic sobre el nombre o el correo para editarlos. El cambio se
-            guarda al salir del campo.
+            Doble clic sobre el nombre o el correo para editarlos. El rol se
+            guarda al seleccionarlo.
           </p>
 
           <div className="user-dialog-actions">

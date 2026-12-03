@@ -49,6 +49,7 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+        $user->loadMissing('role');
 
         return response()->json([
             'user' => new UserResource($user),
@@ -60,8 +61,12 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
+        /** @var User $user */
+        $user = $request->user();
+        $user->loadMissing('role');
+
         return response()->json([
-            'user' => new UserResource($request->user()),
+            'user' => new UserResource($user),
         ]);
     }
 

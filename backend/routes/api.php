@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
+use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,5 +25,17 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/users/{user}', [UserController::class, 'update'])
             ->missing(fn () => response()->json(['message' => 'Usuario no encontrado.'], 404));
         Route::delete('/users', [UserController::class, 'destroy']);
+
+        Route::get('/roles', [RoleController::class, 'index']);
+        Route::post('/roles', [RoleController::class, 'store']);
+
+        Route::get('/roles/{role}', [RoleController::class, 'show'])
+            ->missing(fn () => response()->json(['message' => 'Rol no encontrado.'], 404));
+
+        Route::put('/roles/{role}', [RoleController::class, 'update'])
+            ->missing(fn () => response()->json(['message' => 'Rol no encontrado.'], 404));
+
+        Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
+            ->missing(fn () => response()->json(['message' => 'Rol no encontrado.'], 404));
     });
 });

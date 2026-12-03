@@ -1,5 +1,7 @@
 # 001 · Login por API
 
+> **Modificada por 006:** `POST /api/v1/login` y `GET /api/v1/me` añaden `role` con `id` y `name` (o `null`). Ver [`../006-roles/spec.md`](../006-roles/spec.md).
+
 > **Estado:** implementada. La validación automatizada y de API está completa, incluida la retención de `login_attempts`; solo queda la verificación manual en navegador.
 
 ## Problema

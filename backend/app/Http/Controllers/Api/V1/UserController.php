@@ -25,6 +25,7 @@ class UserController extends Controller
     public function index(ListUsersRequest $request): JsonResponse
     {
         $paginator = User::query()
+            ->with('role')
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 10));
 
@@ -46,7 +47,7 @@ class UserController extends Controller
      */
     public function store(StoreUserRequest $request): JsonResponse
     {
-        /** @var array{name: string, email: string} $data */
+        /** @var array{name: string, email: string, role_id: int} $data */
         $data = $request->validated();
 
         $password = Str::password(16);
@@ -54,9 +55,11 @@ class UserController extends Controller
         $user = new User;
         $user->name = $data['name'];
         $user->email = $data['email'];
+        $user->role_id = $data['role_id'];
         $user->password = $password;
         $user->forceFill(['email_verified_at' => now()]);
         $user->save();
+        $user->load('role');
 
         $emailSent = true;
 
@@ -89,6 +92,7 @@ class UserController extends Controller
         }
 
         $user->save();
+        $user->load('role');
 
         if ($passwordChanged) {
             app(RevokeUserSessions::class)->handle(

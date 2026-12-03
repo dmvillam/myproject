@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ class MeTest extends TestCase
 
     public function test_me_returns_the_authenticated_user(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->withRole(Role::query()->findOrFail(Role::ADMINISTRATOR_ID))->create([
             'name' => 'Administrador',
             'email' => 'admin@my.project',
         ]);
@@ -42,6 +43,10 @@ class MeTest extends TestCase
                     'id' => $user->id,
                     'name' => 'Administrador',
                     'email' => 'admin@my.project',
+                    'role' => [
+                        'id' => Role::ADMINISTRATOR_ID,
+                        'name' => 'Administrador',
+                    ],
                 ],
             ])
             ->assertJsonMissingPath('user.password')

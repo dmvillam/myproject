@@ -8,12 +8,17 @@ import {
   getErrorMessage,
   getValidationErrors,
 } from "@/lib/api";
+import type { Role } from "@/lib/roles";
 import { createUser } from "@/lib/users";
 import type { DirectoryUser } from "@/lib/users";
+import { RoleSelect } from "./RoleSelect";
+
+type RolesState = "loading" | "ready" | "error";
 
 type FieldErrors = {
   name?: string;
   email?: string;
+  role_id?: string;
   payload?: string;
 };
 
@@ -23,6 +28,10 @@ type CreatedUser = {
 };
 
 type UserCreateDialogProps = {
+  roles: Role[];
+  rolesState: RolesState;
+  rolesError: string | null;
+  onRetryRoles: () => void;
   onClose: () => void;
   onCreated: (user: DirectoryUser, emailSent: boolean) => void;
 };
@@ -30,6 +39,10 @@ type UserCreateDialogProps = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function UserCreateDialog({
+  roles,
+  rolesState,
+  rolesError,
+  onRetryRoles,
   onClose,
   onCreated,
 }: UserCreateDialogProps) {
@@ -39,10 +52,24 @@ export function UserCreateDialog({
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [roleId, setRoleId] = useState("");
+  const [roleTouched, setRoleTouched] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<CreatedUser | null>(null);
+
+  const defaultRoleId =
+    rolesState === "ready"
+      ? roles.find(
+          (role) => role.name.trim().toLowerCase() === "operario",
+        )?.id
+      : undefined;
+  const effectiveRoleId = roleTouched
+    ? roleId
+    : defaultRoleId !== undefined
+      ? String(defaultRoleId)
+      : "";
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -89,6 +116,11 @@ export function UserCreateDialog({
 
     if (errors.email) {
       emailRef.current?.focus();
+      return;
+    }
+
+    if (errors.role_id) {
+      document.getElementById("create-user-role")?.focus();
     }
   }
 
@@ -109,6 +141,10 @@ export function UserCreateDialog({
       errors.email = "El correo no tiene un formato válido.";
     } else if (trimmedEmail.length > 255) {
       errors.email = "El correo no tiene un formato válido.";
+    }
+
+    if (!effectiveRoleId) {
+      errors.role_id = "El rol es obligatorio.";
     }
 
     return errors;
@@ -139,6 +175,7 @@ export function UserCreateDialog({
       const result = await createUser({
         name: name.trim(),
         email: email.trim().toLowerCase(),
+        roleId: Number(effectiveRoleId),
       });
 
       setCreated({
@@ -151,7 +188,7 @@ export function UserCreateDialog({
         const server = getValidationErrors(cause);
         const mapped: FieldErrors = {};
 
-        for (const key of ["name", "email", "payload"] as const) {
+        for (const key of ["name", "email", "role_id", "payload"] as const) {
           const message = server[key]?.[0];
 
           if (message) {
@@ -314,6 +351,28 @@ export function UserCreateDialog({
               ) : null}
             </div>
 
+            <RoleSelect
+              id="create-user-role"
+              label="Rol"
+              value={
+                effectiveRoleId ? Number(effectiveRoleId) : ""
+              }
+              roles={roles}
+              state={rolesState}
+              error={fieldErrors.role_id ?? rolesError}
+              placeholder="Selecciona un rol"
+              allowEmpty
+              onChange={(value) => {
+                setRoleTouched(true);
+                setRoleId(value === "" ? "" : String(value));
+                setFieldErrors((current) => ({
+                  ...current,
+                  role_id: undefined,
+                }));
+              }}
+              onRetry={onRetryRoles}
+            />
+
             {formError ? (
               <p className="form-error-banner" role="alert">
                 {formError}
@@ -333,7 +392,9 @@ export function UserCreateDialog({
               <button
                 className="button button-action"
                 type="submit"
-                disabled={saving}
+                disabled={
+                  saving || rolesState !== "ready" || !effectiveRoleId
+                }
               >
                 {saving ? "Creando…" : "Crear usuario"}
               </button>

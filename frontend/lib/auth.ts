@@ -1,9 +1,15 @@
 import { ApiError, apiFetch, ensureCsrfCookie } from "@/lib/api";
 
+export type AuthUserRole = {
+  id: number;
+  name: string;
+};
+
 export type AuthUser = {
   id: number;
   name: string;
   email: string;
+  role: AuthUserRole | null;
 };
 
 export type LoginPayload = {

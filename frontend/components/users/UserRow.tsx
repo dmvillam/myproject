@@ -42,6 +42,12 @@ export function UserRow({
         {user.email}
       </td>
 
+      <td className="col-role" data-label="Rol">
+        <span className={`user-role${user.role ? "" : " is-empty"}`}>
+          {user.role?.name ?? "Sin rol"}
+        </span>
+      </td>
+
       <td className="col-status" data-label="Estado">
         <span
           className={`user-status ${

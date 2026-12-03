@@ -6,13 +6,19 @@ export type PerPage = (typeof PER_PAGE_OPTIONS)[number];
 
 export const DEFAULT_PER_PAGE: PerPage = 10;
 
-export type EditableUserField = "name" | "email";
+export type EditableUserField = "name" | "email" | "role_id";
+
+export type UserRole = {
+  id: number;
+  name: string;
+};
 
 export type DirectoryUser = {
   id: number;
   name: string;
   email: string;
   emailVerified: boolean;
+  role: UserRole | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -36,6 +42,7 @@ type ApiUser = {
   name: string;
   email: string;
   email_verified: boolean;
+  role: UserRole | null;
   created_at: string;
   updated_at: string;
 };
@@ -73,6 +80,7 @@ function mapUser(user: ApiUser): DirectoryUser {
     name: user.name,
     email: user.email,
     emailVerified: user.email_verified,
+    role: user.role,
     createdAt: user.created_at,
     updatedAt: user.updated_at,
   };
@@ -112,6 +120,7 @@ export async function listUsers(
 export type CreateUserInput = {
   name: string;
   email: string;
+  roleId: number;
 };
 
 export async function createUser(
@@ -119,7 +128,11 @@ export async function createUser(
 ): Promise<{ user: DirectoryUser; emailSent: boolean }> {
   const data = await apiWrite<CreateUserResponse>("/users", {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      name: input.name,
+      email: input.email,
+      role_id: input.roleId,
+    }),
   });
 
   return {
@@ -132,6 +145,7 @@ export type UpdateUserInput = {
   name?: string;
   email?: string;
   password?: string;
+  roleId?: number;
 };
 
 export async function updateUser(
@@ -140,7 +154,10 @@ export async function updateUser(
 ): Promise<DirectoryUser> {
   const data = await apiWrite<UserResponse>(`/users/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      ...input,
+      role_id: input.roleId,
+    }),
   });
 
   return mapUser(data.user);

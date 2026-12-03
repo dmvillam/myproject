@@ -40,6 +40,7 @@ class UpdateUserRequest extends FormRequest
                 Rule::unique('users', 'email')->ignore($user->id)->whereNull('deleted_at'),
             ],
             'password' => ['sometimes', 'required', 'string', 'min:8', 'max:255'],
+            'role_id' => ['sometimes', 'required', 'integer', 'exists:roles,id'],
         ];
     }
 
@@ -63,6 +64,9 @@ class UpdateUserRequest extends FormRequest
             'password.string' => 'La contraseña debe ser texto.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'password.max' => 'La contraseña no puede superar los 255 caracteres.',
+            'role_id.required' => 'El rol es obligatorio.',
+            'role_id.integer' => 'El rol debe ser un número entero.',
+            'role_id.exists' => 'El rol seleccionado no existe.',
         ];
     }
 
@@ -80,8 +84,10 @@ class UpdateUserRequest extends FormRequest
                 }
 
                 if ($this->hasAny(['field', 'value'])) {
-                    if (! in_array($this->input('field'), ['name', 'email'], true)) {
-                        $validator->errors()->add('field', 'El campo debe ser name o email.');
+                    $field = $this->input('field');
+
+                    if (! in_array($field, ['name', 'email', 'role_id'], true)) {
+                        $validator->errors()->add('field', 'El campo debe ser name, email o role_id.');
 
                         return;
                     }
@@ -92,7 +98,16 @@ class UpdateUserRequest extends FormRequest
                         return;
                     }
 
-                    if (! is_string($this->input('value'))) {
+                    if ($field === 'role_id') {
+                        $value = $this->input('value');
+
+                        if (! is_int($value)
+                            && ! (is_string($value) && ctype_digit($value))) {
+                            $validator->errors()->add('value', 'El rol debe ser un número entero.');
+
+                            return;
+                        }
+                    } elseif (! is_string($this->input('value'))) {
                         $validator->errors()->add('value', 'El valor debe ser texto.');
 
                         return;
@@ -103,7 +118,8 @@ class UpdateUserRequest extends FormRequest
 
                 if (! array_key_exists('name', $input)
                     && ! array_key_exists('email', $input)
-                    && ! array_key_exists('password', $input)) {
+                    && ! array_key_exists('password', $input)
+                    && ! array_key_exists('role_id', $input)) {
                     $validator->errors()->add('payload', 'No hay cambios que guardar.');
                 }
             },
@@ -125,6 +141,14 @@ class UpdateUserRequest extends FormRequest
                 && ! $this->has($field)
                 && is_string($this->input('value'))) {
                 $this->merge([$field => $this->input('value')]);
+            }
+
+            if ($field === 'role_id' && ! $this->has('role_id')) {
+                $value = $this->input('value');
+
+                if (is_int($value) || (is_string($value) && ctype_digit($value))) {
+                    $this->merge(['role_id' => (int) $value]);
+                }
             }
         }
 

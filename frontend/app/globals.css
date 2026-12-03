@@ -2055,6 +2055,53 @@ tbody .delta {
   color: var(--sidebar-brand);
 }
 
+.app-nav-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-nav-toggle > span {
+  flex: 1;
+}
+
+.app-nav-toggle.is-section-active {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-ink);
+}
+
+.app-nav-chevron {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+.app-nav-toggle[aria-expanded="true"] .app-nav-chevron {
+  transform: rotate(180deg);
+}
+
+.app-nav-sub {
+  margin-top: 4px;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--sidebar-line);
+}
+
+.app-nav-sub[hidden] {
+  display: none;
+}
+
+.app-nav-sublink {
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+
+.app-nav-sublink.is-active {
+  background: var(--sidebar-active);
+  color: var(--sidebar-ink-active);
+}
+
 .app-main {
   display: flex;
   flex-direction: column;
@@ -2179,8 +2226,12 @@ tbody .delta {
 }
 
 .app-user-copy small {
+  overflow: hidden;
+  max-width: 160px;
   font-size: 10.5px;
   color: var(--ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-user-chevron {
@@ -2443,6 +2494,10 @@ tbody .delta {
   width: 44px;
 }
 
+.users-table .col-role {
+  width: 140px;
+}
+
 .users-table .col-status {
   width: 120px;
 }
@@ -2453,6 +2508,37 @@ tbody .delta {
 
 .users-table .col-actions {
   width: 96px;
+}
+
+.roles-table .col-description {
+  min-width: 220px;
+  overflow-wrap: anywhere;
+}
+
+.roles-table tbody th.col-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.roles-table .col-users {
+  width: 110px;
+}
+
+.roles-table .col-date {
+  width: 130px;
+}
+
+.roles-table .col-actions {
+  width: 104px;
+}
+
+.roles-table .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+.roles-description-empty {
+  color: var(--ink-muted);
 }
 
 .row-check {
@@ -2471,6 +2557,26 @@ tbody .delta {
   margin: 0;
   accent-color: var(--brand-active);
   cursor: pointer;
+}
+
+.user-role {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.user-role.is-empty {
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink-soft);
 }
 
 .user-detail-value {
@@ -2752,6 +2858,26 @@ tbody .delta {
   background: var(--negative-soft);
   color: var(--negative);
   font-size: 12.5px;
+}
+
+.role-select {
+  width: 100%;
+}
+
+.role-select select {
+  width: 100%;
+}
+
+.role-select-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.role-textarea {
+  min-height: 96px;
+  resize: vertical;
 }
 
 .password-input {
@@ -3110,6 +3236,17 @@ tbody .delta {
     margin: 0;
   }
 
+  .roles-table .col-description {
+    min-width: 0;
+  }
+
+  .roles-table .col-users,
+  .roles-table .col-date,
+  .roles-table .col-actions,
+  .users-table .col-role {
+    width: auto;
+  }
+
   .app-welcome {
     padding: 32px 22px;
   }
@@ -3247,5 +3384,9 @@ tbody .delta {
   .user-toast,
   .user-toast.is-leaving {
     animation: none;
+  }
+
+  .app-nav-chevron {
+    transition: none;
   }
 }

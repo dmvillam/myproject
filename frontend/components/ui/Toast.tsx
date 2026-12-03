@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 
-type UserToastProps = {
+type ToastProps = {
   message: string;
   onDismiss: () => void;
 };
@@ -15,7 +15,7 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function UserToast({ message, onDismiss }: UserToastProps) {
+export function Toast({ message, onDismiss }: ToastProps) {
   const [leaving, setLeaving] = useState(false);
   const dismissingRef = useRef(false);
   const exitTimerRef = useRef<number | null>(null);

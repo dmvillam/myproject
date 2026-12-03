@@ -41,6 +41,7 @@ export type IconName =
   | "user"
   | "plus"
   | "copy"
+  | "edit"
   | "google"
   | "facebook"
   | "apple";
@@ -224,6 +225,12 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <rect x="9" y="9" width="11" height="11" rx="2" />
       <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+      <path d="m13.5 6.5 3 3" />
     </>
   ),
   user: (

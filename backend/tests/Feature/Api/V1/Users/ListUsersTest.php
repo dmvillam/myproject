@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Users;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -133,6 +134,7 @@ class ListUsersTest extends TestCase
                     'name',
                     'email',
                     'email_verified',
+                    'role',
                     'created_at',
                     'updated_at',
                 ]],
@@ -145,6 +147,24 @@ class ListUsersTest extends TestCase
                     'to',
                 ],
             ]);
+    }
+
+    public function test_it_includes_the_user_role(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $operator = Role::query()->findOrFail(Role::OPERATOR_ID);
+
+        User::factory()->withRole($operator)->create();
+
+        $response = $this->getJson('/api/v1/users')->assertOk();
+
+        $user = collect($response->json('users'))
+            ->first(fn (array $row): bool => $row['role'] !== null);
+
+        $this->assertNotNull($user);
+        $this->assertSame(Role::OPERATOR_ID, $user['role']['id']);
+        $this->assertSame('Operario', $user['role']['name']);
     }
 
     public function test_it_formats_dates_and_verification_as_expected(): void

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Users;
 
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\UserCredentialsNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,6 +19,7 @@ class CreateUserTest extends TestCase
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
             'email' => 'ana@my.project',
+            'role_id' => Role::OPERATOR_ID,
         ])->assertUnauthorized();
     }
 
@@ -30,11 +32,14 @@ class CreateUserTest extends TestCase
         $response = $this->postJson('/api/v1/users', [
             'name' => '  Ana Ruiz  ',
             'email' => '  ANA@My.Project ',
+            'role_id' => Role::OPERATOR_ID,
         ])
             ->assertCreated()
             ->assertJsonPath('user.name', 'Ana Ruiz')
             ->assertJsonPath('user.email', 'ana@my.project')
             ->assertJsonPath('user.email_verified', true)
+            ->assertJsonPath('user.role.id', Role::OPERATOR_ID)
+            ->assertJsonPath('user.role.name', 'Operario')
             ->assertJsonPath('email_sent', true)
             ->assertJsonMissingPath('generated_password')
             ->assertJsonMissingPath('user.password')
@@ -63,6 +68,7 @@ class CreateUserTest extends TestCase
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
             'email' => 'ana@my.project',
+            'role_id' => Role::OPERATOR_ID,
             'password' => 'Secret123',
         ])
             ->assertUnprocessable()
@@ -75,7 +81,10 @@ class CreateUserTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->postJson('/api/v1/users', ['email' => 'ana@my.project'])
+        $this->postJson('/api/v1/users', [
+            'email' => 'ana@my.project',
+            'role_id' => Role::OPERATOR_ID,
+        ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.name.0', 'El nombre es obligatorio.');
     }
@@ -87,6 +96,7 @@ class CreateUserTest extends TestCase
         $this->postJson('/api/v1/users', [
             'name' => str_repeat('a', 256),
             'email' => 'ana@my.project',
+            'role_id' => Role::OPERATOR_ID,
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.name.0', 'El nombre no puede superar los 255 caracteres.');
@@ -96,7 +106,10 @@ class CreateUserTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->postJson('/api/v1/users', ['name' => 'Ana Ruiz'])
+        $this->postJson('/api/v1/users', [
+            'name' => 'Ana Ruiz',
+            'role_id' => Role::OPERATOR_ID,
+        ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.email.0', 'El correo es obligatorio.');
     }
@@ -108,6 +121,7 @@ class CreateUserTest extends TestCase
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
             'email' => 'not-an-email',
+            'role_id' => Role::OPERATOR_ID,
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.email.0', 'El correo no tiene un formato válido.');
@@ -122,6 +136,7 @@ class CreateUserTest extends TestCase
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
             'email' => $longEmail,
+            'role_id' => Role::OPERATOR_ID,
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.email.0', 'El correo no tiene un formato válido.');
@@ -136,6 +151,7 @@ class CreateUserTest extends TestCase
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
             'email' => 'ANA@my.project',
+            'role_id' => Role::OPERATOR_ID,
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.email.0', 'Ese correo ya está registrado.');
@@ -155,6 +171,7 @@ class CreateUserTest extends TestCase
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
             'email' => 'ana@my.project',
+            'role_id' => Role::OPERATOR_ID,
         ])->assertCreated();
 
         $this->assertSame(2, User::withTrashed()->where('email', 'ana@my.project')->count());
@@ -169,6 +186,7 @@ class CreateUserTest extends TestCase
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
             'email' => 'ana@my.project',
+            'role_id' => Role::OPERATOR_ID,
         ])->assertCreated();
 
         $user = User::query()->where('email', 'ana@my.project')->sole();

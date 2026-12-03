@@ -64,6 +64,9 @@ export function UsersTable({
             <th scope="col" className="col-email">
               Correo
             </th>
+            <th scope="col" className="col-role">
+              Rol
+            </th>
             <th scope="col" className="col-status">
               Estado
             </th>

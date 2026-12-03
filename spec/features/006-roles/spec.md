@@ -1,20 +1,20 @@
 # 006 · Sistema, roles y asignación de usuarios
 
-> **Estado:** especificada y pendiente de aprobación e implementación. Este documento, [`plan.md`](./plan.md) y [`tasks.md`](./tasks.md) definen el alcance; no se ha modificado código de la aplicación.
+> **Estado:** implementada. Backend con migraciones, seeders, CRUD de roles, asignación en usuarios, rol en `/api/v1/me` y tests; frontend con navegación «Sistema», pantalla `/roles`, selectores de rol y rol real en la barra superior. Verificada con Pint, PHPStan, 192 tests de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 >
-> **Decisiones acordadas con el usuario:** se asigna rol a los usuarios en esta misma feature; borrar un rol con usuarios activos se bloquea con `422`; el rol tiene nombre y descripción; el alta de usuario incluye un selector de rol obligatorio y el detalle de usuario permite cambiar el rol.
+> **Decisiones acordadas con el usuario:** se asigna rol a los usuarios en esta misma feature; borrar un rol con usuarios activos se bloquea con `422`; el rol tiene nombre y descripción; el alta de usuario incluye un selector de rol obligatorio y el detalle de usuario permite cambiar el rol; `/api/v1/me` y la barra superior muestran el rol real.
 
 ## Problema
 
-La barra lateral del shell (feature 002) expone una única entrada plana «Usuarios» y no existe ningún catálogo de roles. El menú del usuario muestra «Administrador» como texto fijo para todas las cuentas, y no hay forma de saber qué rol tiene cada usuario ni de crear roles nuevos.
+La barra lateral del shell (feature 002) exponía una única entrada plana «Usuarios» y no existía ningún catálogo de roles. El menú del usuario mostraba «Administrador» como texto fijo para todas las cuentas, y no había forma de saber qué rol tenía cada usuario ni de crear roles nuevos.
 
-Además, el alta de usuarios (feature 004) solo pide nombre y correo, y el modal de detalle no muestra ni permite cambiar el rol. Sin esa conexión, el catálogo de roles quedaría aislado de las cuentas.
+Además, el alta de usuarios (feature 004) solo pedía nombre y correo, y el modal de detalle no mostraba ni permitía cambiar el rol. Sin esa conexión, el catálogo de roles quedaría aislado de las cuentas, y la barra superior seguiría mostrando un rol que no corresponde al usuario autenticado.
 
 Antes de implementar permisos o autorización por módulo hace falta una base mínima: dos roles iniciales, una pantalla para gestionarlos, la asignación de un rol a cada cuenta y selectores de rol en el alta y el detalle de usuario. Sin esa base, cualquier feature posterior que necesite distinguir perfiles tendría que inventar su propio modelo.
 
 ## Objetivo
 
-Sustituir «Usuarios» por una entrada desplegable «Sistema» con dos secciones, «Usuarios» y «Roles»; crear una vista `/roles` con listado y CRUD completo contra `/api/v1/roles`; asignar `Administrador` al usuario id 1 y `Operario` al resto de cuentas; y conectar el catálogo con la gestión de usuarios mediante un selector obligatorio en el alta y un selector de cambio de rol en el modal de detalle.
+Sustituir «Usuarios» por una entrada desplegable «Sistema» con dos secciones, «Usuarios» y «Roles»; crear una vista `/roles` con listado y CRUD completo contra `/api/v1/roles`; asignar `Administrador` al usuario id 1 y `Operario` al resto de cuentas; conectar el catálogo con la gestión de usuarios mediante un selector obligatorio en el alta y un selector de cambio de rol en el modal de detalle; y devolver el rol real en `/api/v1/me` y en el inicio de sesión para mostrarlo en la barra superior.
 
 Los permisos quedan explícitamente fuera: los roles son etiquetas y asignaciones, no capacidades.
 
@@ -29,6 +29,8 @@ Los permisos quedan explícitamente fuera: los roles son etiquetas y asignacione
 - Selector de rol obligatorio en el alta de usuarios y `role_id` obligatorio en `POST /api/v1/users`.
 - Selector de rol en el modal de detalle de usuario; al cambiarlo se envía `PATCH /api/v1/users/{id}` con `{ field: "role_id", value: "<id>" }`.
 - `UserAccountResource` incluye el rol (`id` y `name`) en los listados y respuestas de usuario.
+- `UserResource` de `/api/v1/me` y del login incluye el rol real del usuario autenticado.
+- La barra superior muestra el nombre del rol real y se actualiza si el usuario cambia su propio rol.
 - Carga del catálogo de roles en `/users` para alimentar ambos selectores, con estado de carga, error y reintento.
 - CRUD de roles en la API:
   - `GET /api/v1/roles`
@@ -53,7 +55,6 @@ Los permisos quedan explícitamente fuera: los roles son etiquetas y asignacione
 - Permisos, capacidades, policies o autorización por rol. Cualquier usuario autenticado puede gestionar roles y asignar cualquier rol existente hasta que se defina la feature de permisos.
 - Mostrar una columna de rol en la tabla de usuarios; el rol se muestra y se cambia en el modal de detalle.
 - Cambiar el rol de varios usuarios a la vez.
-- Mostrar el rol real en la barra superior o en `/api/v1/me`; el texto «Administrador» del menú sigue siendo provisional.
 - Editar usuarios desde la pantalla de roles.
 - Paginación, búsqueda, filtros u ordenación configurable de la tabla de roles.
 - Borrado múltiple, papelera, restauración o borrado lógico de roles.
@@ -84,6 +85,7 @@ Los permisos quedan explícitamente fuera: los roles son etiquetas y asignacione
 - **D-18 · Respuesta de usuario:** `UserAccountResource` añade `role: { id, name } | null` para que la lista y el detalle conozcan el rol actual sin una petición adicional.
 - **D-19 · Catálogo de roles en usuarios:** `UsersScreen` carga `GET /api/v1/roles` al montar, en paralelo con los usuarios. Un fallo del catálogo no bloquea la tabla; el alta y el detalle muestran el error y permiten reintentar.
 - **D-20 · Sin columna de rol en la tabla:** el rol se muestra y se edita en el modal de detalle, como pidió el prompt. La tabla no añade una columna nueva.
+- **D-21 · Rol de la sesión:** `/api/v1/me` y el login devuelven `role` con el rol real. La barra superior muestra `role.name` y, si el usuario cambia su propio rol desde el detalle, el contexto de sesión se actualiza sin recargar.
 
 ## Contrato de API
 
@@ -157,6 +159,29 @@ La feature 006 amplía el contrato de usuarios de 004. Se mantienen la autentica
 - La respuesta `200` mantiene `{ user }` e incluye el nuevo `role`.
 - El cambio de rol no rota `remember_token` ni revoca sesiones; solo cambia la asignación.
 - `PATCH` sigue aceptando los campos `name`, `email` y `password` de 004. Para el rol se usa `{ field, value }` en el modal; por coherencia con el alta, también se admite `{ role_id }` directo.
+
+### `GET /api/v1/me` y login
+
+`GET /api/v1/me` mantiene `{ "user": {...} }` y añade `role`:
+
+```json
+{
+  "user": {
+    "id": 1,
+    "name": "Administrador",
+    "email": "admin@my.project",
+    "role": {
+      "id": 1,
+      "name": "Administrador"
+    }
+  }
+}
+```
+
+- `POST /api/v1/login` devuelve la misma forma.
+- `role` es `null` si la cuenta no tiene rol.
+- No se añaden permisos ni capacidades al rol; solo su identificador y nombre.
+- El frontend usa este `role` para la barra superior y lo actualiza si el usuario cambia su propio rol.
 
 ### `GET /api/v1/roles`
 
@@ -350,6 +375,7 @@ roles
 - `UserController@store` exige `role_id` validado y lo asigna a la cuenta; no aplica un rol por defecto en servidor.
 - `CreateNewUser` de Fortify asigna `role_id = 2` si el rol existe, para que el registro del starter kit no deje cuentas sin rol.
 - `UserAccountResource` añade `role` (`id` y `name`) y el listado carga la relación con `with('role')`.
+- `UserResource` de `/me` y login añade `role` (`id` y `name`) y `AuthController` carga la relación.
 - `UserController@update` acepta el cambio de rol mediante `{ field: "role_id", value: "<id>" }`; no rota `remember_token` ni revoca sesiones.
 
 ## Requisitos funcionales
@@ -387,6 +413,9 @@ roles
 - **FR-31 · Error al cambiar rol:** si el `PATCH` falla, el selector vuelve al valor anterior, se muestra el mensaje bajo el campo y no se pierde el resto del detalle. Un `422` de rol inexistente, un `401` de sesión y un `404` de usuario se tratan como en el resto de la pantalla.
 - **FR-32 · Respuesta de usuario:** todas las respuestas de usuario incluyen `role` (`id`, `name`) o `null`; el frontend lo usa para pintar el selector y la fila sin una petición adicional.
 - **FR-33 · Integración con 004:** el cambio de contrato obliga a actualizar los tests y el frontend existentes de alta y edición de usuarios; no se deja una vía antigua del panel que cree cuentas sin rol. El registro de Fortify conserva Operario cuando existe.
+- **FR-34 · Rol en `/me`:** `GET /api/v1/me` y el login devuelven `role` con `id` y `name`, o `null`. El frontend lo guarda en el contexto de sesión.
+- **FR-35 · Rol en la barra superior:** el menú del usuario muestra el nombre real del rol en lugar de «Administrador». Si no hay rol, muestra «Sin rol».
+- **FR-36 · Rol propio:** si el usuario cambia su propio rol desde el modal de detalle, la barra superior se actualiza al recibir la respuesta, sin recargar la página.
 
 ## Requisitos de accesibilidad
 
@@ -449,6 +478,9 @@ roles
 26. Un rol inexistente en el alta o en la edición devuelve `422` con el mensaje del contrato; el detalle vuelve al valor anterior y muestra el error.
 27. Si `GET /api/v1/roles` falla en `/users`, la tabla de usuarios sigue funcionando y los selectores permiten reintentar la carga.
 28. Los tests existentes de 004 se actualizan para enviar `role_id` en el alta y para cubrir `{field:"role_id", value}` en la edición.
+29. `GET /api/v1/me` y `POST /api/v1/login` devuelven `role` con `id` y `name` (o `null`) y el test lo comprueba.
+30. La barra superior muestra el nombre real del rol del usuario autenticado, no el texto fijo «Administrador».
+31. Al cambiar el propio rol desde el detalle, la barra superior refleja el nuevo nombre sin recargar.
 
 ## Trazabilidad con `prompt.md`
 
@@ -474,6 +506,9 @@ roles
 | Cambio con `field: "role_id"` y `value` | D-17; contrato de edición; FR-30. |
 | Rol visible en la API de usuarios | D-18; `UserAccountResource`; FR-32. |
 | Actualizar alta y detalle existentes | D-19, D-20; FR-27 a FR-33. |
+| Rol real en `/api/v1/me` | D-21; contrato de `/me`; FR-34. |
+| Rol real en la barra superior | D-21; FR-35. |
+| Actualizar la barra superior al cambiar el propio rol | D-21; FR-36. |
 
 ## Seguridad
 
@@ -492,6 +527,7 @@ roles
 - **SEC-13:** cualquier usuario autenticado puede cambiar el rol de cualquier cuenta, incluida la propia, porque todavía no hay permisos. Es una deuda explícita de esta feature.
 - **SEC-14:** el cambio de rol no concede permisos en esta feature; el rol es una etiqueta y la autorización real se definirá después.
 - **SEC-15:** el catálogo de roles se expone solo a usuarios autenticados y no incluye permisos ni datos sensibles.
+- **SEC-16:** `/api/v1/me` y el login solo exponen el rol del propio usuario autenticado; no permiten consultar el rol de terceros ni asignar permisos.
 
 ## Supuestos
 
@@ -502,7 +538,7 @@ Si alguno no encaja, se corrige antes de implementar:
 - `users.role_id` es nullable para no romper cuentas antiguas ni instalaciones sin roles; en el flujo normal todas las cuentas quedan asignadas.
 - Si se borra el rol id 2 cuando no tiene usuarios, el alta del panel no puede preseleccionar Operario y el administrador debe elegir otro rol; `CreateNewUser` de Fortify queda con `role_id = null` hasta que se defina una asignación por defecto.
 - `users_count` solo cuenta cuentas activas; las cuentas con borrado lógico no se muestran ni bloquean el borrado.
-- La feature cambia la forma de `/api/v1/users` (añade `role`) y el alta exige `role_id`; no cambia `/api/v1/me`.
+- La feature cambia la forma de `/api/v1/users` (añade `role` y exige `role_id` en el alta) y de `/api/v1/me` y el login (añaden `role`).
 - El alta preselecciona `Operario` si existe, pero no impide elegir otro rol.
 - No se necesita auditoría de cambios de roles.
 - El nombre del rol se muestra tal cual se guarda; no se aplica un formato automático de mayúsculas.

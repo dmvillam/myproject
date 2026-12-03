@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -68,6 +69,7 @@ class DemoUsersSeeder extends Seeder
                 [
                     'name' => $name,
                     'password' => '12345678',
+                    'role_id' => Role::OPERATOR_ID,
                     'email_verified_at' => ($index + 1) % 5 === 0 ? null : $createdAt,
                     'created_at' => $createdAt,
                     'updated_at' => $createdAt,

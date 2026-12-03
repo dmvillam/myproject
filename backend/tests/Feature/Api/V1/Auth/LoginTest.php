@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +17,7 @@ class LoginTest extends TestCase
 
     public function test_users_can_log_in_with_valid_credentials(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->withRole(Role::query()->findOrFail(Role::ADMINISTRATOR_ID))->create([
             'name' => 'Administrador',
             'email' => 'admin@my.project',
             'password' => '12345678',
@@ -34,6 +35,10 @@ class LoginTest extends TestCase
                     'id' => $user->id,
                     'name' => 'Administrador',
                     'email' => 'admin@my.project',
+                    'role' => [
+                        'id' => Role::ADMINISTRATOR_ID,
+                        'name' => 'Administrador',
+                    ],
                 ],
             ])
             ->assertJsonMissingPath('user.password')

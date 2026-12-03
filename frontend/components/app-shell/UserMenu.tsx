@@ -20,7 +20,7 @@ function getInitials(name: string): string {
 
 export function UserMenu() {
   const router = useRouter();
-  const { name, email } = useSession();
+  const { name, email, role } = useSession();
   const { open, setOpen, containerRef, triggerRef } =
     useDismissable<HTMLDivElement>();
   const logoutRef = useRef<HTMLButtonElement>(null);
@@ -94,7 +94,7 @@ export function UserMenu() {
         </span>
         <span className="app-user-copy">
           <strong>{name}</strong>
-          <small>Administrador</small>
+          <small>{role?.name ?? "Sin rol"}</small>
         </span>
         <Icon name="chevronDown" size={14} className="app-user-chevron" />
       </button>
@@ -104,6 +104,7 @@ export function UserMenu() {
           <div className="app-user-head">
             <strong>{name}</strong>
             <small>{email}</small>
+            <small>{role?.name ?? "Sin rol"}</small>
           </div>
 
           <button className="app-dropdown-item" type="button" onClick={close}>

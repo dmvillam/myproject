@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1\Users;
 
 use App\Actions\RevokeUserSessions;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -94,7 +95,7 @@ class UpdateUserTest extends TestCase
             'value' => 'NewSecret123',
         ])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.field.0', 'El campo debe ser name o email.');
+            ->assertJsonPath('errors.field.0', 'El campo debe ser name, email o role_id.');
     }
 
     public function test_it_requires_a_value_when_the_field_is_present(): void
@@ -118,6 +119,101 @@ class UpdateUserTest extends TestCase
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.value.0', 'El valor debe ser texto.');
+    }
+
+    public function test_it_updates_the_role_using_the_field_and_value_notation(): void
+    {
+        $user = User::factory()->withRole(Role::query()->findOrFail(Role::OPERATOR_ID))->create([
+            'name' => 'Ana',
+        ]);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'field' => 'role_id',
+            'value' => (string) Role::ADMINISTRATOR_ID,
+        ])
+            ->assertOk()
+            ->assertJsonPath('user.role.id', Role::ADMINISTRATOR_ID)
+            ->assertJsonPath('user.role.name', 'Administrador');
+
+        $this->assertSame(Role::ADMINISTRATOR_ID, $user->fresh()->role_id);
+    }
+
+    public function test_it_updates_the_role_directly(): void
+    {
+        $user = User::factory()->withRole(Role::query()->findOrFail(Role::OPERATOR_ID))->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'role_id' => Role::ADMINISTRATOR_ID,
+        ])
+            ->assertOk()
+            ->assertJsonPath('user.role.id', Role::ADMINISTRATOR_ID);
+
+        $this->assertSame(Role::ADMINISTRATOR_ID, $user->fresh()->role_id);
+    }
+
+    public function test_it_rejects_an_unknown_role(): void
+    {
+        $user = User::factory()->withRole(Role::query()->findOrFail(Role::OPERATOR_ID))->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'field' => 'role_id',
+            'value' => '999',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.role_id.0', 'El rol seleccionado no existe.');
+
+        $this->assertSame(Role::OPERATOR_ID, $user->fresh()->role_id);
+    }
+
+    public function test_it_rejects_a_non_numeric_role_value(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'field' => 'role_id',
+            'value' => 'Operario',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.value.0', 'El rol debe ser un número entero.');
+    }
+
+    public function test_it_rejects_a_null_role(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['role_id' => null])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.role_id.0', 'El rol es obligatorio.');
+    }
+
+    public function test_it_allows_keeping_the_same_role(): void
+    {
+        $user = User::factory()->withRole(Role::query()->findOrFail(Role::OPERATOR_ID))->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'role_id' => Role::OPERATOR_ID,
+        ])->assertOk();
+    }
+
+    public function test_changing_the_role_does_not_rotate_the_remember_token(): void
+    {
+        $user = User::factory()->create([
+            'role_id' => Role::OPERATOR_ID,
+            'remember_token' => 'old-token',
+        ]);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'role_id' => Role::ADMINISTRATOR_ID,
+        ])->assertOk();
+
+        $this->assertSame('old-token', $user->fresh()->remember_token);
     }
 
     public function test_it_allows_keeping_the_same_email(): void

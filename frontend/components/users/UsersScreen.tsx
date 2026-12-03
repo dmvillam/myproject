@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Toast } from "@/components/ui/Toast";
 import { ApiError, getErrorMessage } from "@/lib/api";
+import { listRoles } from "@/lib/roles";
+import type { Role } from "@/lib/roles";
 import { useSession, useSessionUpdater } from "@/lib/session";
 import {
   DEFAULT_PER_PAGE,
@@ -16,7 +20,6 @@ import type {
   PerPage,
   UsersMeta,
 } from "@/lib/users";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { UserCreateDialog } from "./UserCreateDialog";
 import { UserDetailDialog } from "./UserDetailDialog";
 import { UserPasswordDialog } from "./UserPasswordDialog";
@@ -24,9 +27,9 @@ import { UsersHeader } from "./UsersHeader";
 import { UsersPagination } from "./UsersPagination";
 import { UsersSelectionBar } from "./UsersSelectionBar";
 import { UsersTable } from "./UsersTable";
-import { UserToast } from "./UserToast";
 
 type LoadState = "loading" | "ready" | "error";
+type RolesState = "loading" | "ready" | "error";
 
 type DeleteTarget = {
   ids: number[];
@@ -108,8 +111,12 @@ export function UsersScreen() {
   const [notice, setNotice] = useState<{ id: number; message: string } | null>(
     null,
   );
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [rolesState, setRolesState] = useState<RolesState>("loading");
+  const [rolesError, setRolesError] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const rolesAbortRef = useRef<AbortController | null>(null);
   const requestId = useRef(0);
   const noticeId = useRef(0);
 
@@ -190,6 +197,59 @@ export function UsersScreen() {
     };
   }, [page, perPage, load]);
 
+  const loadRoles = useCallback(async (): Promise<void> => {
+    rolesAbortRef.current?.abort();
+
+    const controller = new AbortController();
+    rolesAbortRef.current = controller;
+
+    setRolesState("loading");
+    setRolesError(null);
+
+    try {
+      const data = await listRoles(controller.signal);
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      setRoles(data);
+      setRolesState("ready");
+    } catch (cause) {
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSessionExpired(true);
+        return;
+      }
+
+      setRolesError(
+        getErrorMessage(
+          cause,
+          "No se pudieron cargar los roles. Revisa tu conexión.",
+        ),
+      );
+      setRolesState("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    queueMicrotask(() => {
+      if (active) {
+        void loadRoles();
+      }
+    });
+
+    return () => {
+      active = false;
+      rolesAbortRef.current?.abort();
+    };
+  }, [loadRoles]);
+
   const allSelected = users.length > 0 && selected.size === users.length;
   const someSelected = selected.size > 0 && !allSelected;
 
@@ -258,11 +318,16 @@ export function UsersScreen() {
           ...session,
           name: updated.name,
           email: updated.email,
+          role: updated.role,
         });
       }
 
       notify(
-        field === "name" ? "Nombre actualizado." : "Correo actualizado.",
+        field === "name"
+          ? "Nombre actualizado."
+          : field === "email"
+            ? "Correo actualizado."
+            : "Rol actualizado.",
       );
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
@@ -390,7 +455,7 @@ export function UsersScreen() {
       </p>
 
       {notice ? (
-        <UserToast
+        <Toast
           key={notice.id}
           message={notice.message}
           onDismiss={dismissNotice}
@@ -453,6 +518,12 @@ export function UsersScreen() {
 
       {createOpen ? (
         <UserCreateDialog
+          roles={roles}
+          rolesState={rolesState}
+          rolesError={rolesError}
+          onRetryRoles={() => {
+            void loadRoles();
+          }}
           onClose={() => setCreateOpen(false)}
           onCreated={handleCreated}
         />
@@ -460,6 +531,12 @@ export function UsersScreen() {
 
       <UserDetailDialog
         user={detailUser}
+        roles={roles}
+        rolesState={rolesState}
+        rolesError={rolesError}
+        onRetryRoles={() => {
+          void loadRoles();
+        }}
         onClose={() => setDetailUser(null)}
         onChangePassword={(user) => {
           setDetailUser(null);
