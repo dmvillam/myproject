@@ -6,6 +6,8 @@ export type PerPage = (typeof PER_PAGE_OPTIONS)[number];
 
 export const DEFAULT_PER_PAGE: PerPage = 10;
 
+export type EditableUserField = "name" | "email";
+
 export type DirectoryUser = {
   id: number;
   name: string;
@@ -54,7 +56,11 @@ type UsersResponse = {
 
 type UserResponse = {
   user: ApiUser;
-  generated_password?: string | null;
+};
+
+type CreateUserResponse = {
+  user: ApiUser;
+  email_sent: boolean;
 };
 
 type DeleteResponse = {
@@ -106,20 +112,19 @@ export async function listUsers(
 export type CreateUserInput = {
   name: string;
   email: string;
-  password?: string;
 };
 
 export async function createUser(
   input: CreateUserInput,
-): Promise<{ user: DirectoryUser; generatedPassword: string | null }> {
-  const data = await apiWrite<UserResponse>("/users", {
+): Promise<{ user: DirectoryUser; emailSent: boolean }> {
+  const data = await apiWrite<CreateUserResponse>("/users", {
     method: "POST",
     body: JSON.stringify(input),
   });
 
   return {
     user: mapUser(data.user),
-    generatedPassword: data.generated_password ?? null,
+    emailSent: data.email_sent,
   };
 }
 
@@ -136,6 +141,19 @@ export async function updateUser(
   const data = await apiWrite<UserResponse>(`/users/${id}`, {
     method: "PATCH",
     body: JSON.stringify(input),
+  });
+
+  return mapUser(data.user);
+}
+
+export async function updateUserField(
+  id: number,
+  field: EditableUserField,
+  value: string,
+): Promise<DirectoryUser> {
+  const data = await apiWrite<UserResponse>(`/users/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ field, value }),
   });
 
   return mapUser(data.user);

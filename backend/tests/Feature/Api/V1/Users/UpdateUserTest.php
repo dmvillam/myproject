@@ -54,6 +54,72 @@ class UpdateUserTest extends TestCase
         $this->assertSame('ana.ruiz@my.project', $user->fresh()->email);
     }
 
+    public function test_it_updates_the_name_using_the_field_and_value_notation(): void
+    {
+        $user = User::factory()->create(['name' => 'Ana']);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'field' => 'name',
+            'value' => '  Ana Ruiz  ',
+        ])
+            ->assertOk()
+            ->assertJsonPath('user.name', 'Ana Ruiz');
+
+        $this->assertSame('Ana Ruiz', $user->fresh()->name);
+    }
+
+    public function test_it_updates_the_email_using_the_field_and_value_notation(): void
+    {
+        $user = User::factory()->create(['email' => 'ana@my.project']);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'field' => 'email',
+            'value' => '  ANA.RUIZ@My.Project ',
+        ])
+            ->assertOk()
+            ->assertJsonPath('user.email', 'ana.ruiz@my.project');
+
+        $this->assertSame('ana.ruiz@my.project', $user->fresh()->email);
+    }
+
+    public function test_it_rejects_an_unknown_field(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'field' => 'password',
+            'value' => 'NewSecret123',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.field.0', 'El campo debe ser name o email.');
+    }
+
+    public function test_it_requires_a_value_when_the_field_is_present(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['field' => 'name'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.value.0', 'El valor es obligatorio.');
+    }
+
+    public function test_the_value_must_be_text(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", [
+            'field' => 'name',
+            'value' => ['Ana'],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.value.0', 'El valor debe ser texto.');
+    }
+
     public function test_it_allows_keeping_the_same_email(): void
     {
         $user = User::factory()->create(['email' => 'ana@my.project']);
@@ -72,6 +138,33 @@ class UpdateUserTest extends TestCase
         $this->patchJson("/api/v1/users/{$user->id}", ['email' => 'other@my.project'])
             ->assertUnprocessable()
             ->assertJsonPath('errors.email.0', 'Ese correo ya está registrado.');
+    }
+
+    public function test_it_accepts_the_email_of_a_soft_deleted_user(): void
+    {
+        $deleted = User::factory()->create(['email' => 'other@my.project']);
+        $deleted->delete();
+
+        $user = User::factory()->create(['email' => 'ana@my.project']);
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$user->id}", ['email' => 'other@my.project'])
+            ->assertOk()
+            ->assertJsonPath('user.email', 'other@my.project');
+
+        $this->assertSame('other@my.project', $user->fresh()->email);
+    }
+
+    public function test_it_returns_not_found_for_a_soft_deleted_user(): void
+    {
+        $deleted = User::factory()->create();
+        $deleted->delete();
+
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/v1/users/{$deleted->id}", ['name' => 'Nuevo'])
+            ->assertNotFound()
+            ->assertJsonPath('message', 'Usuario no encontrado.');
     }
 
     public function test_it_validates_the_email_and_name(): void

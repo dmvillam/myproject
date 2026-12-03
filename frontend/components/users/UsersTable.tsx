@@ -4,24 +4,14 @@ import { useEffect, useRef } from "react";
 import type { DirectoryUser } from "@/lib/users";
 import { UserRow } from "./UserRow";
 
-type EditableField = "name" | "email";
-
 type UsersTableProps = {
   users: DirectoryUser[];
   selected: Set<number>;
-  editing: { userId: number; field: EditableField } | null;
   currentUserId: number;
   allSelected: boolean;
   someSelected: boolean;
   onSelect: (id: number) => void;
   onToggleAll: () => void;
-  onStartEdit: (id: number, field: EditableField) => void;
-  onCommit: (
-    id: number,
-    field: EditableField,
-    value: string,
-  ) => Promise<void>;
-  onCancel: () => void;
   onView: (user: DirectoryUser) => void;
   onDelete: (user: DirectoryUser) => void;
 };
@@ -29,15 +19,11 @@ type UsersTableProps = {
 export function UsersTable({
   users,
   selected,
-  editing,
   currentUserId,
   allSelected,
   someSelected,
   onSelect,
   onToggleAll,
-  onStartEdit,
-  onCommit,
-  onCancel,
   onView,
   onDelete,
 }: UsersTableProps) {
@@ -96,14 +82,8 @@ export function UsersTable({
               key={user.id}
               user={user}
               selected={selected.has(user.id)}
-              editingField={
-                editing?.userId === user.id ? editing.field : null
-              }
               isCurrentUser={user.id === currentUserId}
               onSelect={onSelect}
-              onStartEdit={onStartEdit}
-              onCommit={onCommit}
-              onCancel={onCancel}
               onView={onView}
               onDelete={onDelete}
             />

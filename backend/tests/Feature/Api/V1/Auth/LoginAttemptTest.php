@@ -124,7 +124,7 @@ class LoginAttemptTest extends TestCase
         $this->assertLessThanOrEqual(512, strlen($attempt->user_agent));
     }
 
-    public function test_the_user_relation_lists_attempts_and_survives_deletion(): void
+    public function test_the_user_relation_lists_attempts_and_survives_soft_deletion(): void
     {
         $user = User::factory()->create();
         $attempt = LoginAttempt::factory()->for($user)->create();
@@ -133,7 +133,8 @@ class LoginAttemptTest extends TestCase
 
         $user->delete();
 
-        $this->assertNull($attempt->fresh()?->user_id);
+        $this->assertSoftDeleted('users', ['id' => $user->id]);
+        $this->assertSame($user->id, $attempt->fresh()?->user_id);
     }
 
     /**

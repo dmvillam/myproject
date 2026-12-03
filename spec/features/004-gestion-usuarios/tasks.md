@@ -1,6 +1,6 @@
 # Tareas · 004 Gestión de usuarios
 
-> **Estado:** implementada. Backend, frontend y tests completados; quedan las comprobaciones manuales de navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
+> **Estado:** implementada y revisada dos veces. Backend, frontend y tests completados; la segunda revisión añadió soft delete con correo reutilizable, contraseña generada y enviada por correo, y toast de borrado. Quedan las comprobaciones manuales de navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla) y con Mailpit.
 >
 > Referencias: [`spec.md`](./spec.md) y [`plan.md`](./plan.md).
 
@@ -8,7 +8,7 @@
 
 - [x] Aprobar la numeración 004 y el nombre `004-gestion-usuarios`.
 - [x] Aprobar el contrato en plural con `PATCH` parcial (`D-1`).
-- [x] Aprobar la contraseña opcional generada por el backend y devuelta una sola vez (`D-2`).
+- [x] Aprobar la contraseña opcional generada por el backend y devuelta una sola vez (`D-2`). Sustituido en la revisión 2: siempre generada y enviada por correo.
 - [x] Aprobar el acceso para cualquier usuario autenticado como deuda temporal (`D-3`).
 - [x] Aprobar el cambio de contraseña desde el modal de detalle (`D-4`).
 - [x] Aprobar el alta de cuentas como verificadas (`D-7`).
@@ -28,11 +28,11 @@
 
 ## 3. Backend · alta
 
-- [x] Crear `StoreUserRequest` con `name`, `email` y `password` opcional; normalización y mensajes.
-- [x] Implementar `UserController@store`: contraseña con `Str::password(16)` si falta, `email_verified_at` y respuesta `201`.
+- [x] Crear `StoreUserRequest` con `name`, `email`, normalización y mensajes; `password` prohibida en la revisión 2.
+- [x] Implementar `UserController@store`: `Str::password(16)`, `email_verified_at`, envío de `UserCredentialsNotification` y respuesta `201` con `email_sent`.
 - [x] Registrar `POST /api/v1/users`.
-- [x] Añadir `CreateUserTest`: `401`, alta con y sin contraseña, contraseña vacía, todas las validaciones, normalización, duplicado, hash, campos sensibles y login con la cuenta creada.
-- [x] Verificar que `password` nunca aparece en la respuesta salvo como `generated_password` en el `201`.
+- [x] Añadir `CreateUserTest`: `401`, alta con contraseña generada, contraseña prohibida, todas las validaciones, normalización, duplicado, hash, correo reutilizable tras soft delete, campos sensibles y login con la contraseña recibida.
+- [x] Verificar que `password` nunca aparece en la respuesta.
 
 ## 4. Backend · edición
 
@@ -159,3 +159,36 @@
 - [x] Revisar `git status` y que no se hayan tocado `frontend/samples/`, `spec_template/` ni `/demo`.
 - [x] Actualizar `spec/README.md` y `spec/constitution/roadmap.md`.
 - [x] Marcar este checklist y resumir el resultado.
+
+## 17. Revisión 1 · correcciones de `prompt.md`
+
+- [x] Añadir `PATCH` y `DELETE` a `allowed_methods` en `backend/config/cors.php` y documentar que el preflight bloqueaba el borrado.
+- [x] Añadir un test de preflight CORS que comprueba `Access-Control-Allow-Methods` para `PATCH` y `DELETE`.
+- [x] Alinear `.users-head` al fondo para bajar el botón «Nuevo usuario» en escritorio.
+- [x] Quitar la edición en línea de `UserRow`, `UsersTable` y `UsersScreen`; la tabla queda de solo lectura.
+- [x] Añadir edición de nombre y correo al `UserDetailDialog` con doble clic, Enter, `blur` y Escape.
+- [x] Enviar `PATCH /api/v1/users/{id}` con `{field, value}` desde el modal mediante `updateUserField`.
+- [x] Aceptar `{field, value}` en `UpdateUserRequest`, normalizarlo a `name`/`email` y mantener la validación y la unicidad.
+- [x] Añadir tests de nombre/correo con `field`/`value`, `field` inválido y `value` ausente.
+- [x] Actualizar `spec.md`, `plan.md` y este checklist con la revisión.
+- [x] Verificar con Pint, PHPStan, `php artisan test --compact tests/Feature/Api/V1/Users`, lint, typecheck y build.
+- [ ] Comprobar en navegador el borrado individual/múltiple y la edición desde el modal contra la API local.
+
+## 18. Revisión 2 · correcciones de `prompt.md`
+
+- [x] Añadir `deleted_at` a `users` y activar `SoftDeletes` en el modelo.
+- [x] Sustituir el índice único global de `email` por uno parcial (SQLite/PostgreSQL) o una columna generada `active_email` (MySQL).
+- [x] Ajustar `StoreUserRequest` y `UpdateUserRequest` para validar el correo único solo entre cuentas activas.
+- [x] Hacer que `DELETE /api/v1/users` actualice `deleted_at` sin borrar la fila.
+- [x] Actualizar tests de borrado, listado, login attempts y perfil para el soft delete.
+- [x] Añadir tests de correo reutilizable y de exclusión de cuentas borradas.
+- [x] Generar siempre la contraseña en `UserController@store` y prohibir `password` en el alta.
+- [x] Crear `UserCredentialsNotification` y las vistas HTML/texto con el correo y la contraseña.
+- [x] Devolver `email_sent` en el `201` y no devolver nunca la contraseña.
+- [x] Quitar el campo de contraseña y los botones de generar/mostrar/copiar de `UserCreateDialog`.
+- [x] Mostrar la confirmación de alta con el envío por correo y el aviso si falla.
+- [x] Crear `UserToast` accesible, con autocierre y cierre manual.
+- [x] Mostrar el toast tras borrar y para el resto de avisos de la pantalla.
+- [x] Actualizar `spec.md`, `plan.md` y este checklist con la revisión.
+- [x] Verificar migración en MySQL local, PHPUnit completo, Pint, PHPStan, lint, typecheck y build.
+- [ ] Comprobar en navegador el toast, el alta con correo en Mailpit y el soft delete contra la API local.

@@ -2329,7 +2329,7 @@ tbody .delta {
 
 .users-head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
 }
@@ -2473,8 +2473,9 @@ tbody .delta {
   cursor: pointer;
 }
 
-.user-cell-button {
-  display: inline;
+.user-detail-value {
+  display: block;
+  width: 100%;
   padding: 2px 4px;
   margin: -2px -4px;
   border: 0;
@@ -2483,15 +2484,16 @@ tbody .delta {
   color: inherit;
   font: inherit;
   text-align: left;
+  overflow-wrap: anywhere;
   cursor: text;
 }
 
-.user-cell-button:hover {
+.user-detail-value:hover {
   background: var(--surface-2);
 }
 
-.user-cell-button:focus-visible {
-  outline: 2px solid var(--brand-active);
+.user-detail-value:focus-visible {
+  outline: 2px solid var(--brand);
   outline-offset: 1px;
 }
 
@@ -2828,23 +2830,6 @@ tbody .delta {
   overflow-wrap: anywhere;
 }
 
-.secret-value {
-  display: inline-block;
-  padding: 4px 8px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 6px;
-  background: var(--surface-2);
-  font-family: var(--font-mono), monospace;
-  font-size: 13px;
-}
-
-.secret-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 .inline-edit {
   display: flex;
   flex-direction: column;
@@ -2945,6 +2930,12 @@ tbody .delta {
   margin: 0;
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+.user-detail-hint {
+  margin: -6px 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
 }
 
 .user-dialog-actions {
@@ -3171,5 +3162,73 @@ tbody .delta {
 
   .users-table .col-check {
     width: auto;
+  }
+}
+
+/* ---------------- Aviso emergente ---------------- */
+
+.user-toast {
+  position: fixed;
+  inset-block-end: 24px;
+  inset-inline-end: 24px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, calc(100vw - 48px));
+  padding: 12px 10px 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: toast-in 0.18s ease-out;
+}
+
+.user-toast-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.user-toast-message {
+  flex: 1;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.user-toast-close {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .user-toast {
+    inset-inline: 16px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-toast {
+    animation: none;
   }
 }

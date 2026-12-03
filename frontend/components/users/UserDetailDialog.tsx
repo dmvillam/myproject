@@ -1,22 +1,60 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import type { DirectoryUser } from "@/lib/users";
+import type { DirectoryUser, EditableUserField } from "@/lib/users";
 import { formatDate } from "@/lib/format";
+import { InlineEdit } from "./InlineEdit";
 
 type UserDetailDialogProps = {
   user: DirectoryUser | null;
   onClose: () => void;
   onChangePassword: (user: DirectoryUser) => void;
+  onUpdate: (
+    id: number,
+    field: EditableUserField,
+    value: string,
+  ) => Promise<void>;
 };
+
+function EditableValue({
+  value,
+  label,
+  onEdit,
+}: {
+  value: string;
+  label: string;
+  onEdit: () => void;
+}) {
+  return (
+    <button
+      className="user-detail-value"
+      type="button"
+      aria-label={`${value}. ${label}`}
+      title="Doble clic o Enter para editar"
+      onDoubleClick={onEdit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          onEdit();
+        }
+      }}
+    >
+      {value}
+    </button>
+  );
+}
 
 export function UserDetailDialog({
   user,
   onClose,
   onChangePassword,
+  onUpdate,
 }: UserDetailDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [editingField, setEditingField] = useState<EditableUserField | null>(
+    null,
+  );
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -43,12 +81,27 @@ export function UserDetailDialog({
       return;
     }
 
-    const handleClose = () => onClose();
+    const handleClose = () => {
+      setEditingField(null);
+      onClose();
+    };
 
     dialog.addEventListener("close", handleClose);
 
     return () => dialog.removeEventListener("close", handleClose);
   }, [onClose]);
+
+  async function saveField(
+    field: EditableUserField,
+    value: string,
+  ): Promise<void> {
+    if (!user) {
+      return;
+    }
+
+    await onUpdate(user.id, field, value);
+    setEditingField(null);
+  }
 
   return (
     <dialog
@@ -80,11 +133,43 @@ export function UserDetailDialog({
             </div>
             <div>
               <dt>Nombre</dt>
-              <dd>{user.name}</dd>
+              <dd>
+                {editingField === "name" ? (
+                  <InlineEdit
+                    value={user.name}
+                    label={`Editar nombre de ${user.name}`}
+                    emptyMessage="El nombre no puede estar vacío."
+                    onSubmit={(value) => saveField("name", value)}
+                    onCancel={() => setEditingField(null)}
+                  />
+                ) : (
+                  <EditableValue
+                    value={user.name}
+                    label="Doble clic o Enter para editar el nombre"
+                    onEdit={() => setEditingField("name")}
+                  />
+                )}
+              </dd>
             </div>
             <div>
               <dt>Correo</dt>
-              <dd>{user.email}</dd>
+              <dd>
+                {editingField === "email" ? (
+                  <InlineEdit
+                    value={user.email}
+                    label={`Editar correo de ${user.name}`}
+                    emptyMessage="El correo no puede estar vacío."
+                    onSubmit={(value) => saveField("email", value)}
+                    onCancel={() => setEditingField(null)}
+                  />
+                ) : (
+                  <EditableValue
+                    value={user.email}
+                    label="Doble clic o Enter para editar el correo"
+                    onEdit={() => setEditingField("email")}
+                  />
+                )}
+              </dd>
             </div>
             <div>
               <dt>Estado</dt>
@@ -115,6 +200,11 @@ export function UserDetailDialog({
               </dd>
             </div>
           </dl>
+
+          <p className="user-detail-hint">
+            Doble clic sobre el nombre o el correo para editarlos. El cambio se
+            guarda al salir del campo.
+          </p>
 
           <div className="user-dialog-actions">
             <button

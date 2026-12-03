@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api\V1;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class StoreUserRequest extends FormRequest
 {
@@ -25,8 +26,14 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['nullable', 'string', 'min:8', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->whereNull('deleted_at'),
+            ],
+            'password' => ['prohibited'],
         ];
     }
 
@@ -46,9 +53,7 @@ class StoreUserRequest extends FormRequest
             'email.email' => 'El correo no tiene un formato válido.',
             'email.max' => 'El correo no puede superar los 255 caracteres.',
             'email.unique' => 'Ese correo ya está registrado.',
-            'password.string' => 'La contraseña debe ser texto.',
-            'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
-            'password.max' => 'La contraseña no puede superar los 255 caracteres.',
+            'password.prohibited' => 'La contraseña se genera automáticamente y se envía por correo.',
         ];
     }
 

@@ -23,8 +23,8 @@
 | Listado | `User::query()->orderByDesc('id')->paginate($perPage)`. | D-6; el alta aparece primero. |
 | Transformación | `UserAccountResource` nueva; `UserResource` de `/me` no se toca. | No cambia el contrato de 001. |
 | Validación | Un Form Request por operación, mensajes en español en `messages()`. | Tests por mensaje sin cambiar el locale global. |
-| Borrado | Validación completa en `DeleteUsersRequest` + transacción con `lockForUpdate`. | Todo o nada y sin carreras. |
-| Contraseña generada | `Str::password(16)` en el controlador; `generated_password` solo en el `201`. | D-2. |
+| Borrado | Validación completa en `DeleteUsersRequest` + transacción con `lockForUpdate` y `SoftDeletes`. | Todo o nada, conserva la fila y libera el correo. |
+| Contraseña generada | `Str::password(16)` siempre en el controlador; se envía con `UserCredentialsNotification`; la API devuelve `email_sent`. | D-2; el administrador ya no ve ni copia la contraseña. |
 | Revocación | Acción `RevokeUserSessions` + rotación de `remember_token`. | D-11; testeable con el driver `database`. |
 | 404 | `->missing()` en la ruta `PATCH`. | Mensaje propio sin exponer el modelo. |
 | 401 | Render global de `AuthenticationException` solo para `api/*`. | Mensaje en español coherente con el panel. |
@@ -37,6 +37,12 @@
 | Tema y estilos | Tokens de la paleta en `:root`/`[data-theme="dark"]`; se añaden los que falten. | Sin colores fuera de la paleta. |
 | Botón primario | Nueva clase `.button-action` con `--brand-active` y texto blanco; hover `--brand-active-hover`. | `.button-primary` sigue en verde para las pantallas existentes hasta la alineación global. |
 | Botón de peligro | `.button-danger` con `--negative-strong` y texto blanco. | `--negative` (#e74c3c) no cumple 4.5:1 con blanco. |
+| Edición de nombre/correo | Movida al modal de detalle; la tabla es de solo lectura. | Revisión de `prompt.md`: el listado no debe ser editable. |
+| PATCH de un campo | Acepta `{field, value}` además de `{name}`/`{email}`/`{password}`; se normaliza a los campos canónicos. | El modal envía `field`/`value` sin duplicar validación ni unicidad. |
+| CORS | `allowed_methods` incluye `PATCH` y `DELETE`. | Sin ellos el preflight bloqueaba edición y borrado en el navegador. |
+| Soft delete | `deleted_at` + `SoftDeletes`; `deleted_at` oculta el registro de consultas y autenticación. | D-5; la fila se conserva. |
+| Correo reutilizable | Índice único parcial en SQLite/PostgreSQL y columna generada `active_email` en MySQL. | D-15; la unicidad solo aplica a cuentas activas. |
+| Toast | Componente `UserToast` fijo y una región `aria-live` persistente; autocierre y cierre manual. | D-16; aviso visual tras el borrado. |
 
 ### Alternativas descartadas
 
@@ -44,9 +50,8 @@
 - **Paginación en cliente:** no escala y contradice el requisito de «gran cantidad de usuarios».
 - **`data/links/meta` de Laravel:** obliga al frontend a leer URLs de paginación y mezcla dos convenciones de respuesta.
 - **Borrado con `DELETE /users/{id}` por fila:** el requisito pide un único endpoint con `ids`.
-- **Borrado lógico:** añade columna, filtros y restauración; fuera de alcance.
-- **Librería de formularios o de tablas:** prohibido añadir dependencias.
-- **Generación de contraseña solo en el backend:** el administrador no podría copiarla antes de crear.
+- **Borrado físico:** pierde la auditoría y no permite reutilizar el correo; se descartó al pedir soft delete.
+- **Generación de contraseña por el administrador:** obliga a mostrarla o copiarla; se descartó porque el correo es el canal acordado.
 
 ## Backend
 
@@ -141,9 +146,10 @@ public function index(ListUsersRequest $request): JsonResponse
 `store`:
 
 - `$data = $request->validated();`
-- `$generated = blank($data['password'] ?? null) ? Str::password(16) : null;`
-- Crear con `new User()`, asignar `name`, `email`, `password` (`$data['password'] ?? $generated`) y `email_verified_at = now()`; `save()`.
-- `201` con `['user' => new UserAccountResource($user), 'generated_password' => $generated]`.
+- `$password = Str::password(16);`
+- Crear con `new User()`, asignar `name`, `email`, `password` y `email_verified_at = now()`; `save()`.
+- Enviar `UserCredentialsNotification($password)`; si lanza, `report()` y `email_sent = false`.
+- `201` con `['user' => new UserAccountResource($user), 'email_sent' => $emailSent]`.
 
 `update`:
 
@@ -159,7 +165,7 @@ public function index(ListUsersRequest $request): JsonResponse
 - `DB::transaction(function () use ($ids): void { ... })`:
   - `User::query()->whereIn('id', $ids)->lockForUpdate()->get()`.
   - Si la cuenta no coincide con `count($ids)`, lanzar `ValidationException::withMessages(['ids' => 'Uno de los usuarios ya no existe. Actualiza la lista.'])`.
-  - `User::query()->whereIn('id', $ids)->delete()`.
+  - `User::query()->whereIn('id', $ids)->delete()` (soft delete).
 - `200` con `['deleted' => count($ids)]`.
 
 ### `UserAccountResource`
@@ -312,6 +318,7 @@ frontend/
 │       ├── UserCreateDialog.tsx            ← nuevo
 │       ├── UserPasswordDialog.tsx          ← nuevo
 │       ├── UserDetailDialog.tsx            ← adaptado: botón de contraseña
+│       ├── UserToast.tsx                    ← nuevo: aviso emergente accesible
 │       └── ConfirmDialog.tsx               ← nuevo: confirmación reutilizable
 ├── lib/
 │   ├── api.ts                              ← errores de validación + escritura con reintento 419
@@ -505,13 +512,11 @@ Presentacional:
 `UserCreateDialog`:
 
 - `<dialog>` con `aria-labelledby`; se abre con `showModal()` desde una ref.
-- Campos: nombre (`maxLength 255`), correo (`type="email"`, `maxLength 255`), contraseña (`type={visible ? "text" : "password"}`, `maxLength 255`).
-- Botones «Generar», «Mostrar/Ocultar», «Copiar»; la contraseña generada se rellena en el campo y se revela.
-- Texto de ayuda: «Si dejas la contraseña vacía, se generará una y se mostrará al crear el usuario.».
-- `noValidate`; validación local mínima antes de enviar (presencia, email, máximo, mínimo 8 si hay valor) con mensajes iguales a la API.
+- Campos: nombre (`maxLength 255`) y correo (`type="email"`, `maxLength 255`). No hay campo de contraseña.
+- Texto de ayuda: «Enviaremos la contraseña a este correo al crear la cuenta.».
+- `noValidate`; validación local mínima antes de enviar (presencia, email, máximo).
 - Envío: `saving`, botón deshabilitado, errores por campo desde `getValidationErrors`.
-- Éxito: vista de credenciales con nombre, correo y contraseña (la devuelta o la escrita), botones «Copiar contraseña», «Copiar correo y contraseña» y «Hecho». No se puede volver al formulario sin cerrar; cerrar descarta el secreto.
-- `Copiar` usa `navigator.clipboard.writeText`; si falla, selecciona el texto y muestra «Copia manualmente la contraseña.».
+- Éxito: confirmación con nombre y correo; indica que la contraseña se envió por correo. Si `emailSent` es `false`, advierte del fallo y sugiere «He olvidado mi contraseña». No hay vista de credenciales ni botones de copia.
 
 `UserPasswordDialog`:
 
@@ -655,11 +660,11 @@ Manual contra la API local:
 
 1. `php artisan db:seed --class=DemoUsersSeeder` y comprobar 36 usuarios.
 2. Login, carga de `/users`, cambio de página y de `per_page`.
-3. Alta con contraseña escrita y con contraseña generada; iniciar sesión con la nueva cuenta.
-4. Alta con nombre vacío, correo duplicado y contraseña corta.
+3. Alta sin contraseña: comprobar el correo en Mailpit y iniciar sesión con la contraseña recibida.
+4. Alta con nombre vacío, correo duplicado y `password` enviada.
 5. Edición de nombre y correo; recargar y comprobar persistencia; correo duplicado.
 6. Cambio de contraseña y verificación de que la anterior ya no inicia sesión.
-7. Borrado individual, múltiple y de la última fila de la última página.
+7. Borrado individual, múltiple y de la última fila de la última página; comprobar el toast y el soft delete en base de datos.
 8. Intento de autoborrado (UI deshabilitada y API `422`).
 9. Sesión expirada (borrar cookie o reiniciar sesión en otro navegador) → enlace al login.
 10. 1440, 1024, 760 y 390 px; tema claro y oscuro; teclado y lector de pantalla.
@@ -690,8 +695,8 @@ Al cerrar: actualizar `spec/README.md`, `spec/constitution/roadmap.md` y marcar 
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Devolver una contraseña en la API | Solo en el `201` y solo si la generó el servidor; documentado; nunca se registra. |
-| El administrador pierde la contraseña generada | Vista de credenciales con copia y aviso explícito antes de cerrar. |
+| Devolver una contraseña en la API | Ya no se devuelve: viaja solo en el correo al usuario. |
+| El administrador pierde la contraseña generada | No la necesita; el usuario la recibe por correo y puede recuperarla con 005. |
 | Respuestas fuera de orden al paginar rápido | `AbortController` + `requestId`. |
 | Borrado parcial si un id desaparece entre validación y ejecución | Transacción con `lockForUpdate` y `422` si la cuenta no coincide. |
 | Edición en línea que pierde lo escrito | El editor permanece abierto y conserva el borrador ante error. |
@@ -703,3 +708,23 @@ Al cerrar: actualizar `spec/README.md`, `spec/constitution/roadmap.md` y marcar 
 | PHPStan con recursos y paginadores | `resolve()` explícito y tipos PHPDoc en el recurso y el controlador. |
 | `dialog` apilados (detalle + contraseña) | Ambos nativos en la capa superior; foco gestionado y Escape cierra solo el superior. |
 | Contador desincronizado | Siempre desde `meta.total` y recarga tras mutaciones. |
+| Correo de credenciales no enviado | La cuenta se crea igualmente, se registra el error y `email_sent: false` permite avisar al administrador. |
+| Correo duplicado tras borrar | Índice único parcial / columna generada y validación `whereNull('deleted_at')`. |
+
+## Revisión 1 · Correcciones de `prompt.md`
+
+1. **Borrado bloqueado por CORS.** `backend/config/cors.php` solo permitía `GET`, `POST` y `OPTIONS`. El preflight de `DELETE` y `PATCH` fallaba en el navegador y `getErrorMessage` caía en el texto genérico «No se pudieron eliminar los usuarios». Se añadieron `PATCH` y `DELETE` a `allowed_methods`; los tests de API ya cubrían el borrado, pero no el preflight del navegador.
+2. **Botón «Nuevo usuario» alineado abajo.** `.users-head` pasa de `align-items: flex-start` a `flex-end`; en escritorio el botón queda alineado con la base del título y el subtítulo. A 760 px se mantiene el apilado existente.
+3. **Tabla de solo lectura.** `UserRow` deja de renderizar `InlineEdit` y botones de celda; nombre y correo son texto. Se eliminan de la tabla los props de edición y el estado `editing` de `UsersScreen`.
+4. **Edición en el modal de detalle.** `UserDetailDialog` guarda `editingField` local, muestra `InlineEdit` con el valor anterior y guarda en `blur` o Enter. `UsersScreen@saveUserField` llama a `updateUserField` (`PATCH {field, value}`), actualiza la fila, el modal y la sesión si es el usuario actual. Escape cancela sin petición; el error de validación mantiene el editor abierto.
+5. **Contrato `{field, value}`.** `UpdateUserRequest::prepareForValidation` mapea `field` (`name`/`email`) y `value` al campo canónico antes de validar; `after()` valida el campo y el valor. Se conserva el `PATCH` parcial y el cambio de contraseña.
+6. **Documentación y verificación.** Se añadieron tests de la notación `{field, value}`, se actualizaron spec, plan, tareas y estado; se ejecutaron Pint, PHPStan, tests de usuarios, lint, typecheck y build.
+
+## Revisión 2 · Correcciones de `prompt.md`
+
+1. **Soft delete.** Migración `add_soft_deletes_and_active_email_to_users_table`, trait `SoftDeletes` en `User` y `@property Carbon|null $deleted_at`. El borrado individual y múltiple actualiza `deleted_at`; el listado, la autenticación, la recuperación y el `PATCH` excluyen las cuentas borradas. `LoginAttempt` conserva el `user_id`.
+2. **Correo reutilizable.** Se elimina el índice único global de `email`. En SQLite/PostgreSQL se crea un índice único parcial limitado a `deleted_at IS NULL`; en MySQL, una columna generada `active_email` (`CASE WHEN deleted_at IS NULL THEN email ELSE NULL END`) con índice único. `StoreUserRequest` y `UpdateUserRequest` usan `Rule::unique(...)->whereNull('deleted_at')`.
+3. **Contraseña siempre generada.** `StoreUserRequest` deja de aceptar `password` (respuesta `422` si llega no vacío). `UserController@store` genera `Str::password(16)`, guarda el hash y envía `UserCredentialsNotification` con el correo, la contraseña y el enlace de acceso. La respuesta `201` devuelve `email_sent` y nunca la contraseña.
+4. **Frontend del alta.** `UserCreateDialog` pierde el campo de contraseña, «Generar», «Mostrar/Ocultar» y «Copiar». Solo pide nombre y correo; la confirmación indica que las credenciales se enviaron por correo y advierte si `email_sent` es `false`.
+5. **Toast de borrado.** Nuevo `UserToast` con autocierre a 6 s, botón «Cerrar aviso» y animación desactivada con `prefers-reduced-motion`; el mensaje se anuncia en una región `aria-live` persistente. `UsersScreen` lo usa para el resultado de borrados, altas, ediciones y cambios de contraseña.
+6. **Documentación y verificación.** Tests nuevos de soft delete, exclusión del listado, correo reutilizable, contraseña prohibida y credenciales por notificación. Verificado en MySQL local y con PHPUnit sobre SQLite, además de Pint, PHPStan, lint, typecheck y build.

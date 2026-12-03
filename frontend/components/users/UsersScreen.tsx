@@ -8,9 +8,14 @@ import {
   DEFAULT_PER_PAGE,
   deleteUsers,
   listUsers,
-  updateUser,
+  updateUserField,
 } from "@/lib/users";
-import type { DirectoryUser, PerPage, UsersMeta } from "@/lib/users";
+import type {
+  DirectoryUser,
+  EditableUserField,
+  PerPage,
+  UsersMeta,
+} from "@/lib/users";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { UserCreateDialog } from "./UserCreateDialog";
 import { UserDetailDialog } from "./UserDetailDialog";
@@ -19,8 +24,7 @@ import { UsersHeader } from "./UsersHeader";
 import { UsersPagination } from "./UsersPagination";
 import { UsersSelectionBar } from "./UsersSelectionBar";
 import { UsersTable } from "./UsersTable";
-
-type EditableField = "name" | "email";
+import { UserToast } from "./UserToast";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -95,20 +99,28 @@ export function UsersScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
-  const [editing, setEditing] = useState<{
-    userId: number;
-    field: EditableField;
-  } | null>(null);
   const [detailUser, setDetailUser] = useState<DirectoryUser | null>(null);
   const [passwordUser, setPasswordUser] = useState<DirectoryUser | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ id: number; message: string } | null>(
+    null,
+  );
 
   const abortRef = useRef<AbortController | null>(null);
   const requestId = useRef(0);
+  const noticeId = useRef(0);
+
+  function notify(message: string): void {
+    noticeId.current += 1;
+    setNotice({ id: noticeId.current, message });
+  }
+
+  const dismissNotice = useCallback(() => {
+    setNotice(null);
+  }, []);
 
   const load = useCallback(
     async (targetPage: number, targetPerPage: PerPage): Promise<void> => {
@@ -207,7 +219,6 @@ export function UsersScreen() {
     }
 
     setSelected(new Set());
-    setEditing(null);
     setLoadError(null);
     setState("loading");
     setPage(next);
@@ -215,7 +226,6 @@ export function UsersScreen() {
 
   function handlePerPage(next: PerPage): void {
     setSelected(new Set());
-    setEditing(null);
     setLoadError(null);
     setState("loading");
     setPage(1);
@@ -228,23 +238,19 @@ export function UsersScreen() {
     void load(page, perPage);
   }
 
-  function startEdit(userId: number, field: EditableField): void {
-    setNotice("");
-    setEditing({ userId, field });
-  }
-
-  async function commitEdit(
+  async function saveUserField(
     userId: number,
-    field: EditableField,
+    field: EditableUserField,
     value: string,
   ): Promise<void> {
-    const patch = field === "name" ? { name: value } : { email: value };
-
     try {
-      const updated = await updateUser(userId, patch);
+      const updated = await updateUserField(userId, field, value);
 
       setUsers((current) =>
         current.map((user) => (user.id === userId ? updated : user)),
+      );
+      setDetailUser((current) =>
+        current && current.id === userId ? updated : current,
       );
 
       if (userId === session.id) {
@@ -255,19 +261,19 @@ export function UsersScreen() {
         });
       }
 
-      setNotice(
+      notify(
         field === "name" ? "Nombre actualizado." : "Correo actualizado.",
       );
-      setEditing(null);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
+        setDetailUser(null);
         setSessionExpired(true);
         return;
       }
 
       if (cause instanceof ApiError && cause.status === 404) {
-        setNotice("Ese usuario ya no existe.");
-        setEditing(null);
+        setDetailUser(null);
+        notify("Ese usuario ya no existe.");
         void load(page, perPage);
         return;
       }
@@ -276,10 +282,13 @@ export function UsersScreen() {
     }
   }
 
-  function handleCreated(): void {
-    setNotice("Usuario creado.");
+  function handleCreated(_user: DirectoryUser, emailSent: boolean): void {
+    notify(
+      emailSent
+        ? "Usuario creado. Enviamos la contraseña por correo."
+        : "Usuario creado, pero no se pudo enviar el correo.",
+    );
     setSelected(new Set());
-    setEditing(null);
 
     if (page !== 1) {
       setPage(1);
@@ -291,7 +300,7 @@ export function UsersScreen() {
 
   function handlePasswordSaved(): void {
     setPasswordUser(null);
-    setNotice("Contraseña actualizada.");
+    notify("Contraseña actualizada.");
     void load(page, perPage);
   }
 
@@ -336,7 +345,6 @@ export function UsersScreen() {
 
       setDeleteTarget(null);
       setSelected(new Set());
-      setEditing(null);
 
       if (detailUser && removedIds.includes(detailUser.id)) {
         setDetailUser(null);
@@ -346,7 +354,7 @@ export function UsersScreen() {
       const lastPageAfter = Math.max(1, Math.ceil(totalAfter / perPage));
       const targetPage = Math.min(page, lastPageAfter);
 
-      setNotice(
+      notify(
         deleted === 1 ? "Usuario eliminado." : `${deleted} usuarios eliminados.`,
       );
 
@@ -378,8 +386,16 @@ export function UsersScreen() {
       <UsersHeader total={meta?.total ?? null} onCreate={() => setCreateOpen(true)} />
 
       <p className="sr-only" role="status" aria-live="polite">
-        {notice}
+        {notice?.message ?? ""}
       </p>
+
+      {notice ? (
+        <UserToast
+          key={notice.id}
+          message={notice.message}
+          onDismiss={dismissNotice}
+        />
+      ) : null}
 
       {sessionExpired ? <SessionExpiredPanel /> : null}
 
@@ -409,15 +425,11 @@ export function UsersScreen() {
           <UsersTable
             users={users}
             selected={selected}
-            editing={editing}
             currentUserId={session.id}
             allSelected={allSelected}
             someSelected={someSelected}
             onSelect={toggleOne}
             onToggleAll={toggleAll}
-            onStartEdit={startEdit}
-            onCommit={commitEdit}
-            onCancel={() => setEditing(null)}
             onView={setDetailUser}
             onDelete={requestDelete}
           />
@@ -453,6 +465,7 @@ export function UsersScreen() {
           setDetailUser(null);
           setPasswordUser(user);
         }}
+        onUpdate={saveUserField}
       />
 
       {passwordUser ? (
@@ -462,7 +475,7 @@ export function UsersScreen() {
           onSaved={handlePasswordSaved}
           onMissing={() => {
             setPasswordUser(null);
-            setNotice("Ese usuario ya no existe.");
+            notify("Ese usuario ya no existe.");
             void load(page, perPage);
           }}
         />
@@ -473,7 +486,7 @@ export function UsersScreen() {
         title="Borrar usuarios"
         message={
           deleteTarget
-            ? `¿Seguro que quieres borrar a ${deleteTarget.label}? Esta acción no se puede deshacer.`
+            ? `¿Seguro que quieres borrar a ${deleteTarget.label}? El usuario dejará de aparecer en el listado.`
             : ""
         }
         confirmLabel="Borrar"

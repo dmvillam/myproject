@@ -10,10 +10,12 @@ use App\Http\Requests\Api\V1\StoreUserRequest;
 use App\Http\Requests\Api\V1\UpdateUserRequest;
 use App\Http\Resources\UserAccountResource;
 use App\Models\User;
+use App\Notifications\UserCredentialsNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class UserController extends Controller
 {
@@ -40,25 +42,35 @@ class UserController extends Controller
     }
 
     /**
-     * Create a user, generating the password when it is not provided.
+     * Create a user with a generated password and email the credentials.
      */
     public function store(StoreUserRequest $request): JsonResponse
     {
-        /** @var array{name: string, email: string, password?: string|null} $data */
+        /** @var array{name: string, email: string} $data */
         $data = $request->validated();
 
-        $generatedPassword = blank($data['password'] ?? null) ? Str::password(16) : null;
+        $password = Str::password(16);
 
         $user = new User;
         $user->name = $data['name'];
         $user->email = $data['email'];
-        $user->password = $data['password'] ?? $generatedPassword;
+        $user->password = $password;
         $user->forceFill(['email_verified_at' => now()]);
         $user->save();
 
+        $emailSent = true;
+
+        try {
+            $user->notify(new UserCredentialsNotification($password));
+        } catch (Throwable $exception) {
+            report($exception);
+
+            $emailSent = false;
+        }
+
         return response()->json([
             'user' => new UserAccountResource($user),
-            'generated_password' => $generatedPassword,
+            'email_sent' => $emailSent,
         ], 201);
     }
 
@@ -91,7 +103,7 @@ class UserController extends Controller
     }
 
     /**
-     * Delete the selected users in a single transaction.
+     * Soft delete the selected users in a single transaction.
      */
     public function destroy(DeleteUsersRequest $request): JsonResponse
     {

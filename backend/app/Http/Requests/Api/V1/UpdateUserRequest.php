@@ -31,7 +31,14 @@ class UpdateUserRequest extends FormRequest
 
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'email' => ['sometimes', 'required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => [
+                'sometimes',
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id)->whereNull('deleted_at'),
+            ],
             'password' => ['sometimes', 'required', 'string', 'min:8', 'max:255'],
         ];
     }
@@ -68,6 +75,30 @@ class UpdateUserRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if ($this->hasAny(['field', 'value'])) {
+                    if (! in_array($this->input('field'), ['name', 'email'], true)) {
+                        $validator->errors()->add('field', 'El campo debe ser name o email.');
+
+                        return;
+                    }
+
+                    if (! $this->has('value')) {
+                        $validator->errors()->add('value', 'El valor es obligatorio.');
+
+                        return;
+                    }
+
+                    if (! is_string($this->input('value'))) {
+                        $validator->errors()->add('value', 'El valor debe ser texto.');
+
+                        return;
+                    }
+                }
+
                 $input = $this->all();
 
                 if (! array_key_exists('name', $input)
@@ -81,9 +112,22 @@ class UpdateUserRequest extends FormRequest
 
     /**
      * Normalize the input before validation.
+     *
+     * Also accepts the single-field `{field, value}` notation used by the
+     * detail dialog and maps it to the canonical `{name}` or `{email}` field.
      */
     protected function prepareForValidation(): void
     {
+        if (is_string($this->input('field')) && $this->has('value')) {
+            $field = $this->input('field');
+
+            if (in_array($field, ['name', 'email'], true)
+                && ! $this->has($field)
+                && is_string($this->input('value'))) {
+                $this->merge([$field => $this->input('value')]);
+            }
+        }
+
         $normalized = [];
 
         if ($this->has('name')) {

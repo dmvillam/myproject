@@ -8,25 +8,23 @@ import {
   getErrorMessage,
   getValidationErrors,
 } from "@/lib/api";
-import { generatePassword } from "@/lib/password";
 import { createUser } from "@/lib/users";
 import type { DirectoryUser } from "@/lib/users";
 
 type FieldErrors = {
   name?: string;
   email?: string;
-  password?: string;
   payload?: string;
 };
 
 type CreatedUser = {
   user: DirectoryUser;
-  password: string;
+  emailSent: boolean;
 };
 
 type UserCreateDialogProps = {
   onClose: () => void;
-  onCreated: (user: DirectoryUser) => void;
+  onCreated: (user: DirectoryUser, emailSent: boolean) => void;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -38,17 +36,13 @@ export function UserCreateDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<CreatedUser | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -95,11 +89,6 @@ export function UserCreateDialog({
 
     if (errors.email) {
       emailRef.current?.focus();
-      return;
-    }
-
-    if (errors.password) {
-      passwordRef.current?.focus();
     }
   }
 
@@ -120,12 +109,6 @@ export function UserCreateDialog({
       errors.email = "El correo no tiene un formato válido.";
     } else if (trimmedEmail.length > 255) {
       errors.email = "El correo no tiene un formato válido.";
-    }
-
-    if (password && password.length < 8) {
-      errors.password = "La contraseña debe tener al menos 8 caracteres.";
-    } else if (password.length > 255) {
-      errors.password = "La contraseña no puede superar los 255 caracteres.";
     }
 
     return errors;
@@ -156,21 +139,19 @@ export function UserCreateDialog({
       const result = await createUser({
         name: name.trim(),
         email: email.trim().toLowerCase(),
-        password: password || undefined,
       });
 
       setCreated({
         user: result.user,
-        password: result.generatedPassword ?? password,
+        emailSent: result.emailSent,
       });
-      setCopied(null);
-      onCreated(result.user);
+      onCreated(result.user, result.emailSent);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 422) {
         const server = getValidationErrors(cause);
         const mapped: FieldErrors = {};
 
-        for (const key of ["name", "email", "password", "payload"] as const) {
+        for (const key of ["name", "email", "payload"] as const) {
           const message = server[key]?.[0];
 
           if (message) {
@@ -192,29 +173,6 @@ export function UserCreateDialog({
       }
     } finally {
       setSaving(false);
-    }
-  }
-
-  function generate(): void {
-    try {
-      setPassword(generatePassword(16));
-      setShowPassword(true);
-      setFieldErrors((current) => ({ ...current, password: undefined }));
-    } catch (cause) {
-      setFormError(
-        cause instanceof Error
-          ? cause.message
-          : "No se pudo generar la contraseña. Escríbela manualmente.",
-      );
-    }
-  }
-
-  async function copy(value: string, key: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(key);
-    } catch {
-      setFormError("No se pudo copiar. Selecciona el texto manualmente.");
     }
   }
 
@@ -243,10 +201,18 @@ export function UserCreateDialog({
 
         {created ? (
           <div className="secret-once">
-            <p>
-              Guarda estas credenciales ahora. La contraseña no se volverá a
-              mostrar.
-            </p>
+            {created.emailSent ? (
+              <p>
+                Enviamos la contraseña a <strong>{created.user.email}</strong>.
+                El usuario ya puede iniciar sesión con las credenciales del
+                correo.
+              </p>
+            ) : (
+              <p>
+                La cuenta se creó correctamente, pero no pudimos enviar el correo
+                con la contraseña a <strong>{created.user.email}</strong>.
+              </p>
+            )}
 
             <dl className="secret-list">
               <div>
@@ -257,42 +223,12 @@ export function UserCreateDialog({
                 <dt>Correo</dt>
                 <dd>{created.user.email}</dd>
               </div>
-              <div>
-                <dt>Contraseña</dt>
-                <dd>
-                  <code className="secret-value">{created.password}</code>
-                </dd>
-              </div>
             </dl>
 
-            <div className="secret-actions">
-              <button
-                className="button button-ghost"
-                type="button"
-                onClick={() => void copy(created.password, "password")}
-              >
-                <Icon name="copy" size={15} />
-                Copiar contraseña
-              </button>
-
-              <button
-                className="button button-ghost"
-                type="button"
-                onClick={() =>
-                  void copy(
-                    `${created.user.email}\n${created.password}`,
-                    "both",
-                  )
-                }
-              >
-                <Icon name="copy" size={15} />
-                Copiar correo y contraseña
-              </button>
-            </div>
-
-            {copied ? (
-              <p className="form-hint" role="status">
-                Copiado.
+            {!created.emailSent ? (
+              <p className="form-error-banner" role="alert">
+                Pide al usuario que use «He olvidado mi contraseña» desde la
+                pantalla de acceso para elegir una nueva.
               </p>
             ) : null}
 
@@ -362,10 +298,15 @@ export function UserCreateDialog({
                 spellCheck={false}
                 aria-invalid={fieldErrors.email ? true : undefined}
                 aria-describedby={
-                  fieldErrors.email ? "create-user-email-error" : undefined
+                  fieldErrors.email
+                    ? "create-user-email-hint create-user-email-error"
+                    : "create-user-email-hint"
                 }
                 onChange={(event) => setEmail(event.target.value)}
               />
+              <p className="form-hint" id="create-user-email-hint">
+                Enviaremos la contraseña a este correo al crear la cuenta.
+              </p>
               {fieldErrors.email ? (
                 <p className="form-error" id="create-user-email-error">
                   {fieldErrors.email}
@@ -373,84 +314,9 @@ export function UserCreateDialog({
               ) : null}
             </div>
 
-            <div className="form-field">
-              <label className="form-label" htmlFor="create-user-password">
-                Contraseña <span className="form-hint">(opcional)</span>
-              </label>
-
-              <div className="password-input">
-                <input
-                  ref={passwordRef}
-                  id="create-user-password"
-                  className="form-input"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  maxLength={255}
-                  autoComplete="new-password"
-                  aria-invalid={fieldErrors.password ? true : undefined}
-                  aria-describedby={
-                    fieldErrors.password
-                      ? "create-user-password-hint create-user-password-error"
-                      : "create-user-password-hint"
-                  }
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-
-                <button
-                  className="icon-text-button"
-                  type="button"
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-label={
-                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                  }
-                  aria-pressed={showPassword}
-                >
-                  <Icon name={showPassword ? "eyeOff" : "eye"} size={15} />
-                </button>
-              </div>
-
-              <div className="password-actions">
-                <button
-                  className="icon-text-button"
-                  type="button"
-                  onClick={generate}
-                >
-                  <Icon name="bolt" size={14} />
-                  Generar
-                </button>
-
-                <button
-                  className="icon-text-button"
-                  type="button"
-                  disabled={!password}
-                  onClick={() => void copy(password, "field")}
-                >
-                  <Icon name="copy" size={14} />
-                  Copiar
-                </button>
-              </div>
-
-              <p className="form-hint" id="create-user-password-hint">
-                Mínimo 8 caracteres. Si lo dejas vacío, se generará una y se
-                mostrará al crear el usuario.
-              </p>
-
-              {fieldErrors.password ? (
-                <p className="form-error" id="create-user-password-error">
-                  {fieldErrors.password}
-                </p>
-              ) : null}
-            </div>
-
             {formError ? (
               <p className="form-error-banner" role="alert">
                 {formError}
-              </p>
-            ) : null}
-
-            {copied === "field" ? (
-              <p className="form-hint" role="status">
-                Contraseña copiada.
               </p>
             ) : null}
 

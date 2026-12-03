@@ -28,7 +28,7 @@ class DeleteUsersTest extends TestCase
             ->assertOk()
             ->assertJsonPath('deleted', 1);
 
-        $this->assertDatabaseMissing('users', ['id' => $target->id]);
+        $this->assertSoftDeleted('users', ['id' => $target->id]);
     }
 
     public function test_it_deletes_multiple_users(): void
@@ -41,7 +41,7 @@ class DeleteUsersTest extends TestCase
             ->assertJsonPath('deleted', 3);
 
         foreach ($targets as $target) {
-            $this->assertDatabaseMissing('users', ['id' => $target->id]);
+            $this->assertSoftDeleted('users', ['id' => $target->id]);
         }
     }
 
@@ -110,7 +110,43 @@ class DeleteUsersTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $admin->id]);
     }
 
-    public function test_it_keeps_the_login_attempts_with_a_null_user(): void
+    public function test_a_soft_deleted_user_cannot_log_in(): void
+    {
+        $target = User::factory()->create([
+            'email' => 'ana@my.project',
+            'password' => 'password',
+        ]);
+
+        $target->delete();
+
+        $this->postJson('/api/v1/login', [
+            'email' => 'ana@my.project',
+            'password' => 'password',
+        ], [
+            'Origin' => 'http://localhost:3000',
+        ])
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Correo o contraseña incorrectos.');
+
+        $this->assertGuest();
+    }
+
+    public function test_cors_preflight_allows_patch_and_delete(): void
+    {
+        $response = $this->call('OPTIONS', '/api/v1/users', server: [
+            'HTTP_ORIGIN' => 'http://localhost:3000',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'DELETE',
+        ]);
+
+        $response->assertNoContent();
+
+        $allowed = (string) $response->headers->get('Access-Control-Allow-Methods');
+
+        $this->assertStringContainsString('PATCH', $allowed);
+        $this->assertStringContainsString('DELETE', $allowed);
+    }
+
+    public function test_it_keeps_the_login_attempts_linked_to_the_soft_deleted_user(): void
     {
         $this->actingAs(User::factory()->create());
         $target = User::factory()->create();
@@ -124,7 +160,7 @@ class DeleteUsersTest extends TestCase
 
         $this->assertDatabaseHas('login_attempts', [
             'id' => $attempt->id,
-            'user_id' => null,
+            'user_id' => $target->id,
         ]);
     }
 }

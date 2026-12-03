@@ -105,6 +105,19 @@ class ListUsersTest extends TestCase
             ->assertJsonPath('meta.total', 1);
     }
 
+    public function test_it_excludes_soft_deleted_users(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $deleted = User::factory()->create();
+        $deleted->delete();
+
+        $this->getJson('/api/v1/users')
+            ->assertOk()
+            ->assertJsonCount(1, 'users')
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonMissing(['id' => $deleted->id]);
+    }
+
     public function test_it_does_not_expose_sensitive_fields(): void
     {
         $this->actingAs(User::factory()->create());

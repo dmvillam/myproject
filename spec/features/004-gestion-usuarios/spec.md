@@ -1,6 +1,6 @@
 # 004 · Gestión de usuarios
 
-> **Estado:** implementada. Backend, seeder, tests y frontend conectados. Verificada con PHPStan, Pint, la suite completa de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
+> **Estado:** implementada y revisada dos veces. Backend, seeder, tests y frontend conectados. La segunda revisión de `prompt.md` añadió soft delete con correo reutilizable, envío de la contraseña generada por correo y aviso visual tras el borrado. Verificada con PHPStan, Pint, la suite completa de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 
 ## Problema
 
@@ -17,14 +17,16 @@ Convertir `/users` en la primera pantalla operativa del panel: listado real pagi
 ### Incluido
 
 - `GET /api/v1/users` con paginación en servidor (`page`, `per_page`) y total real.
-- `POST /api/v1/users` para crear cuentas con `name`, `email` y `password` opcional.
+- `POST /api/v1/users` para crear cuentas con `name` y `email`; la contraseña siempre la genera el backend.
 - `PATCH /api/v1/users/{user}` para actualizar `name`, `email` y/o `password` de forma parcial.
-- `DELETE /api/v1/users` para borrar uno o varios usuarios con `ids`.
-- Contraseña generada por el backend cuando el campo llega vacío; se devuelve una sola vez en el `201`.
+- `DELETE /api/v1/users` para borrar uno o varios usuarios con `ids` mediante soft delete.
+- Contraseña generada por el backend y enviada por correo al nuevo usuario; nunca se devuelve en la respuesta.
+- Borrado lógico con `deleted_at`: los usuarios borrados dejan de aparecer, no pueden autenticarse y su correo queda disponible para una cuenta nueva.
+- Aviso emergente (toast) accesible al terminar un borrado individual o múltiple.
 - Rotación de `remember_token` y revocación de sesiones de base de datos al cambiar una contraseña.
 - Bloqueo del borrado de la propia cuenta, tanto en la API como en la interfaz.
 - Seeder `DemoUsersSeeder` con 35 usuarios de demostración, idempotente y limitado a `local`/`testing`.
-- Frontend real en `/users`: contador junto al subtítulo, botón «Nuevo usuario» arriba a la derecha, tabla paginada, selector de tamaño de página, alta en modal, edición en línea persistida, cambio de contraseña desde el detalle y borrado individual y múltiple con confirmación.
+- Frontend real en `/users`: contador junto al subtítulo, botón «Nuevo usuario» arriba a la derecha, tabla paginada de solo lectura, selector de tamaño de página, alta en modal, edición de nombre y correo en el modal de detalle, cambio de contraseña desde el detalle y borrado individual y múltiple con confirmación.
 - Estados de carga, vacío, error con reintento y expiración de sesión.
 - Tests de backend por cada código y mensaje de error del contrato.
 - Tema claro/oscuro y responsive desde 390 px hasta 1440 px.
@@ -32,9 +34,9 @@ Convertir `/users` en la primera pantalla operativa del panel: listado real pagi
 ### Fuera de alcance
 
 - Roles y permisos: todos los endpoints exigen sesión, pero cualquier usuario autenticado puede gestionar usuarios. Es una limitación temporal y explícita hasta la feature de roles.
-- Auto-registro, envío de correos, verificación de correo y recuperación de contraseña por parte del usuario.
+- Auto-registro, verificación de correo y recuperación de contraseña por parte del usuario (la recuperación vive en 005).
 - Búsqueda, ordenación por columnas y filtros de la tabla.
-- Borrado lógico, papelera o restauración.
+- Papelera, restauración y purga de usuarios borrados desde la interfaz.
 - Edición masiva de campos.
 - Historial de cambios o auditoría del CRUD (más allá de `login_attempts`).
 - Avatar, foto o subida de archivos.
@@ -45,11 +47,11 @@ Convertir `/users` en la primera pantalla operativa del panel: listado real pagi
 
 ## Decisiones cerradas
 
-- **D-1 · Contrato:** rutas en plural y actualización parcial estándar. `POST /api/v1/users`, `PATCH /api/v1/users/{user}` con `{name?, email?, password?}` y `DELETE /api/v1/users` con `{ids}`. Se descarta el `PUT` con `{field, value}` del prompt porque impide validar varios campos a la vez y complica la unicidad del correo.
-- **D-2 · Contraseña al crear:** el campo es opcional. Si llega vacío o ausente, el backend genera una con `Str::password(16)` y la devuelve **una sola vez** en el `201` como `generated_password`. El frontend ofrece «Generar» y «Copiar» y muestra las credenciales una vez al terminar.
+- **D-1 · Contrato:** rutas en plural y actualización parcial estándar. `POST /api/v1/users`, `PATCH /api/v1/users/{user}` con `{name?, email?, password?}` y `DELETE /api/v1/users` con `{ids}`. En la revisión se añadió también la notación `{field, value}` para editar un único campo desde el modal de detalle: el backend la normaliza a `name` o `email` antes de validar, de modo que la unicidad, el `trim` y las reglas siguen siendo las mismas. Se mantiene el `PATCH` parcial para cambios de varios campos y contraseña.
+- **D-2 · Contraseña al crear:** el alta solo acepta `name` y `email`. El backend genera siempre una contraseña con `Str::password(16)`, la guarda con el cast `hashed` y la envía por correo al usuario mediante `UserCredentialsNotification`. La API no devuelve la contraseña ni el administrador la ve o la copia. Un `password` no vacío en el `POST` responde `422`.
 - **D-3 · Autorización:** `auth:sanctum` en todos los endpoints. Sin roles todavía; se documenta como deuda hasta la feature de roles y permisos.
 - **D-4 · Cambio de contraseña:** un botón «Cambiar contraseña» dentro del modal de detalle abre un diálogo específico. No se añade un icono extra a la fila.
-- **D-5 · Borrado:** físico. `login_attempts.user_id` pasa a `null` por la FK `nullOnDelete` ya existente.
+- **D-5 · Borrado:** lógico (`SoftDeletes`). `deleted_at` marca la baja y el registro permanece en base de datos; todas las consultas y la autenticación excluyen las filas borradas. Los intentos de login conservan su `user_id` porque la fila no se elimina. No hay restauración en la interfaz.
 - **D-6 · Orden del listado:** `id` descendente (el más reciente primero) para que un usuario recién creado aparezca en la primera página. No hay ordenación configurable.
 - **D-7 · Estado de verificación:** las cuentas creadas desde el panel se guardan con `email_verified_at = now()` porque las aprovisiona un administrador y todavía no existe flujo de verificación por correo. Si se prefiere lo contrario, se omite ese campo y la cuenta aparece como «Pendiente».
 - **D-8 · Encabezado:** el contador de usuarios se mueve junto al subtítulo y ocupa el hueco libre de la derecha el botón «Nuevo usuario».
@@ -59,6 +61,8 @@ Convertir `/users` en la primera pantalla operativa del panel: listado real pagi
 - **D-12 · Operaciones pesimistas:** nada de actualizaciones optimistas. Cada mutación espera la respuesta de la API y, si falla, conserva el valor anterior y muestra el error.
 - **D-13 · Selección:** se reinicia al cambiar de página, al cambiar el tamaño de página y después de cualquier mutación que altere el listado.
 - **D-14 · Paleta:** la UI nueva de 004 usa la paleta oficial de `/demo` registrada en `AGENTS.md` y `spec/constitution/tech-stack.md`. El botón «Nuevo usuario» usa el azul de marca (`--brand`, `#4680ff`) con fondo accesible `--brand-active` (`#3866cc`) y texto blanco; no se reutilizan los verdes antiguos ni se escriben hex sueltos en los componentes.
+- **D-15 · Correo reutilizable:** el índice único de `email` solo aplica a cuentas activas. En SQLite/PostgreSQL se usa un índice único parcial (`WHERE deleted_at IS NULL`); en MySQL, una columna generada `active_email` con índice único. La validación `Rule::unique(...)->whereNull('deleted_at')` replica la regla y devuelve `422` antes de la base de datos.
+- **D-16 · Aviso de borrado:** el resultado de un borrado se muestra en un toast no modal con autocierre a los 6 segundos y botón «Cerrar aviso»; el texto se anuncia en una región `aria-live="polite"` persistente. También se usa para el resto de avisos de la pantalla (alta, edición y contraseña).
 
 ## Contrato de API
 
@@ -107,13 +111,13 @@ Respuesta `200`:
 ```json
 {
   "name": "Ana Ruiz",
-  "email": "ana.ruiz@my.project",
-  "password": "Opcional123!"
+  "email": "ana.ruiz@my.project"
 }
 ```
 
-- `password` es opcional; si falta, llega `null` o cadena vacía, el backend genera una.
 - `name` y `email` se normalizan con `trim`; el correo además a minúsculas.
+- `password` no se acepta: si llega no vacío, responde `422` con `errors.password`. La contraseña siempre la genera el backend.
+- El correo solo debe ser único entre cuentas activas; el de una cuenta borrada puede reutilizarse.
 
 Respuesta `201`:
 
@@ -127,12 +131,12 @@ Respuesta `201`:
     "created_at": "2026-12-02T10:15:00+00:00",
     "updated_at": "2026-12-02T10:15:00+00:00"
   },
-  "generated_password": "k7#Rq2!mZx9@Lp4v"
+  "email_sent": true
 }
 ```
 
-- `generated_password` es `null` cuando el cliente envió la contraseña.
-- Es el único momento en que la contraseña generada se devuelve.
+- `email_sent` es `false` solo si el correo con las credenciales no se pudo enviar; la cuenta se crea igualmente y el frontend lo advierte.
+- La contraseña generada nunca aparece en la respuesta, en logs ni en el DOM del panel.
 
 ### `PATCH /api/v1/users/{user}`
 
@@ -142,12 +146,23 @@ Respuesta `201`:
 }
 ```
 
+También acepta la notación de un solo campo usada por el modal de detalle:
+
+```json
+{
+  "field": "email",
+  "value": "ana.ruiz@my.project"
+}
+```
+
 - Acepta cualquier subconjunto no vacío de `name`, `email`, `password`.
+- `{field, value}` se normaliza a `name` o `email` antes de validar; `field` solo admite `name` o `email` y `value` debe ser texto.
 - Si no llega ninguno, responde `422` con `errors.payload`.
 - `password` en la actualización es explícita: una cadena vacía o menor de 8 caracteres es `422`; no se autogenera.
-- El correo se valida como único ignorando el propio usuario.
+- El correo se valida como único entre cuentas activas, ignorando el propio usuario y las cuentas borradas.
+- CORS debe permitir `GET`, `POST`, `PATCH`, `DELETE` y `OPTIONS`; faltaban `PATCH` y `DELETE` y el navegador bloqueaba el preflight del borrado y de la edición.
 
-Respuesta `200` con la misma forma `{ "user": { ... } }` que el alta, sin contraseña y sin `generated_password`.
+Respuesta `200` con la misma forma `{ "user": { ... } }` que el alta, sin contraseña ni `email_sent`.
 
 ### `DELETE /api/v1/users`
 
@@ -157,8 +172,9 @@ Respuesta `200` con la misma forma `{ "user": { ... } }` que el alta, sin contra
 }
 ```
 
-- Operación todo o nada en una transacción: si un id no existe, no se borra ninguno.
+- Operación todo o nada en una transacción: si un id no existe o ya está borrado, no se borra ninguno.
 - No admite el id del usuario autenticado.
+- El borrado es lógico: actualiza `deleted_at` y el usuario desaparece del listado, pero la fila se conserva para auditoría.
 
 Respuesta `200`:
 
@@ -179,11 +195,13 @@ Respuesta `200`:
 | `name` > 255 | `422` | `name` | `El nombre no puede superar los 255 caracteres.` |
 | `email` ausente | `422` | `email` | `El correo es obligatorio.` |
 | `email` inválido o > 255 | `422` | `email` | `El correo no tiene un formato válido.` |
-| `email` duplicado | `422` | `email` | `Ese correo ya está registrado.` |
-| `password` < 8 al crear | `422` | `password` | `La contraseña debe tener al menos 8 caracteres.` |
-| `password` > 255 | `422` | `password` | `La contraseña no puede superar los 255 caracteres.` |
+| `email` duplicado en una cuenta activa | `422` | `email` | `Ese correo ya está registrado.` |
+| `password` no permitida al crear | `422` | `password` | `La contraseña se genera automáticamente y se envía por correo.` |
 | `password` vacía al actualizar | `422` | `password` | `La contraseña no puede estar vacía.` |
 | `PATCH` sin campos | `422` | `payload` | `No hay cambios que guardar.` |
+| `field` distinto de `name`/`email` | `422` | `field` | `El campo debe ser name o email.` |
+| `field` sin `value` | `422` | `value` | `El valor es obligatorio.` |
+| `value` no textual | `422` | `value` | `El valor debe ser texto.` |
 | `page` no entero | `422` | `page` | `La página debe ser un número entero.` |
 | `page` < 1 | `422` | `page` | `La página debe ser 1 o mayor.` |
 | `per_page` fuera de la lista | `422` | `per_page` | `El tamaño de página debe ser 5, 10, 25, 50 o 100.` |
@@ -215,15 +233,20 @@ Los mensajes se definen en el propio Form Request (`messages()`), sin cambiar el
 
 ## Modelo de datos
 
-No hay migraciones nuevas: `users` ya tiene `name`, `email`, `password`, `email_verified_at`, `remember_token`, `created_at` y `updated_at`.
+Migración `2026_12_03_141046_add_soft_deletes_and_active_email_to_users_table`:
+
+- Añade `deleted_at` y activa `SoftDeletes` en `App\Models\User`.
+- Sustituye el índice único global de `email` por uno que solo considera cuentas activas: índice parcial en SQLite/PostgreSQL y columna generada `active_email` con índice único en MySQL.
+- `active_email` queda oculta en el modelo y no se expone en las respuestas.
 
 Reglas:
 
 - `password` usa el cast `hashed` existente; nunca se guarda en claro.
-- `email` es único en base de datos (`users_email_unique`). La validación devuelve `422` antes de llegar a la restricción.
+- `email` es único solo entre cuentas activas. La validación devuelve `422` antes de llegar a la restricción.
 - `email_verified_at` se rellena en el alta (D-7).
-- El modelo ya oculta `password`, `remember_token` y los secretos 2FA.
-- `login_attempts.user_id` usa `nullOnDelete`: borrar un usuario conserva la auditoría de intentos con `user_id = null`.
+- El modelo ya oculta `password`, `remember_token`, `active_email` y los secretos 2FA.
+- Las consultas de Eloquent excluyen las filas con `deleted_at`; el login, la recuperación de contraseña y el listado ignoran las cuentas borradas.
+- `login_attempts.user_id` conserva la referencia al usuario borrado porque la fila no se elimina.
 
 ### Seeder de demostración
 
@@ -244,25 +267,28 @@ Reglas:
 - **FR-3 · Listado real:** la tabla muestra nombre, correo, estado, alta y acciones con los datos de la API. La fecha se formatea en `es-ES` al mostrar; el ISO se conserva en el estado.
 - **FR-4 · Paginación:** debajo de la tabla se muestran «Mostrando X–Y de Z», los controles de página y el selector «Usuarios por página» (5/10/25/50/100, por defecto 10). Cambiar de página o de tamaño vuelve a pedir a la API. Cambiar el tamaño vuelve a la página 1.
 - **FR-5 · Controles de página:** anterior, siguiente y páginas numeradas con ventana compacta (primera, última y vecinas de la actual, con elipsis). La página actual se marca con `aria-current="page"`; anterior y siguiente se deshabilitan en los extremos.
-- **FR-6 · Alta:** el botón «Nuevo usuario» abre un `<dialog>` con nombre, correo y contraseña opcional. El formulario explica que, si la contraseña queda vacía, se generará una.
-- **FR-7 · Contraseña en el alta:** botones «Generar» (rellena el campo con una contraseña aleatoria fuerte), «Mostrar/Ocultar» y «Copiar». El campo admite 255 caracteres como máximo y exige mínimo 8 si se rellena.
+- **FR-6 · Alta:** el botón «Nuevo usuario» abre un `<dialog>` con nombre y correo. El formulario indica que la contraseña se enviará a ese correo.
+- **FR-7 · Contraseña en el alta:** el formulario no permite escribir, generar ni copiar la contraseña. El backend la genera y la envía por correo; el administrador no la ve en ningún momento.
 - **FR-8 · Validación del alta:** los errores de la API se muestran junto a cada campo (`errors.name`, `errors.email`, `errors.password`) y el foco va al primer campo con error. Un error general se anuncia en una región `aria-live`.
-- **FR-9 · Éxito del alta:** al recibir `201`, el diálogo cambia a una vista de credenciales con nombre, correo y contraseña. Si `generated_password` no es `null`, muestra esa; si el administrador escribió la contraseña, muestra la que escribió. Advierte de que no se volverá a mostrar y ofrece «Copiar contraseña» y «Copiar correo y contraseña». Al cerrar, se recarga la página 1 y se anuncia «Usuario creado.».
-- **FR-10 · Edición en línea:** doble clic o Enter sobre el nombre o el correo abre el campo. Enter o perder el foco guarda con `PATCH`; Escape cancela sin petición. El valor anterior se conserva hasta que la API confirma.
+- **FR-9 · Éxito del alta:** al recibir `201`, el diálogo cambia a una confirmación con nombre y correo. Indica que la contraseña se envió por correo; si `email_sent` es `false`, advierte del fallo y sugiere usar «He olvidado mi contraseña». No muestra ni copia la contraseña. Al cerrar, se recarga la página 1 y se muestra el toast «Usuario creado».
+- **FR-10 · Tabla de solo lectura:** nombre y correo del listado se muestran como texto; no son editables desde la tabla. La edición vive en el modal de detalle.
+- **FR-10b · Edición en el detalle:** doble clic o Enter sobre el nombre o el correo del modal abre un campo con el valor anterior precargado. Enter o perder el foco guarda con `PATCH /api/v1/users/{id}` usando `{field, value}`; Escape cancela sin petición. El valor anterior se conserva hasta que la API confirma.
 - **FR-11 · Errores de edición:** si el `PATCH` falla (correo duplicado, formato, red), el editor sigue abierto con el valor intentado, marca el campo como inválido y muestra el mensaje. No se pierde lo escrito.
 - **FR-12 · Guardado visible:** mientras una edición, un alta o un borrado está en curso, los controles implicados se deshabilitan y se anuncia «Guardando…» sin bloquear el resto de la página.
-- **FR-13 · Detalle:** el icono «ver» mantiene el modal de solo lectura con ID, nombre, correo, estado, alta y última actualización, y añade el botón «Cambiar contraseña».
+- **FR-13 · Detalle:** el icono «ver» abre el modal con ID, estado, alta y última actualización en solo lectura; nombre y correo son editables con doble clic o Enter y una ayuda visible. Mantiene el botón «Cambiar contraseña».
 - **FR-14 · Cambio de contraseña:** el botón abre un diálogo con un campo de contraseña, «Generar», «Mostrar/Ocultar» y «Copiar». Al guardar con `PATCH {password}` se cierra, se anuncia «Contraseña actualizada.» y se avisa de que se cerraron las sesiones persistentes del usuario.
 - **FR-15 · Borrado individual:** el icono de papelera de una fila abre una confirmación con el nombre del usuario. Confirmar llama a `DELETE /api/v1/users` con `ids: [id]`.
 - **FR-16 · Borrado múltiple:** al seleccionar filas aparece una barra con «N usuarios seleccionados», «Borrar seleccionados» y «Cancelar selección». Confirmar llama al mismo endpoint con todos los ids.
 - **FR-17 · Confirmación de borrado:** el diálogo es explícito, indica cuántos usuarios se borrarán, usa un botón de peligro y deja el foco inicial en «Cancelar». Mientras borra, ambos botones se deshabilitan. Un fallo muestra el mensaje dentro del diálogo sin cerrarlo.
-- **FR-18 · Reconciliación tras borrar:** se recarga la página actual; si queda vacía y no es la primera, se pasa a la última página con datos. La selección se limpia y se anuncia «N usuarios eliminados.» o «Usuario eliminado.».
+- **FR-18 · Reconciliación tras borrar:** se recarga la página actual; si queda vacía y no es la primera, se pasa a la última página con datos. La selección se limpia y el toast anuncia «N usuarios eliminados.» o «Usuario eliminado.».
 - **FR-19 · Autoprotección:** la fila del usuario de la sesión tiene la papelera deshabilitada con una etiqueta que explica el motivo. La API también lo impide.
 - **FR-20 · Estados de la tabla:** carga, vacío («No hay usuarios todavía.» + botón de alta), error de carga (mensaje + «Reintentar») y sesión expirada (mensaje + enlace a `/login?next=/users`).
 - **FR-21 · Reintento CSRF:** si una escritura devuelve `419`, se renueva el token CSRF y se reintenta una sola vez. Si vuelve a fallar, se muestra un mensaje que pide recargar.
 - **FR-22 · Desaparición concurrente:** si un `PATCH` devuelve `404`, se cierra el editor, se recarga la lista y se anuncia «Ese usuario ya no existe.».
 - **FR-23 · Sin datos simulados:** `frontend/data/users.ts` se elimina; el tipo `DirectoryUser` pasa a `frontend/lib/users.ts` y todos los datos provienen de la API.
 - **FR-24 · Contador fiable:** el contador usa `meta.total`, no la longitud de la página actual.
+- **FR-25 · Toast de borrado:** al confirmar un borrado, además de recalcular la página, aparece un toast visible con el número de usuarios eliminados. Se cierra solo a los 6 segundos o con el botón «Cerrar aviso»; no bloquea el foco ni la interacción.
+- **FR-26 · Soft delete visible desde fuera:** un usuario borrado no aparece en el listado, no cuenta en `meta.total`, no puede iniciar sesión ni recuperar su contraseña, y un `PATCH` sobre su id responde `404`.
 
 ## Requisitos de accesibilidad
 
@@ -277,10 +303,11 @@ Reglas:
 - **ACC-9:** los checkboxes conservan etiqueta accesible, estado indeterminado por propiedad DOM y relación con la fila.
 - **ACC-10:** la barra de selección se anuncia con `role="status"` y no roba el foco.
 - **ACC-11:** contraste mínimo 4.5:1, foco visible y respeto a `prefers-reduced-motion`.
+- **ACC-12:** el toast visible no atrapa el foco, tiene un botón «Cerrar aviso» con nombre accesible y desaparece sin animación con `prefers-reduced-motion`. El mensaje se anuncia mediante una región `aria-live="polite"` persistente para no depender de que el lector anuncie un nodo recién insertado.
 
 ## Requisitos visuales y responsive
 
-- **VIS-1:** el contador es una píldora como la actual (`users-count`), alineada con el subtítulo. El botón «Nuevo usuario» usa la paleta de `/demo`: fondo `--brand-active` (`#3866cc`), texto blanco, hover `--brand-active-hover` (`#3560bf`), radio 6 px, icono «plus» y 40 px de alto.
+- **VIS-1:** el contador es una píldora como la actual (`users-count`), alineada con el subtítulo. El botón «Nuevo usuario» usa la paleta de `/demo`: fondo `--brand-active` (`#3866cc`), texto blanco, hover `--brand-active-hover` (`#3560bf`), radio 6 px, icono «plus» y 40 px de alto. En escritorio se alinea con la base del bloque de título y subtítulo, no con el borde superior.
 - **VIS-2:** la barra de selección y la paginación usan los tokens de la paleta (`--brand-soft`, `--surface-2`, `--line`). El botón de borrado usa `--negative-strong` (`#b4472e`) con texto blanco.
 - **VIS-3:** cualquier token nuevo se añade en `:root` y `[data-theme="dark"]`. No se hardcodean colores.
 - **VIS-4:** tema claro y oscuro con la misma jerarquía y contraste.
@@ -290,19 +317,20 @@ Reglas:
 - **VIS-8:** a 390 px el botón «Nuevo usuario» es de ancho completo, el selector y los controles de página caben sin desbordar y los diálogos ocupan el ancho disponible con margen.
 - **VIS-9:** los diálogos limitan su altura al viewport y su contenido hace scroll interno (`max-block-size`, `overscroll-behavior: contain`).
 - **VIS-10:** los componentes nuevos de 004 (botón de alta, diálogos, formularios, paginación y barra de selección) se alinean con la paleta de `/demo`; no se introducen hex fuera de los tokens ni se reutilizan los verdes antiguos. La tabla y las insignias existentes conservan sus tokens actuales hasta la tarea de alineación global.
+- **VIS-11:** el toast se ancla abajo a la derecha con 24 px de margen, ancho máximo 420 px, fondo `--surface`, borde `--line`, icono de éxito con `--positive`/`--positive-soft` y sombra `--shadow`. A 760 px ocupa el ancho disponible con 16 px a cada lado.
 
 ## Criterios de aceptación
 
 1. `/users` carga 36 usuarios reales (administrador + 35 de demostración) desde la API y no importa `frontend/data/users.ts`.
 2. El contador junto al subtítulo muestra `meta.total` y cambia tras crear o borrar.
-3. «Nuevo usuario» abre el modal; sin contraseña, la API genera una y el modal la muestra una vez; con contraseña, se guarda y se puede iniciar sesión con ella.
-4. Un alta con nombre vacío, correo inválido, correo duplicado o contraseña corta muestra el mensaje exacto del contrato junto al campo.
+3. «Nuevo usuario» abre el modal; la API genera siempre la contraseña y la envía por correo. El modal no la muestra ni permite copiarla, y el usuario puede iniciar sesión con la del correo.
+4. Un alta con nombre vacío, correo inválido, correo duplicado o contraseña enviada muestra el mensaje exacto del contrato junto al campo.
 5. La tabla pagina de 10 en 10, permite 5/25/50/100, muestra «Mostrando X–Y de Z» y navega entre páginas sin recargar la aplicación.
-6. Doble clic en nombre o correo guarda con `PATCH`; recargar la página conserva el cambio. Escape no envía nada.
+6. La tabla es de solo lectura. En el modal «ver», doble clic en nombre o correo abre el campo con el valor anterior, y al salir del campo se guarda con `PATCH /api/v1/users/{id}` y `{field, value}`; recargar la página conserva el cambio. Escape no envía nada.
 7. Un correo duplicado en edición mantiene el editor abierto con el mensaje y sin perder el valor escrito.
 8. «Cambiar contraseña» desde el detalle actualiza la contraseña, invalida el `remember_token` anterior y cierra las demás sesiones de base de datos del usuario.
-9. La papelera de una fila pide confirmación y borra; el usuario desaparece de la API y de la tabla.
-10. Seleccionar varias filas y borrar elimina todas, limpia la selección y ajusta la página si queda vacía.
+9. La papelera de una fila pide confirmación y borra; el usuario desaparece de la API y de la tabla, y aparece un toast «Usuario eliminado.». El preflight CORS de `DELETE` responde con el método permitido y el navegador no bloquea la petición.
+10. Seleccionar varias filas y borrar elimina todas, limpia la selección, ajusta la página si queda vacía y el toast indica cuántos usuarios se eliminaron.
 11. La papelera de la propia cuenta está deshabilitada y la API rechaza el autoborrado con `422`.
 12. Si se borra el último usuario de la última página, la interfaz vuelve a la página anterior con datos.
 13. Un fallo de red al cargar muestra el estado de error con «Reintentar»; un `401` muestra el enlace a `/login?next=/users`.
@@ -311,21 +339,31 @@ Reglas:
 16. La pantalla se comprueba a 1440, 1024, 760 y 390 px, en tema claro y oscuro, con teclado y lector de pantalla.
 17. No se añaden dependencias de frontend ni de backend.
 18. El botón «Nuevo usuario» y el resto de la UI nueva usan la paleta de `/demo`; en claro y oscuro, el botón cumple 4.5:1 con texto blanco y no aparece ningún color fuera de los tokens.
+19. El botón «Nuevo usuario» queda alineado con la base del encabezado en escritorio y conserva su apilado a ancho completo en móvil.
+20. `PATCH /api/v1/users/{user}` acepta `{name}`, `{email}`, `{password}` y `{field, value}`; la notación de un campo conserva la validación, el `trim` y la unicidad del correo.
+21. El borrado individual y múltiple funcionan desde el navegador contra la API local; `config/cors.php` permite `PATCH` y `DELETE`.
+22. Tras borrar, la fila sigue en la base de datos con `deleted_at` informado, no aparece en `GET /users`, no cuenta en `meta.total` y no puede iniciar sesión.
+23. El correo de una cuenta borrada se puede usar en un alta nueva; el de una cuenta activa sigue devolviendo `422`.
+24. El alta envía un correo con el correo de acceso y la contraseña generada; si el envío falla, la respuesta es `201` con `email_sent: false` y la interfaz lo advierte.
 
 ## Trazabilidad con `prompt.md`
 
 | Solicitud de `prompt.md` | Cobertura |
 | --- | --- |
 | Mover el contador de usuarios | D-8; FR-1; VIS-1. |
-| Botón para crear usuario con modal y campos nombre/correo/contraseña | FR-6 a FR-9; contrato `POST`. |
-| Generar contraseña aleatoria o generarla en el backend si queda vacía | D-2; FR-7; `generated_password`. |
-| Endpoint de alta con `name`, `email`, `password` | Contrato `POST /api/v1/users` (D-1). |
+| Botón para crear usuario con modal y campos nombre/correo | FR-6 a FR-9; contrato `POST`. |
+| Generar contraseña aleatoria en el backend y enviarla por correo | D-2; FR-7; `UserCredentialsNotification`; `email_sent`. |
+| Endpoint de alta con `name` y `email`; sin contraseña administrada | Contrato `POST /api/v1/users` (D-1). |
 | Paginar la tabla y selector 5/10/25/50/100 con 10 por defecto | FR-4, FR-5; `per_page`. |
 | Seeder con 35 usuarios de demostración | «Seeder de demostración». |
-| Editar nombre y correo con doble clic | FR-10, FR-11. |
+| Editar nombre y correo con doble clic | FR-10, FR-10b, FR-11: solo en el modal de detalle. |
 | Botón para cambiar contraseña | D-4; FR-13, FR-14; `PATCH {password}`. |
-| Endpoint de edición con `field`/`value` | Sustituido por `PATCH` parcial (D-1), que cubre los mismos campos con mejor validación. |
-| Borrado individual y múltiple | FR-15 a FR-18; `DELETE /api/v1/users` con `ids`. |
+| Endpoint de edición con `field`/`value` | Aceptado por `PATCH /api/v1/users/{user}` y normalizado a `name`/`email` (D-1). |
+| Borrado individual y múltiple | FR-15 a FR-18; `DELETE /api/v1/users` con `ids`; CORS permite `DELETE`. |
+| Soft delete con registro invisible pero conservado | D-5; FR-26; migración `add_soft_deletes_and_active_email_to_users_table`. |
+| Poder reutilizar el correo de una cuenta borrada | D-15; índice único parcial / `active_email`; criterio 23. |
+| Toast visual al borrar usuarios | D-16; FR-18, FR-25; ACC-12; VIS-11. |
+| Alinear el botón de alta hacia abajo | VIS-1; `.users-head` con `align-items: flex-end`. |
 | Tests para cada mensaje de error | «Matriz de errores»; criterio 14. |
 | Estándares de seguridad | Sección «Seguridad»; D-11; D-10. |
 | Paleta de `/demo` aplicada al alta | D-14; VIS-1, VIS-2, VIS-10; criterio 18. |
@@ -335,17 +373,21 @@ Reglas:
 - **SEC-1:** todos los endpoints exigen `auth:sanctum`; sin sesión, `401`.
 - **SEC-2:** escrituras protegidas por CSRF de Sanctum; el frontend envía `X-XSRF-TOKEN`.
 - **SEC-3:** contraseñas con el cast `hashed`; nunca se devuelven ni se registran.
-- **SEC-4:** la contraseña generada sale una sola vez en el `201`; no se guarda en `localStorage` ni se vuelve a pedir.
-- **SEC-5:** asignación masiva limitada: solo se asignan los campos validados (`name`, `email`, `password`); `email_verified_at` y `remember_token` se manipulan explícitamente.
-- **SEC-6:** correo normalizado y unicidad validada en servidor además de la restricción de base de datos.
-- **SEC-7:** el borrado es transaccional y todo o nada; nunca deja borrados parciales.
+- **SEC-4:** la contraseña generada solo viaja en el correo al usuario; la API no la devuelve, no se guarda en `localStorage` y el administrador no la ve.
+- **SEC-5:** asignación masiva limitada: en el alta solo se asignan `name` y `email`; en la edición, los campos validados. `password`, `email_verified_at` y `remember_token` se manipulan explícitamente.
+- **SEC-6:** correo normalizado y unicidad validada en servidor solo entre cuentas activas, además del índice único de base de datos.
+- **SEC-7:** el borrado es transaccional y todo o nada; actualiza `deleted_at` sin eliminar la fila ni dejar borrados parciales.
 - **SEC-8:** no se puede borrar la propia cuenta.
 - **SEC-9:** al cambiar una contraseña se rota `remember_token` y se revocan las sesiones de base de datos del afectado salvo la actual (D-11).
 - **SEC-10:** los errores no exponen rutas, SQL ni clases del modelo; el `404` usa un mensaje propio.
 - **SEC-11:** no se registran contraseñas ni cuerpos de petición en logs.
 - **SEC-12:** el listado revela correos y estados solo a usuarios autenticados; el `422` de correo duplicado confirma la existencia de una cuenta a un administrador autenticado, lo cual es aceptable en este contexto.
 - **SEC-13:** no se añade límite de peticiones específico: no hay superficie de fuerza bruta, la sesión y el CSRF ya filtran el acceso y el panel es de uso interno. Se revisará si aparece automatización o abuso.
-- **SEC-14:** los diálogos de credenciales no vuelcan secretos al DOM más allá de lo visible y no los incluyen en atributos `title`, `aria-label` ni URLs.
+- **SEC-14:** el diálogo de alta no muestra ni copia contraseñas; el correo con credenciales se envía solo al buzón del nuevo usuario.
+- **SEC-15:** CORS queda restringido al origen del frontend y a los métodos necesarios (`GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS`); no se abre a cualquier origen.
+- **SEC-16:** si el envío del correo de credenciales falla, se registra la excepción, no se expone el error al cliente y la respuesta indica `email_sent: false`.
+- **SEC-17:** las cuentas con `deleted_at` no pueden autenticarse ni recuperar contraseña porque todas las consultas del modelo usan el ámbito de `SoftDeletes`.
+- **SEC-18:** el índice único parcial impide dos cuentas activas con el mismo correo, pero permite reutilizarlo después de un borrado lógico sin sacrificar integridad.
 
 ## Supuestos
 
@@ -355,6 +397,6 @@ Si alguno no encaja, se corrige antes de implementar:
 - Marcar como verificadas las cuentas creadas por el administrador es aceptable (D-7).
 - 35 usuarios de demostración se suman al administrador; la pantalla mostrará 36.
 - El orden más reciente primero es suficiente; no se pide ordenar por columnas.
-- La contraseña generada se comunica en mano o por un canal externo; no hay envío de correos.
+- La contraseña generada se envía por correo configurado en `MAIL_*` (Mailpit en local); no se muestra al administrador.
 - El driver de sesión en producción es `database` (valor por defecto del proyecto); con otro driver la revocación de sesiones activas queda limitada al `remember_token`.
 - No se necesita auditoría de cambios para esta feature.
