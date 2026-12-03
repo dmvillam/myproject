@@ -44,6 +44,7 @@
 | Alta con rol | `StoreUserRequest` exige `role_id` entero y existente; `UserCreateDialog` añade un `<select>` obligatorio. | D-16; evita cuentas sin rol. |
 | Detalle con rol | `UserAccountResource` incluye `role`; `UserDetailDialog` añade un `<select>` que guarda con `{field,value}`. | D-17, D-18; cambio inmediato sin botón extra. |
 | Catálogo en usuarios | `UsersScreen` carga `GET /api/v1/roles` en paralelo y comparte el resultado con los dos diálogos. | D-19; evita dos cargas y permite reintentar. |
+| Columna Rol | `UsersTable` añade una columna «Rol» entre correo y estado; `UserRow` pinta el nombre o «Sin rol». | D-20; el rol queda visible sin abrir el detalle. |
 | Rol de sesión | `UserResource` añade `role`; `AuthController` carga la relación; `AuthUser` y `UserMenu` lo usan. | D-21; la barra superior deja de mostrar un texto fijo. |
 | CSS | Reutilizar estructura de `.users-page`, `.users-head`, `.table-wrapper` y `.user-dialog`; añadir solo lo específico de roles, selectores y submenú. | Evita duplicar estilos y mantiene la coherencia visual. |
 
@@ -608,6 +609,8 @@ frontend/
 │   │   └── Toast.tsx                            ← movido desde users/UserToast
 │   ├── users/
 │   │   ├── UsersScreen.tsx                      ← imports de ui/, carga roles
+│   │   ├── UsersTable.tsx                       ← columna Rol
+│   │   ├── UserRow.tsx                          ← insignia de rol
 │   │   ├── UserCreateDialog.tsx                 ← selector de rol obligatorio
 │   │   ├── UserDetailDialog.tsx                 ← selector de rol editable
 │   │   └── RoleSelect.tsx                       ← nuevo: selector reutilizable
@@ -815,6 +818,14 @@ const [rolesError, setRolesError] = useState<string | null>(null);
 - `retryRoles()` vuelve a pedir el catálogo.
 - Pasa `roles`, `rolesState`, `rolesError` y `retryRoles` a `UserCreateDialog` y `UserDetailDialog`.
 
+`UsersTable` y `UserRow`:
+
+- La tabla añade una columna «Rol» entre «Correo» y «Estado».
+- `UserRow` pinta `user.role?.name ?? "Sin rol"` dentro de una insignia neutra `.user-role`.
+- La insignia usa `--surface-2`, `--line` y `--ink-soft`; «Sin rol» usa borde discontinuo. No se usan colores de estado.
+- La celda lleva `data-label="Rol"` para el layout apilado a 760 px.
+- El valor se actualiza solo con el estado `users` de `UsersScreen`, que ya recibe el `role` actualizado tras el `PATCH`.
+
 `RoleSelect` (nuevo, en `components/users/`):
 
 - Props: `id`, `label`, `value: number | null`, `roles`, `state`, `disabled`, `error`, `onChange`, `onRetry`.
@@ -877,16 +888,15 @@ Implementación:
 ```tsx
 const pathname = usePathname();
 const systemActive = pathname === "/users" || pathname === "/roles";
-const [systemOpen, setSystemOpen] = useState(systemActive);
-
-useEffect(() => {
-  if (systemActive) {
-    setSystemOpen(true);
-  }
-}, [pathname, systemActive]);
+const [toggleState, setToggleState] = useState<{
+  path: string;
+  open: boolean;
+} | null>(null);
+const systemOpen =
+  toggleState?.path === pathname ? toggleState.open : systemActive;
 ```
 
-- Botón «Sistema»: `type="button"`, `aria-expanded={systemOpen}`, `aria-controls="system-nav"`, `className="app-nav-link app-nav-toggle"`, `onClick={() => setSystemOpen((open) => !open)}`.
+- Botón «Sistema»: `type="button"`, `aria-expanded={systemOpen}`, `aria-controls="system-nav"`, `className="app-nav-link app-nav-toggle"`, `onClick={() => setToggleState({ path: pathname, open: !systemOpen })}`.
 - Submenú: `<ul id="system-nav" className="app-nav-sub" hidden={!systemOpen}>`.
 - Enlaces hijos: `.app-nav-link app-nav-sublink`, `aria-current={pathname === href ? "page" : undefined}`, `onClick={onNavigate}`.
 - El botón no llama a `onNavigate`; en móvil solo cierran los enlaces.
@@ -936,6 +946,8 @@ Añadir en `globals.css`:
 - `.roles-table .col-actions`: ancho 96 px.
 - `.roles-table .icon-button`: 44 × 44 px para cumplir el área de clic mínima, aunque el `.icon-button` general sea de 36 px.
 - `.roles-description-empty`: color `--ink-muted`.
+- `.users-table .col-role`: ancho 140 px; a 760 px vuelve a `auto`.
+- `.user-role`: insignia neutra con `--surface-2`, `--line` y `--ink-soft`; `.is-empty` con borde discontinuo.
 - `.role-select` y `.role-select select`: reutilizan `form-field`/`form-input`; ancho completo, altura de control y foco visibles.
 - `.role-select-status`: texto de ayuda/error; no usa colores fuera de los tokens.
 - Ajustes responsive:
@@ -988,9 +1000,10 @@ Pruebas manuales contra la API local:
 12. Abrir el detalle de un usuario, cambiar el rol y comprobar el `PATCH` con `{field:"role_id", value:"<id>"}`, el toast «Rol actualizado.» y la nueva asignación en la API.
 13. Forzar un rol inexistente en el alta y en el detalle; comprobar el `422`, el mensaje y que el detalle vuelve al valor anterior.
 14. Simular un fallo de `GET /api/v1/roles` en `/users`; la tabla debe seguir funcionando y los selectores deben permitir reintentar.
-15. Comprobar que la barra superior muestra el rol real del usuario autenticado y que cambia al modificar el propio rol desde el detalle.
-16. 1440, 1024, 760 y 390 px; tema claro y oscuro; teclado y lector de pantalla.
-17. DevTools: las llamadas son solo a `/api/v1/roles`, `/api/v1/me`, `/sanctum/csrf-cookie` y `/api/v1/users`; ninguna ruta de Laravel hardcodeada fuera de `env.ts`. La edición con `PUT` no muestra errores de CORS.
+15. Comprobar que la tabla de usuarios muestra la columna «Rol» con el rol de cada cuenta o «Sin rol», y que se actualiza tras cambiar el rol en el detalle.
+16. Comprobar que la barra superior muestra el rol real del usuario autenticado y que cambia al modificar el propio rol desde el detalle.
+17. 1440, 1024, 760 y 390 px; tema claro y oscuro; teclado y lector de pantalla.
+18. DevTools: las llamadas son solo a `/api/v1/roles`, `/api/v1/me`, `/sanctum/csrf-cookie` y `/api/v1/users`; ninguna ruta de Laravel hardcodeada fuera de `env.ts`. La edición con `PUT` no muestra errores de CORS.
 
 Al cerrar: actualizar `spec/README.md`, `spec/constitution/roadmap.md` y marcar `tasks.md`.
 
@@ -1009,9 +1022,10 @@ Al cerrar: actualizar `spec/README.md`, `spec/constitution/roadmap.md` y marcar 
 11. `RolesScreen`, `RolesHeader`, `RolesTable`, `RoleRow` y estados.
 12. `RoleDialog` y reutilización de `ConfirmDialog`/`Toast`.
 13. `RoleSelect`, selector de alta, selector de detalle y carga del catálogo en `UsersScreen`.
-14. Rol real en `UserMenu` y actualización del contexto al cambiar el propio rol.
-15. Estilos, responsive, accesibilidad y temas.
-16. Verificación completa y actualización de la documentación.
+14. Columna «Rol» en `UsersTable`/`UserRow`.
+15. Rol real en `UserMenu` y actualización del contexto al cambiar el propio rol.
+16. Estilos, responsive, accesibilidad y temas.
+17. Verificación completa y actualización de la documentación.
 
 ## Riesgos y mitigaciones
 

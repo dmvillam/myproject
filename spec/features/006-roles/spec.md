@@ -29,6 +29,7 @@ Los permisos quedan explícitamente fuera: los roles son etiquetas y asignacione
 - Selector de rol obligatorio en el alta de usuarios y `role_id` obligatorio en `POST /api/v1/users`.
 - Selector de rol en el modal de detalle de usuario; al cambiarlo se envía `PATCH /api/v1/users/{id}` con `{ field: "role_id", value: "<id>" }`.
 - `UserAccountResource` incluye el rol (`id` y `name`) en los listados y respuestas de usuario.
+- Columna «Rol» en la tabla de usuarios, con el nombre del rol o «Sin rol».
 - `UserResource` de `/api/v1/me` y del login incluye el rol real del usuario autenticado.
 - La barra superior muestra el nombre del rol real y se actualiza si el usuario cambia su propio rol.
 - Carga del catálogo de roles en `/users` para alimentar ambos selectores, con estado de carga, error y reintento.
@@ -53,7 +54,6 @@ Los permisos quedan explícitamente fuera: los roles son etiquetas y asignacione
 ### Fuera de alcance
 
 - Permisos, capacidades, policies o autorización por rol. Cualquier usuario autenticado puede gestionar roles y asignar cualquier rol existente hasta que se defina la feature de permisos.
-- Mostrar una columna de rol en la tabla de usuarios; el rol se muestra y se cambia en el modal de detalle.
 - Cambiar el rol de varios usuarios a la vez.
 - Editar usuarios desde la pantalla de roles.
 - Paginación, búsqueda, filtros u ordenación configurable de la tabla de roles.
@@ -84,7 +84,7 @@ Los permisos quedan explícitamente fuera: los roles son etiquetas y asignacione
 - **D-17 · Detalle de usuario con rol:** el modal de detalle muestra un `<select>` con el rol actual y el catálogo completo. Cambiarlo llama a `PATCH /api/v1/users/{id}` con `{ field: "role_id", value: "<id>" }`; no hay botón de guardar para este campo.
 - **D-18 · Respuesta de usuario:** `UserAccountResource` añade `role: { id, name } | null` para que la lista y el detalle conozcan el rol actual sin una petición adicional.
 - **D-19 · Catálogo de roles en usuarios:** `UsersScreen` carga `GET /api/v1/roles` al montar, en paralelo con los usuarios. Un fallo del catálogo no bloquea la tabla; el alta y el detalle muestran el error y permiten reintentar.
-- **D-20 · Sin columna de rol en la tabla:** el rol se muestra y se edita en el modal de detalle, como pidió el prompt. La tabla no añade una columna nueva.
+- **D-20 · Columna de rol en la tabla:** la tabla de usuarios muestra una columna «Rol» con el nombre del rol o «Sin rol». La edición sigue viviendo en el modal de detalle.
 - **D-21 · Rol de la sesión:** `/api/v1/me` y el login devuelven `role` con el rol real. La barra superior muestra `role.name` y, si el usuario cambia su propio rol desde el detalle, el contexto de sesión se actualiza sin recargar.
 
 ## Contrato de API
@@ -416,6 +416,7 @@ roles
 - **FR-34 · Rol en `/me`:** `GET /api/v1/me` y el login devuelven `role` con `id` y `name`, o `null`. El frontend lo guarda en el contexto de sesión.
 - **FR-35 · Rol en la barra superior:** el menú del usuario muestra el nombre real del rol en lugar de «Administrador». Si no hay rol, muestra «Sin rol».
 - **FR-36 · Rol propio:** si el usuario cambia su propio rol desde el modal de detalle, la barra superior se actualiza al recibir la respuesta, sin recargar la página.
+- **FR-37 · Columna Rol en usuarios:** la tabla muestra una columna «Rol» entre «Correo» y «Estado». Cada fila muestra el nombre del rol del usuario o «Sin rol»; el valor se actualiza al cambiar el rol desde el detalle.
 
 ## Requisitos de accesibilidad
 
@@ -447,6 +448,7 @@ roles
 - **VIS-9:** a 390 px el botón «Nuevo rol» ocupa el ancho disponible, los diálogos se ajustan al viewport y los campos no desbordan.
 - **VIS-10:** los diálogos limitan su altura al viewport y su contenido hace scroll interno (`max-block-size`, `overscroll-behavior: contain`).
 - **VIS-11:** tema claro y oscuro con la misma jerarquía y contraste.
+- **VIS-12:** la columna «Rol» usa una insignia neutra (`--surface-2`, `--line`, `--ink-soft`), no los colores de estado; «Sin rol» usa borde discontinuo y el mismo texto legible. No se usan colores de serie ni semánticos para el rol.
 
 ## Criterios de aceptación
 
@@ -481,6 +483,7 @@ roles
 29. `GET /api/v1/me` y `POST /api/v1/login` devuelven `role` con `id` y `name` (o `null`) y el test lo comprueba.
 30. La barra superior muestra el nombre real del rol del usuario autenticado, no el texto fijo «Administrador».
 31. Al cambiar el propio rol desde el detalle, la barra superior refleja el nuevo nombre sin recargar.
+32. La tabla de usuarios muestra una columna «Rol» con el rol de cada cuenta o «Sin rol», y el valor cambia tras editar el rol en el detalle.
 
 ## Trazabilidad con `prompt.md`
 
@@ -505,10 +508,11 @@ roles
 | Selector de rol en el modal de detalle | D-17; contrato `PATCH /api/v1/users/{id}`; FR-29 a FR-31. |
 | Cambio con `field: "role_id"` y `value` | D-17; contrato de edición; FR-30. |
 | Rol visible en la API de usuarios | D-18; `UserAccountResource`; FR-32. |
-| Actualizar alta y detalle existentes | D-19, D-20; FR-27 a FR-33. |
+| Actualizar alta y detalle existentes | D-19; FR-27 a FR-33. |
 | Rol real en `/api/v1/me` | D-21; contrato de `/me`; FR-34. |
 | Rol real en la barra superior | D-21; FR-35. |
 | Actualizar la barra superior al cambiar el propio rol | D-21; FR-36. |
+| Columna Rol visible en la tabla de usuarios | D-20; FR-37; VIS-12. |
 
 ## Seguridad
 

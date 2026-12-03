@@ -159,6 +159,8 @@
 - [x] Actualizar la fila y el `detailUser` con el `role` devuelto por la API.
 - [x] Anunciar «Rol actualizado.» y añadir el caso al toast existente.
 - [x] Mantener los tratamientos de `401`, `404` y `419` de la pantalla de usuarios.
+- [x] Añadir la columna «Rol» a `UsersTable` entre correo y estado.
+- [x] Pintar el nombre del rol o «Sin rol» en cada `UserRow` con `data-label="Rol"`.
 - [x] Mostrar `role.name` en `UserMenu` y actualizar la sesión si el usuario cambia su propio rol.
 
 ## 12. Frontend · alta, edición y borrado de roles
@@ -187,6 +189,7 @@
 
 - [x] Añadir estilos del botón desplegable, chevron y submenú con tokens existentes.
 - [x] Añadir estilos de la tabla de roles y de la descripción vacía.
+- [x] Añadir estilos de la columna «Rol» y la insignia neutra de usuario.
 - [x] Añadir estilos `role-select` para los selectores de alta y detalle reutilizando los campos de formulario.
 - [x] Extender los selectores responsive de `.users-table` a `.roles-table`.
 - [x] Aplicar el ancho completo al botón «Nuevo rol» a 520 px.
@@ -209,6 +212,7 @@
 - [x] Comprobar el backfill del usuario id 1 y del resto.
 - [ ] Comprobar en navegador que el alta de usuario exige rol, preselecciona Operario y envía `role_id`.
 - [ ] Comprobar en navegador que el detalle cambia el rol con `{field:"role_id", value:"<id>"}` y muestra el toast.
+- [ ] Comprobar en navegador que la columna «Rol» de la tabla refleja el cambio sin recargar.
 - [x] Comprobar el `422` de rol inexistente y la reversión del selector con tests.
 - [ ] Comprobar en navegador que un fallo de `/api/v1/roles` no bloquea la tabla de usuarios y permite reintentar.
 - [x] Comprobar que no se añadieron dependencias.
