@@ -1,5 +1,7 @@
 # 004 · Gestión de usuarios
 
+> **Modificada por 006:** `POST /api/v1/users` pasa a exigir `role_id`; `UserAccountResource` incluye `role`; el alta y el detalle de usuario incorporan selector de rol; `PATCH /api/v1/users/{id}` acepta `{field:"role_id", value:"<id>"}`. Ver [`../006-roles/spec.md`](../006-roles/spec.md).
+>
 > **Estado:** implementada y revisada en tres rondas. Backend, seeder, tests y frontend conectados. La segunda revisión de `prompt.md` añadió soft delete con correo reutilizable, envío de la contraseña generada por correo y aviso visual tras el borrado; la tercera añadió la transición suave de entrada y salida del toast. Verificada con PHPStan, Pint, la suite completa de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 
 ## Problema

@@ -2,17 +2,19 @@
 
 > **Estado:** especificada y pendiente de aprobación e implementación. Este documento, [`plan.md`](./plan.md) y [`tasks.md`](./tasks.md) definen el alcance; no se ha modificado código de la aplicación.
 >
-> **Decisiones acordadas con el usuario:** se asigna rol a los usuarios en esta misma feature; borrar un rol con usuarios activos se bloquea con `422`; el rol tiene nombre y descripción.
+> **Decisiones acordadas con el usuario:** se asigna rol a los usuarios en esta misma feature; borrar un rol con usuarios activos se bloquea con `422`; el rol tiene nombre y descripción; el alta de usuario incluye un selector de rol obligatorio y el detalle de usuario permite cambiar el rol.
 
 ## Problema
 
 La barra lateral del shell (feature 002) expone una única entrada plana «Usuarios» y no existe ningún catálogo de roles. El menú del usuario muestra «Administrador» como texto fijo para todas las cuentas, y no hay forma de saber qué rol tiene cada usuario ni de crear roles nuevos.
 
-Antes de implementar permisos o autorización por módulo hace falta una base mínima: dos roles iniciales, una pantalla para gestionarlos y la asignación de un rol a cada cuenta. Sin esa base, cualquier feature posterior que necesite distinguir perfiles tendría que inventar su propio modelo.
+Además, el alta de usuarios (feature 004) solo pide nombre y correo, y el modal de detalle no muestra ni permite cambiar el rol. Sin esa conexión, el catálogo de roles quedaría aislado de las cuentas.
+
+Antes de implementar permisos o autorización por módulo hace falta una base mínima: dos roles iniciales, una pantalla para gestionarlos, la asignación de un rol a cada cuenta y selectores de rol en el alta y el detalle de usuario. Sin esa base, cualquier feature posterior que necesite distinguir perfiles tendría que inventar su propio modelo.
 
 ## Objetivo
 
-Sustituir «Usuarios» por una entrada desplegable «Sistema» con dos secciones, «Usuarios» y «Roles»; crear una vista `/roles` con listado y CRUD completo contra `/api/v1/roles`; y asignar `Administrador` al usuario id 1 y `Operario` al resto de cuentas, incluidas las nuevas.
+Sustituir «Usuarios» por una entrada desplegable «Sistema» con dos secciones, «Usuarios» y «Roles»; crear una vista `/roles` con listado y CRUD completo contra `/api/v1/roles`; asignar `Administrador` al usuario id 1 y `Operario` al resto de cuentas; y conectar el catálogo con la gestión de usuarios mediante un selector obligatorio en el alta y un selector de cambio de rol en el modal de detalle.
 
 Los permisos quedan explícitamente fuera: los roles son etiquetas y asignaciones, no capacidades.
 
@@ -24,7 +26,10 @@ Los permisos quedan explícitamente fuera: los roles son etiquetas y asignacione
 - Columna `users.role_id` nullable con clave foránea a `roles`.
 - Backfill de usuarios existentes: id 1 → `Administrador`; cualquier otro → `Operario`.
 - Roles iniciales `Administrador` (id 1) y `Operario` (id 2), creados de forma idempotente.
-- Asignación automática de `Operario` a las cuentas nuevas.
+- Selector de rol obligatorio en el alta de usuarios y `role_id` obligatorio en `POST /api/v1/users`.
+- Selector de rol en el modal de detalle de usuario; al cambiarlo se envía `PATCH /api/v1/users/{id}` con `{ field: "role_id", value: "<id>" }`.
+- `UserAccountResource` incluye el rol (`id` y `name`) en los listados y respuestas de usuario.
+- Carga del catálogo de roles en `/users` para alimentar ambos selectores, con estado de carga, error y reintento.
 - CRUD de roles en la API:
   - `GET /api/v1/roles`
   - `POST /api/v1/roles`
@@ -45,8 +50,9 @@ Los permisos quedan explícitamente fuera: los roles son etiquetas y asignacione
 
 ### Fuera de alcance
 
-- Permisos, capacidades, policies o autorización por rol. Cualquier usuario autenticado puede gestionar roles hasta que se defina la feature de permisos.
-- Asignar o cambiar el rol de un usuario desde la interfaz de usuarios, el alta o el detalle.
+- Permisos, capacidades, policies o autorización por rol. Cualquier usuario autenticado puede gestionar roles y asignar cualquier rol existente hasta que se defina la feature de permisos.
+- Mostrar una columna de rol en la tabla de usuarios; el rol se muestra y se cambia en el modal de detalle.
+- Cambiar el rol de varios usuarios a la vez.
 - Mostrar el rol real en la barra superior o en `/api/v1/me`; el texto «Administrador» del menú sigue siendo provisional.
 - Editar usuarios desde la pantalla de roles.
 - Paginación, búsqueda, filtros u ordenación configurable de la tabla de roles.
@@ -60,25 +66,97 @@ Los permisos quedan explícitamente fuera: los roles son etiquetas y asignacione
 
 - **D-1 · Navegación:** «Sistema» es una divulgación (`button` con `aria-expanded` y `aria-controls`), no una ruta. Contiene dos enlaces: «Usuarios» (`/users`) y «Roles» (`/roles`). La sección se abre automáticamente cuando la ruta activa es una de sus hijas.
 - **D-2 · Modelo del rol:** `id`, `name` (obligatorio, máximo 100, único), `description` (opcional, máximo 255) y timestamps. No hay `slug`, permisos ni bandera de sistema.
-- **D-3 · Asignación:** un usuario tiene como máximo un rol mediante `users.role_id` nullable. La asignación se hace en servidor; ningún endpoint de usuario acepta `role_id` desde el cliente.
-- **D-4 · Roles iniciales:** `Administrador` (id 1) y `Operario` (id 2) son datos iniciales creados por migración y por un seeder idempotente. Pueden renombrarse. Si el rol id 2 se elimina cuando no tiene usuarios, las altas nuevas quedan con `role_id = null` hasta que se defina la asignación manual.
+- **D-3 · Asignación:** un usuario tiene como máximo un rol mediante `users.role_id` nullable. Los endpoints de usuario aceptan `role_id` únicamente como campo validado del alta o de la edición; no se permite asignación masiva ni un rol que no exista.
+- **D-4 · Roles iniciales:** `Administrador` (id 1) y `Operario` (id 2) son datos iniciales creados por migración y por un seeder idempotente. Pueden renombrarse. Si el rol id 2 se elimina cuando no tiene usuarios, el alta del panel no lo preselecciona y el administrador debe elegir otro rol; `CreateNewUser` de Fortify queda con `role_id = null` hasta que se defina una asignación por defecto.
 - **D-5 · Borrado:** físico, sin `SoftDeletes`. `DELETE` borra una sola fila. Si el rol tiene al menos un usuario activo, responde `422` y no borra nada. Los usuarios con borrado lógico no bloquean la operación: la clave foránea pone su `role_id` a `null`.
 - **D-6 · Contrato:** envoltorios explícitos `{ "roles": [...] }`, `{ "role": {...} }` y `204` sin cuerpo al borrar. Coherente con el resto del panel, sin `data`/`links`/`meta` genéricos.
 - **D-7 · Actualización:** `PUT /api/v1/roles/{id}` reemplaza el contenido editable. `name` es obligatorio; `description` ausente o `null` se guarda como `null`.
 - **D-8 · Listado:** sin paginación. Orden `id` ascendente, del más antiguo al más reciente, como pide el prompt. No hay ordenación desde la interfaz.
 - **D-9 · Contador de usuarios:** `users_count` es un dato derivado y de solo lectura. Cuenta únicamente usuarios activos; las cuentas con borrado lógico no aparecen.
-- **D-10 · Rol por defecto:** `UserController@store` (feature 004) asigna el rol id 2 si existe. No se acepta un rol en el alta ni se expone un selector de rol.
+- **D-10 · Rol por defecto:** el backfill, `AdminUserSeeder`, `DemoUsersSeeder` y `CreateNewUser` de Fortify usan los roles id 1 o 2. El alta del panel no asigna un rol por defecto en el servidor: exige `role_id`; el formulario preselecciona `Operario` si existe para conservar el flujo habitual, pero el administrador puede cambiarlo.
 - **D-11 · Frontend:** la página sigue siendo Server Component con metadatos y renderiza un contenedor cliente `RolesScreen`; el estado, las llamadas y los diálogos viven en cliente.
 - **D-12 · Reutilización:** se reutilizan `ConfirmDialog` y el toast existentes. Si se extraen a `components/ui/`, se actualizan los imports de `UsersScreen` en la misma tarea; no se duplican.
 - **D-13 · Autorización temporal:** todos los endpoints exigen `auth:sanctum`, pero cualquier usuario autenticado puede listar, crear, editar y borrar roles. Es una deuda explícita hasta la feature de permisos.
 - **D-14 · Sin dependencias nuevas:** no se añaden librerías de formularios, tablas, iconos ni validación.
 - **D-15 · Autorización futura por identificador:** los permisos futuros deben referirse al `id` del rol, no a su nombre, porque el nombre es editable.
+- **D-16 · Alta de usuario con rol:** `POST /api/v1/users` exige `role_id`, entero y existente en `roles`. El formulario incluye un `<select>` obligatorio con los roles cargados desde la API; si `Operario` existe, se preselecciona.
+- **D-17 · Detalle de usuario con rol:** el modal de detalle muestra un `<select>` con el rol actual y el catálogo completo. Cambiarlo llama a `PATCH /api/v1/users/{id}` con `{ field: "role_id", value: "<id>" }`; no hay botón de guardar para este campo.
+- **D-18 · Respuesta de usuario:** `UserAccountResource` añade `role: { id, name } | null` para que la lista y el detalle conozcan el rol actual sin una petición adicional.
+- **D-19 · Catálogo de roles en usuarios:** `UsersScreen` carga `GET /api/v1/roles` al montar, en paralelo con los usuarios. Un fallo del catálogo no bloquea la tabla; el alta y el detalle muestran el error y permiten reintentar.
+- **D-20 · Sin columna de rol en la tabla:** el rol se muestra y se edita en el modal de detalle, como pidió el prompt. La tabla no añade una columna nueva.
 
 ## Contrato de API
 
 Todas las rutas viven bajo `/api/v1`, usan el middleware `auth:sanctum` y comparten el manejo de sesión y CSRF del resto del panel. Las escrituras exigen `/sanctum/csrf-cookie` y `X-XSRF-TOKEN`.
 
 `backend/config/cors.php` debe permitir `GET`, `POST`, `PUT`, `PATCH`, `DELETE` y `OPTIONS`; `PATCH` se conserva por los usuarios. Hoy no incluye `PUT`, así que el navegador bloquearía el preflight de la edición aunque la API respondiera bien por consola.
+
+### Cambios en `/api/v1/users`
+
+La feature 006 amplía el contrato de usuarios de 004. Se mantienen la autenticación, el CSRF, la paginación y el resto de campos.
+
+**Listado.** Cada usuario incluye el rol actual, o `null` si no tiene:
+
+```json
+{
+  "users": [
+    {
+      "id": 36,
+      "name": "Ana Ruiz",
+      "email": "ana.ruiz@my.project",
+      "email_verified": true,
+      "role": {
+        "id": 2,
+        "name": "Operario"
+      },
+      "created_at": "2026-12-02T10:15:00+00:00",
+      "updated_at": "2026-12-02T10:15:00+00:00"
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "per_page": 10,
+    "total": 36,
+    "last_page": 4,
+    "from": 1,
+    "to": 10
+  }
+}
+```
+
+- El listado carga la relación `role` para evitar consultas N+1.
+- `role` es `null` solo si la cuenta no tiene rol asignado.
+- Nunca se expone la lista completa de roles dentro de cada usuario.
+
+**Alta.** `POST /api/v1/users` exige el rol:
+
+```json
+{
+  "name": "Ana Ruiz",
+  "email": "ana.ruiz@my.project",
+  "role_id": 2
+}
+```
+
+- `role_id` es obligatorio, entero y debe existir en `roles`.
+- La respuesta `201` mantiene `{ user, email_sent }` e incluye `role` dentro de `user`.
+- `password` sigue sin aceptarse: se genera en el backend y se envía por correo.
+- El formulario del frontend no inventa un valor: si no hay roles cargados, no permite enviar.
+
+**Edición del rol.** El modal de detalle usa la notación de un campo:
+
+```json
+{
+  "field": "role_id",
+  "value": "3"
+}
+```
+
+- `value` puede ser un entero o una cadena numérica; el backend lo normaliza a entero.
+- El campo `role_id` debe existir en `roles`; si no existe, la petición falla con `422`.
+- La respuesta `200` mantiene `{ user }` e incluye el nuevo `role`.
+- El cambio de rol no rota `remember_token` ni revoca sesiones; solo cambia la asignación.
+- `PATCH` sigue aceptando los campos `name`, `email` y `password` de 004. Para el rol se usa `{ field, value }` en el modal; por coherencia con el alta, también se admite `{ role_id }` directo.
 
 ### `GET /api/v1/roles`
 
@@ -199,6 +277,14 @@ Respuesta correcta: `204 No Content`, sin cuerpo.
 | `description` no textual | `422` | `description` | `La descripción debe ser texto.` |
 | `description` > 255 caracteres | `422` | `description` | `La descripción no puede superar los 255 caracteres.` |
 | Borrar un rol con usuarios activos | `422` | `role` | `No puedes borrar un rol con usuarios asignados. Reasigna antes a esos usuarios.` |
+| Edición con `field` distinto de `name`, `email` o `role_id` | `422` | `field` | `El campo debe ser name, email o role_id.` |
+| Alta de usuario sin `role_id` | `422` | `role_id` | `El rol es obligatorio.` |
+| Alta de usuario con `role_id` no entero | `422` | `role_id` | `El rol debe ser un número entero.` |
+| Alta de usuario con `role_id` inexistente | `422` | `role_id` | `El rol seleccionado no existe.` |
+| Edición con `field: "role_id"` sin `value` | `422` | `value` | `El valor es obligatorio.` |
+| Edición con `value` de rol no numérico | `422` | `value` | `El rol debe ser un número entero.` |
+| Edición con `role_id` directo no entero | `422` | `role_id` | `El rol debe ser un número entero.` |
+| Edición con `role_id` inexistente (directo o normalizado) | `422` | `role_id` | `El rol seleccionado no existe.` |
 
 Forma estándar de error de validación:
 
@@ -251,7 +337,7 @@ roles
 `App\Models\User`:
 
 - Añade `role_id` a `#[Fillable]` para factory y seeders, y `role(): BelongsTo<Role, $this>`.
-- `role_id` no se acepta desde los endpoints de usuarios: solo se asigna en servidor.
+- `role_id` se acepta en el alta y en la edición como campo validado; no se permite asignación masiva.
 - El modelo conserva `SoftDeletes` y el resto de relaciones.
 
 ### Seeders y factory
@@ -261,8 +347,10 @@ roles
 - `DemoUsersSeeder` asigna `role_id = 2` a los 35 usuarios de demostración.
 - `RoleFactory` genera roles de prueba con nombre único y `description` opcional.
 - `UserFactory` mantiene `role_id = null` por defecto para no alterar los tests existentes y ofrece un estado `withRole(Role $role)` para los tests nuevos.
-- `UserController@store` asigna `role_id = 2` si el rol existe; si no existe, deja `null` y no falla el alta.
+- `UserController@store` exige `role_id` validado y lo asigna a la cuenta; no aplica un rol por defecto en servidor.
 - `CreateNewUser` de Fortify asigna `role_id = 2` si el rol existe, para que el registro del starter kit no deje cuentas sin rol.
+- `UserAccountResource` añade `role` (`id` y `name`) y el listado carga la relación con `with('role')`.
+- `UserController@update` acepta el cambio de rol mediante `{ field: "role_id", value: "<id>" }`; no rota `remember_token` ni revoca sesiones.
 
 ## Requisitos funcionales
 
@@ -290,8 +378,15 @@ roles
 - **FR-22 · Operaciones pesimistas:** ninguna mutación se refleja en la interfaz antes de que la API confirme. Los controles implicados se deshabilitan mientras guardan.
 - **FR-23 · Sin datos simulados:** los tipos y las llamadas viven en `frontend/lib/roles.ts`; no se reutilizan datos de `frontend/data/`.
 - **FR-24 · Asignación inicial:** tras migrar y sembrar, el usuario id 1 tiene `Administrador` y el resto tiene `Operario`.
-- **FR-25 · Usuarios nuevos:** las altas de la feature 004 asignan `Operario` si el rol existe. La respuesta de usuarios no cambia de forma.
+- **FR-25 · Usuarios nuevos:** el alta exige `role_id`; el formulario preselecciona `Operario` si existe, pero permite elegir cualquier rol del catálogo. La respuesta de usuarios incluye el rol.
 - **FR-26 · Sin permisos:** ningún rol cambia lo que un usuario puede hacer. Esta feature solo modela y asigna.
+- **FR-27 · Catálogo en `/users`:** al montar la pantalla se pide `GET /api/v1/roles` en paralelo con los usuarios. Un fallo del catálogo no bloquea la tabla; los selectores muestran el error y un botón para reintentar.
+- **FR-28 · Alta con rol:** el diálogo de alta incluye un `<select>` obligatorio «Rol» con los roles disponibles, preselecciona `Operario` si existe y envía `role_id` en el `POST`. Sin rol seleccionado no se envía y se muestra el error.
+- **FR-29 · Rol en el detalle:** el modal de detalle muestra el rol actual en un `<select>` con el catálogo completo. Si el usuario no tiene rol, se muestra la opción vacía «Sin rol»; si ya tiene uno, no se ofrece la opción vacía porque el cambio exige un rol válido.
+- **FR-30 · Cambio de rol:** al cambiar el selector se envía `PATCH /api/v1/users/{id}` con `{ field: "role_id", value: "<id>" }`. Mientras guarda, el selector se deshabilita; si la API confirma, se actualiza la fila y el modal y se anuncia «Rol actualizado.».
+- **FR-31 · Error al cambiar rol:** si el `PATCH` falla, el selector vuelve al valor anterior, se muestra el mensaje bajo el campo y no se pierde el resto del detalle. Un `422` de rol inexistente, un `401` de sesión y un `404` de usuario se tratan como en el resto de la pantalla.
+- **FR-32 · Respuesta de usuario:** todas las respuestas de usuario incluyen `role` (`id`, `name`) o `null`; el frontend lo usa para pintar el selector y la fila sin una petición adicional.
+- **FR-33 · Integración con 004:** el cambio de contrato obliga a actualizar los tests y el frontend existentes de alta y edición de usuarios; no se deja una vía antigua del panel que cree cuentas sin rol. El registro de Fortify conserva Operario cuando existe.
 
 ## Requisitos de accesibilidad
 
@@ -301,6 +396,7 @@ roles
 - **ACC-4:** la tabla conserva `caption`, `thead`, `th scope`, contenedor `role="region"` enfocable y la adaptación apilada a 760 px.
 - **ACC-5:** los diálogos son `<dialog>` nativos con `showModal()`, `aria-labelledby`, cierre con Escape y retorno del foco al disparador.
 - **ACC-6:** los formularios usan `<label>` asociados, `aria-invalid` y `aria-describedby` para los errores; el primer campo con error recibe el foco.
+- **ACC-6b:** los selectores de rol del alta y del detalle tienen etiqueta visible y asociada, `aria-invalid` cuando fallan y el error junto al campo. El selector del detalle anuncia el cambio con `aria-live` y el estado «Guardando…».
 - **ACC-7:** los resultados de cada mutación se anuncian en una región `aria-live="polite"` sin duplicar mensajes.
 - **ACC-8:** los botones de editar y borrar tienen nombre accesible y un área de clic de al menos 44 × 44 px.
 - **ACC-9:** el botón de borrar deshabilitado explica el motivo en su nombre accesible y con `title`.
@@ -314,6 +410,7 @@ roles
 - **VIS-2:** «Sistema» usa el mismo tratamiento que el resto de la navegación; el submenú se sangra con una guía vertical y el activo usa `--sidebar-active` y `--sidebar-ink-active`.
 - **VIS-3:** el chevron rota 180° al abrir con una transición corta; con `prefers-reduced-motion` no hay animación.
 - **VIS-4:** el botón «Nuevo rol» usa `.button-action` (`--brand-active`, texto blanco), igual que «Nuevo usuario». El botón de peligro usa `--negative-strong`.
+- **VIS-4b:** los selectores de rol del alta y del detalle usan los mismos estilos de formulario que nombre y correo (`form-input`/`form-field`), con ancho completo y sin desbordar a 390 px.
 - **VIS-5:** la cabecera, la tabla y los diálogos comparten la estructura visual de `/users`: mismo espaciado, radios, bordes y tipografías.
 - **VIS-6:** en escritorio la cabecera queda en una línea; la tabla ocupa el ancho del contenido y no hay paginación.
 - **VIS-7:** a 1024 px se mantiene la barra lateral deslizante de 002; el submenú no provoca scroll horizontal.
@@ -338,7 +435,7 @@ roles
 12. Un `GET`, `PUT` o `DELETE` sobre un id inexistente devuelve `404` con «Rol no encontrado.».
 13. El rol no se puede borrar en cascada ni de forma múltiple; no existe borrado lógico ni restauración.
 14. Después de migrar y sembrar, el usuario id 1 tiene `Administrador` y el resto `Operario`; comprobable en base de datos y en `users_count`.
-15. Una cuenta nueva creada con `POST /api/v1/users` recibe `Operario` si el rol existe; la forma de la respuesta de usuarios no cambia.
+15. El alta de usuario incluye un selector de rol obligatorio y envía `role_id`; sin rol responde `422` con `errors.role_id`.
 16. `users_count` excluye las cuentas con borrado lógico.
 17. Los tests de backend cubren cada fila de la matriz de errores y pasan con `php artisan test --compact`.
 18. `composer run lint`, `composer run types:check` y los tests afectados pasan; `npm run lint`, `npm run typecheck` y `npm run build` pasan.
@@ -346,6 +443,12 @@ roles
 20. No se añaden dependencias ni se hardcodean colores fuera de los tokens.
 21. `php artisan route:list --path=api` muestra las cinco rutas de roles bajo `auth:sanctum`.
 22. El preflight CORS de `PUT /api/v1/roles/{id}` responde con `PUT` en `Access-Control-Allow-Methods` y el navegador no bloquea la edición.
+23. `GET /api/v1/users` devuelve `role` (`id` y `name`) o `null` en cada usuario; el modal de detalle lo usa para preseleccionar el rol.
+24. El selector de rol del detalle muestra el rol actual y, al cambiarlo, envía `PATCH /api/v1/users/{id}` con `{field:"role_id", value:"<id>"}`.
+25. El cambio de rol correcto actualiza la fila y el modal, anuncia «Rol actualizado.» y no rota `remember_token` ni revoca sesiones.
+26. Un rol inexistente en el alta o en la edición devuelve `422` con el mensaje del contrato; el detalle vuelve al valor anterior y muestra el error.
+27. Si `GET /api/v1/roles` falla en `/users`, la tabla de usuarios sigue funcionando y los selectores permiten reintentar la carga.
+28. Los tests existentes de 004 se actualizan para enviar `role_id` en el alta y para cubrir `{field:"role_id", value}` en la edición.
 
 ## Trazabilidad con `prompt.md`
 
@@ -365,13 +468,19 @@ roles
 | Botón de crear en la cabecera, a la derecha | FR-8; VIS-4, VIS-6. |
 | Sin paginación | D-8; FR-9. |
 | Orden del más antiguo al más reciente | D-8; FR-10. |
+| Selector de rol obligatorio en el alta | D-16; contrato `POST /api/v1/users`; FR-25, FR-28. |
+| `role_id` obligatorio en el endpoint de alta | D-16; matriz de errores; FR-25. |
+| Selector de rol en el modal de detalle | D-17; contrato `PATCH /api/v1/users/{id}`; FR-29 a FR-31. |
+| Cambio con `field: "role_id"` y `value` | D-17; contrato de edición; FR-30. |
+| Rol visible en la API de usuarios | D-18; `UserAccountResource`; FR-32. |
+| Actualizar alta y detalle existentes | D-19, D-20; FR-27 a FR-33. |
 
 ## Seguridad
 
 - **SEC-1:** todos los endpoints exigen `auth:sanctum`; sin sesión, `401`.
 - **SEC-2:** las escrituras están protegidas por CSRF de Sanctum; el frontend envía `X-XSRF-TOKEN`.
 - **SEC-3:** validación y normalización en servidor; el cliente no puede saltarse las reglas del Form Request.
-- **SEC-4:** `role_id` no se acepta desde los endpoints de usuarios ni desde el formulario de roles; la asignación es siempre del servidor.
+- **SEC-4:** `role_id` solo se acepta en el alta y la edición de usuarios como campo validado; debe existir en `roles`. No se permite asignación masiva, el formulario de roles no asigna usuarios y un rol inexistente devuelve `422`.
 - **SEC-5:** el nombre es único para evitar roles ambiguos; la comprobación se hace antes de la base de datos y el índice único protege duplicados exactos.
 - **SEC-6:** el borrado es transaccional y comprueba el número de usuarios activos antes de eliminar. La clave foránea evita referencias huérfanas y pone a `null` las de cuentas borradas.
 - **SEC-7:** los errores no exponen SQL, rutas ni clases del modelo; el `404` usa un mensaje propio.
@@ -380,6 +489,9 @@ roles
 - **SEC-10:** mientras no existan permisos, cualquier usuario autenticado puede gestionar roles. La limitación se documenta y se revisará en la feature de autorización.
 - **SEC-11:** los permisos futuros deben usar `role_id`, nunca el nombre editable, para evitar que un renombrado cambie capacidades.
 - **SEC-12:** CORS queda restringido al origen del frontend; se añade `PUT` solo porque la edición lo necesita. No se abre a cualquier origen ni se añaden métodos de más.
+- **SEC-13:** cualquier usuario autenticado puede cambiar el rol de cualquier cuenta, incluida la propia, porque todavía no hay permisos. Es una deuda explícita de esta feature.
+- **SEC-14:** el cambio de rol no concede permisos en esta feature; el rol es una etiqueta y la autorización real se definirá después.
+- **SEC-15:** el catálogo de roles se expone solo a usuarios autenticados y no incluye permisos ni datos sensibles.
 
 ## Supuestos
 
@@ -388,8 +500,9 @@ Si alguno no encaja, se corrige antes de implementar:
 - El usuario administrador es el id 1 en la base de datos existente, tal como indica el prompt.
 - Los roles iniciales se insertan con id 1 y 2; el resto de roles recibe ids autoincrementales.
 - `users.role_id` es nullable para no romper cuentas antiguas ni instalaciones sin roles; en el flujo normal todas las cuentas quedan asignadas.
-- Si se borra el rol id 2 cuando no tiene usuarios, las altas nuevas quedan sin rol. La asignación manual de roles queda para una feature posterior.
+- Si se borra el rol id 2 cuando no tiene usuarios, el alta del panel no puede preseleccionar Operario y el administrador debe elegir otro rol; `CreateNewUser` de Fortify queda con `role_id = null` hasta que se defina una asignación por defecto.
 - `users_count` solo cuenta cuentas activas; las cuentas con borrado lógico no se muestran ni bloquean el borrado.
-- La feature no cambia la forma de `/api/v1/users` ni de `/api/v1/me`.
+- La feature cambia la forma de `/api/v1/users` (añade `role`) y el alta exige `role_id`; no cambia `/api/v1/me`.
+- El alta preselecciona `Operario` si existe, pero no impide elegir otro rol.
 - No se necesita auditoría de cambios de roles.
 - El nombre del rol se muestra tal cual se guarda; no se aplica un formato automático de mayúsculas.

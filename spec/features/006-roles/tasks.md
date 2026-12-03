@@ -10,9 +10,13 @@
 - [x] Confirmar que esta feature asigna rol a los usuarios.
 - [x] Confirmar que borrar un rol con usuarios activos se bloquea con `422`.
 - [x] Confirmar que el rol tiene nombre y descripción.
+- [x] Confirmar el selector de rol obligatorio en el alta de usuario.
+- [x] Confirmar el selector de rol en el modal de detalle con `{field:"role_id", value:"<id>"}`.
+- [ ] Confirmar que el alta permite elegir cualquier rol y que preselecciona Operario si existe.
+- [ ] Confirmar que el detalle permite cambiar el rol de cualquier cuenta, incluida la propia.
 - [ ] Revisar y aprobar el alcance completo de `spec.md` antes de implementar.
 - [ ] Confirmar la numeración 006 y el nombre `006-roles`.
-- [ ] Confirmar el tratamiento del rol por defecto si se borra el rol id 2 (nuevas altas con `role_id = null`).
+- [ ] Confirmar el tratamiento del rol por defecto si se borra el rol id 2 (el alta no preselecciona Operario y `CreateNewUser` queda con `role_id = null`).
 - [ ] Confirmar que no se protegen los roles iniciales de forma especial.
 - [ ] Confirmar que el rol real no se muestra todavía en la barra superior ni en `/api/v1/me`.
 
@@ -36,9 +40,7 @@
 - [ ] Invocar `RoleSeeder` desde `DatabaseSeeder` antes de los seeders de usuarios.
 - [ ] Asignar `Administrador` en `AdminUserSeeder`.
 - [ ] Asignar `Operario` en `DemoUsersSeeder`.
-- [ ] Asignar `Operario` en `UserController@store` si el rol existe.
 - [ ] Asignar `Operario` en `CreateNewUser` de Fortify si el rol existe.
-- [ ] Comprobar que `StoreUserRequest` sigue sin aceptar `role_id`.
 - [ ] Ejecutar el seeder dos veces y comprobar que no duplica ni pisa nombres editados.
 
 ## 4. Backend · API de roles
@@ -59,7 +61,20 @@
 - [ ] Revisar que las rutas existentes de `/login`, `/me`, `/logout` y `/users` no cambian.
 - [ ] Ejecutar `php artisan route:list --path=api` y confirmar las cinco rutas.
 
-## 5. Backend · tests
+## 5. Backend · contrato de usuarios
+
+- [ ] Añadir `role_id` obligatorio, entero y existente a `StoreUserRequest`.
+- [ ] Asignar `role_id` en `UserController@store` y cargar la relación `role` antes de responder.
+- [ ] Añadir `role` a `UserAccountResource`.
+- [ ] Cargar `role` con `with('role')` en `UserController@index`.
+- [ ] Añadir `role_id` a las reglas de `UpdateUserRequest` y normalizar `{ field: "role_id", value: "<id>" }`.
+- [ ] Permitir `role_id` directo en la edición y actualizar el mensaje de `field` a «name, email o role_id».
+- [ ] Actualizar `UserController@update` para guardar `role_id` y cargar `role` en la respuesta.
+- [ ] Confirmar que el cambio de rol no rota `remember_token` ni revoca sesiones.
+- [ ] Mantener el envío de credenciales y `email_sent` en el alta.
+- [ ] Actualizar el contrato documentado y los ejemplos de `/api/v1/users`.
+
+## 6. Backend · tests
 
 - [ ] Añadir `ListRolesTest`: `401`, `200`, roles base, orden, `users_count`, descripción, fechas ISO y ausencia de paginación.
 - [ ] Añadir `CreateRoleTest`: `401`, `201`, normalización, descripción opcional/nula, nombre vacío/no textual/> 100/duplicado exacto/duplicado con mayúsculas, descripción no textual/> 255 y `users_count` 0.
@@ -67,12 +82,17 @@
 - [ ] Añadir `UpdateRoleTest`: `401`, `404`, nombre y descripción, descripción nula/ausente, normalización, todas las validaciones, duplicado propio/ajeno, campos internos y preflight CORS de `PUT`.
 - [ ] Añadir `DeleteRoleTest`: `401`, `204`, desaparición de la fila, `404`, bloqueo con usuario activo `422`, usuario con borrado lógico, doble borrado y ausencia de `deleted_at`.
 - [ ] Añadir `RoleSeederTest`: dos roles, idempotencia, ids 1 y 2 y nombre editado intacto.
-- [ ] Añadir `UserRoleAssignmentTest`: administrador local, 35 demo, alta nueva con Operario, registro de Fortify con Operario, `role_id` no aceptado desde el cliente y estado `withRole`.
+- [ ] Añadir `UserRoleAssignmentTest`: administrador local, 35 demo, alta con el rol enviado, rol inexistente `422`, registro de Fortify con Operario y estado `withRole`.
+- [ ] Actualizar `ListUsersTest`: cada usuario incluye `role` (`id` y `name`) o `null`.
+- [ ] Actualizar `CreateUserTest`: `role_id` obligatorio, entero y existente; respuesta con `role`; el alta sin rol falla `422`.
+- [ ] Actualizar `UpdateUserTest`: `{field:"role_id", value:"<id>"}`, `role_id` directo, rol inexistente, valor no numérico, mismo rol y respuesta con `role`.
+- [ ] Actualizar cualquier test que consuma `UserAccountResource` por el nuevo campo `role`.
 - [ ] Comprobar manualmente el backfill de la migración en una base con usuarios previos.
 - [ ] Ejecutar `php artisan test --compact tests/Feature/Api/V1/Roles`.
+- [ ] Ejecutar `php artisan test --compact tests/Feature/Api/V1/Users`.
 - [ ] Ejecutar la suite completa y corregir cualquier regresión en usuarios, login o recuperación.
 
-## 6. Backend · cierre
+## 7. Backend · cierre
 
 - [ ] Ejecutar `vendor/bin/pint --dirty --format agent`.
 - [ ] Ejecutar `composer run types:check`.
@@ -81,16 +101,19 @@
 - [ ] Confirmar que no se añadieron dependencias de Composer.
 - [ ] Confirmar que `PATCH` sigue permitido en CORS además de `PUT`.
 
-## 7. Frontend · capa de datos
+## 8. Frontend · capa de datos
 
 - [ ] Crear `lib/roles.ts` con los tipos `Role` y `RoleInput`.
 - [ ] Implementar `listRoles`, `getRole`, `createRole`, `updateRole` y `deleteRole`.
 - [ ] Convertir `snake_case` a `camelCase` solo en `lib/roles.ts`.
 - [ ] Reutilizar `apiFetch` y `apiWrite` sin duplicar el manejo de CSRF y `419`.
+- [ ] Añadir `role` a `DirectoryUser` y `ApiUser` en `lib/users.ts`.
+- [ ] Añadir `roleId` a `CreateUserInput` y enviarlo como `role_id` en `createUser`.
+- [ ] Ampliar `EditableUserField` con `role_id` y permitir `updateUserField(id, "role_id", value)`.
 - [ ] Confirmar que ningún componente conoce rutas de Laravel ni `snake_case`.
 - [ ] Confirmar que no se usan datos simulados de `frontend/data/`.
 
-## 8. Frontend · barra lateral
+## 9. Frontend · barra lateral
 
 - [ ] Cambiar `AppSidebar` para renderizar «Dashboard» y «Sistema».
 - [ ] Implementar «Sistema» como botón con `aria-expanded` y `aria-controls`, no como enlace.
@@ -101,7 +124,7 @@
 - [ ] Añadir el icono `edit` a `Icon.tsx` para el botón de edición.
 - [ ] Comprobar la navegación por teclado y el foco visible.
 
-## 9. Frontend · pantalla de roles
+## 10. Frontend · pantalla de roles
 
 - [ ] Crear `app/(app)/(shell)/roles/page.tsx` como Server Component con metadatos «Roles».
 - [ ] Crear `RolesScreen` con carga, `AbortController`, estados `loading`/`ready`/`error` y sesión expirada.
@@ -114,7 +137,25 @@
 - [ ] Implementar la sesión expirada con enlace a `/login?next=%2Froles`.
 - [ ] Recargar la lista tras cada mutación y mantener el orden de la API.
 
-## 10. Frontend · alta, edición y borrado
+## 11. Frontend · usuarios con rol
+
+- [ ] Añadir a `UsersScreen` el estado `roles`, `rolesState` y `rolesError`.
+- [ ] Cargar `GET /api/v1/roles` al montar, en paralelo con los usuarios y con `AbortController`.
+- [ ] Tratar `401` del catálogo como sesión expirada y permitir reintentar un error sin bloquear la tabla.
+- [ ] Pasar roles, estado, error y `retryRoles` a `UserCreateDialog` y `UserDetailDialog`.
+- [ ] Crear `RoleSelect` reutilizable con etiqueta, opción vacía, carga, error, reintento y `aria-invalid`.
+- [ ] Añadir el selector de rol obligatorio a `UserCreateDialog`.
+- [ ] Preseleccionar `Operario` si existe; si no, dejar el selector vacío.
+- [ ] Enviar `roleId` numérico en el alta y mostrar `errors.role_id` bajo el campo.
+- [ ] Añadir la fila «Rol» con `RoleSelect` a `UserDetailDialog`.
+- [ ] Mostrar el rol actual o «Sin rol» y deshabilitar el selector mientras guarda o mientras el catálogo no está listo.
+- [ ] Enviar `PATCH` con `{field:"role_id", value:"<id>"}` al cambiar el selector.
+- [ ] En error, volver al rol anterior, mostrar el mensaje y no cerrar el modal.
+- [ ] Actualizar la fila y el `detailUser` con el `role` devuelto por la API.
+- [ ] Anunciar «Rol actualizado.» y añadir el caso al toast existente.
+- [ ] Mantener los tratamientos de `401`, `404` y `419` de la pantalla de usuarios.
+
+## 12. Frontend · alta, edición y borrado de roles
 
 - [ ] Crear `RoleDialog` con `<dialog>` nativo, `showModal()` y foco inicial.
 - [ ] Añadir campos nombre (máximo 100) y descripción (máximo 255) con etiquetas y ayudas.
@@ -128,7 +169,7 @@
 - [ ] Manejar `419` con el reintento único de `apiWrite`.
 - [ ] Mostrar el toast y la región `aria-live` tras alta, edición y borrado.
 
-## 11. Frontend · componentes compartidos
+## 13. Frontend · componentes compartidos
 
 - [ ] Mover `ConfirmDialog` a `components/ui/ConfirmDialog.tsx`.
 - [ ] Mover `UserToast` a `components/ui/Toast.tsx` y exportar `Toast`.
@@ -136,12 +177,14 @@
 - [ ] Confirmar que el comportamiento del toast y del diálogo no cambia.
 - [ ] Confirmar que no hay componentes duplicados para roles.
 
-## 12. Frontend · estilos, accesibilidad y responsive
+## 14. Frontend · estilos, accesibilidad y responsive
 
 - [ ] Añadir estilos del botón desplegable, chevron y submenú con tokens existentes.
 - [ ] Añadir estilos de la tabla de roles y de la descripción vacía.
+- [ ] Añadir estilos `role-select` para los selectores de alta y detalle reutilizando los campos de formulario.
 - [ ] Extender los selectores responsive de `.users-table` a `.roles-table`.
 - [ ] Aplicar el ancho completo al botón «Nuevo rol» a 520 px.
+- [ ] Comprobar que los selectores de rol no desbordan a 390 px.
 - [ ] Revisar `aria-live`, `aria-invalid`, `aria-describedby` y foco al primer error.
 - [ ] Revisar nombres accesibles y áreas de clic de 44 × 44 px.
 - [ ] Confirmar contraste en claro y oscuro.
@@ -150,15 +193,18 @@
 - [ ] Comprobar 1440, 1024, 760 y 390 px.
 - [ ] Comprobar navegación completa por teclado y con lector de pantalla.
 
-## 13. Verificación final
+## 15. Verificación final
 
 - [ ] `npm run lint`.
 - [ ] `npm run typecheck`.
 - [ ] `npm run build` con Node 22 LTS.
 - [ ] Flujo completo manual contra la API local: listar, crear, editar, borrar y bloqueo por usuarios.
-- [ ] Comprobar que el preflight CORS de `PUT` no bloquea la edición en el navegador.
+- [ ] Comprobar el preflight CORS de `PUT` no bloquea la edición y que `PATCH` sigue permitido.
 - [ ] Comprobar el backfill del usuario id 1 y del resto.
-- [ ] Comprobar que un alta nueva recibe Operario.
+- [ ] Comprobar que el alta de usuario exige rol, preselecciona Operario y envía `role_id`.
+- [ ] Comprobar que el detalle cambia el rol con `{field:"role_id", value:"<id>"}` y muestra el toast.
+- [ ] Comprobar el `422` de rol inexistente y la reversión del selector.
+- [ ] Comprobar que un fallo de `/api/v1/roles` no bloquea la tabla de usuarios y permite reintentar.
 - [ ] Comprobar que no se añadieron dependencias.
 - [ ] Revisar `git status` y que no se hayan tocado `frontend/samples/`, `spec_template/` ni `/demo`.
 - [ ] Actualizar `spec/README.md` y `spec/constitution/roadmap.md` al terminar.

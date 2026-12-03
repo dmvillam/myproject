@@ -1,5 +1,7 @@
 # Plan técnico · 004 Gestión de usuarios
 
+> **Modificado por 006:** el alta pasa a exigir `role_id`, `UserAccountResource` incluye `role` y el detalle permite cambiar el rol con `{field:"role_id", value:"<id>"}`. Ver [`../006-roles/plan.md`](../006-roles/plan.md).
+>
 > Implementado según este plan. Se conserva como referencia técnica.
 >
 > Base: `spec/features/004-gestion-usuarios/spec.md`. Respeta la constitución: API REST versionada, Eloquent API Resources, controladores finos, Form Requests, tests con factories, sin dependencias nuevas.

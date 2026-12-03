@@ -8,11 +8,13 @@
 
 1. Crear el modelo `Role`, su migración, factory y seeder, y añadir `role_id` a `users` con backfill.
 2. Exponer el CRUD de roles en `/api/v1` con validación por Form Request y respuestas con `RoleResource`.
-3. Asignar `Administrador` al usuario id 1 y `Operario` al resto; las altas nuevas reciben `Operario` desde el controlador de usuarios existente.
-4. Convertir la entrada plana «Usuarios» de la barra lateral en la divulgación «Sistema» con dos enlaces.
-5. Construir `/roles` con un contenedor cliente: listado, alta, edición y borrado individual con confirmación.
-6. Reutilizar el diálogo de confirmación y el toast existentes, sin duplicar componentes.
-7. Cerrar con tests de cada error del contrato, Pint, PHPStan, PHPUnit, lint, typecheck y build.
+3. Asignar `Administrador` al usuario id 1 y `Operario` al resto; el alta del panel exige `role_id` y el registro de Fortify sigue asignando `Operario`.
+4. Ampliar `POST /api/v1/users` con `role_id` obligatorio y `PATCH /api/v1/users/{id}` con `{ field: "role_id", value: "<id>" }`; incluir `role` en `UserAccountResource`.
+5. Convertir la entrada plana «Usuarios» de la barra lateral en la divulgación «Sistema» con dos enlaces.
+6. Construir `/roles` con un contenedor cliente: listado, alta, edición y borrado individual con confirmación.
+7. Añadir el selector de rol al alta y al detalle de usuario, cargando el catálogo desde `/api/v1/roles`.
+8. Reutilizar el diálogo de confirmación y el toast existentes, sin duplicar componentes.
+9. Cerrar con tests de cada error del contrato, Pint, PHPStan, PHPUnit, lint, typecheck y build.
 
 ## Decisiones
 
@@ -23,7 +25,7 @@
 | Orden | `Role::query()->orderBy('id')`. | D-8: del más antiguo al más reciente. |
 | Paginación | Ninguna. | El catálogo de roles es pequeño y el prompt lo excluye. |
 | Borrado | Físico, en transacción, con comprobación de usuarios activos. | D-5; sin `SoftDeletes`. |
-| Rol por defecto | Constante `Role::OPERATOR_ID = 2`; el alta de usuarios lo asigna si existe. | D-4, D-10; no se acepta rol desde el cliente. |
+| Rol por defecto | Constantes `Role::ADMINISTRATOR_ID = 1` y `Role::OPERATOR_ID = 2`; backfill, seeders y Fortify las usan. El alta del panel exige `role_id` y no aplica un valor por defecto en servidor. | D-4, D-10; el formulario preselecciona Operario, pero el cliente debe enviar el rol elegido. |
 | Backfill | Migración con `DB::table('users')` después de añadir `role_id`. | Garantiza la asignación en instalaciones existentes sin depender de `db:seed`. |
 | Roles base | Insertados en la migración con id 1 y 2 y repetidos con `insertOrIgnore` en `RoleSeeder`. | Instalación nueva y `db:seed` idempotente sin pisar nombres editados. |
 | Nombre único | `Rule::unique` exacto + comprobación `LOWER(name)` en `after()`. | MySQL ya compara sin distinguir mayúsculas; SQLite no. |
@@ -38,7 +40,10 @@
 | Estado del submenú | Abierto por defecto si la ruta es `/users` o `/roles`; se puede plegar. | D-1, FR-3. |
 | Toast y confirmación | Extraer `ConfirmDialog` y `UserToast` a `components/ui/` y actualizar imports de 004. | Reutilización sin duplicar; cambio sin comportamiento. |
 | Icono de editar | Añadir `edit` al mapa de `Icon.tsx`. | No hay icono de lápiz y no se añaden librerías. |
-| CSS | Reutilizar estructura de `.users-page`, `.users-head`, `.table-wrapper` y `.user-dialog`; añadir solo lo específico de roles y del submenú. | Evita duplicar estilos y mantiene la coherencia visual. |
+| Alta con rol | `StoreUserRequest` exige `role_id` entero y existente; `UserCreateDialog` añade un `<select>` obligatorio. | D-16; evita cuentas sin rol. |
+| Detalle con rol | `UserAccountResource` incluye `role`; `UserDetailDialog` añade un `<select>` que guarda con `{field,value}`. | D-17, D-18; cambio inmediato sin botón extra. |
+| Catálogo en usuarios | `UsersScreen` carga `GET /api/v1/roles` en paralelo y comparte el resultado con los dos diálogos. | D-19; evita dos cargas y permite reintentar. |
+| CSS | Reutilizar estructura de `.users-page`, `.users-head`, `.table-wrapper` y `.user-dialog`; añadir solo lo específico de roles, selectores y submenú. | Evita duplicar estilos y mantiene la coherencia visual. |
 
 ### Alternativas descartadas
 
@@ -60,12 +65,16 @@ backend/
 ├── app/
 │   ├── Http/
 │   │   ├── Controllers/Api/V1/
-│   │   │   └── RoleController.php              ← nuevo
+│   │   │   ├── RoleController.php              ← nuevo
+│   │   │   └── UserController.php              ← role_id en alta/edición
 │   │   ├── Requests/Api/V1/
 │   │   │   ├── StoreRoleRequest.php            ← nuevo
-│   │   │   └── UpdateRoleRequest.php           ← nuevo
+│   │   │   ├── UpdateRoleRequest.php           ← nuevo
+│   │   │   ├── StoreUserRequest.php            ← exige role_id
+│   │   │   └── UpdateUserRequest.php           ← field role_id
 │   │   └── Resources/
-│   │       └── RoleResource.php                ← nuevo
+│   │       ├── RoleResource.php                ← nuevo
+│   │       └── UserAccountResource.php         ← añade role
 │   ├── Actions/Fortify/
 │   │   └── CreateNewUser.php                   ← asigna Operario
 │   └── Models/
@@ -85,14 +94,19 @@ backend/
 │       └── DatabaseSeeder.php                  ← invoca RoleSeeder
 ├── config/cors.php                             ← añade PUT
 ├── routes/api.php                              ← cinco rutas nuevas
-└── tests/Feature/Api/V1/Roles/
-    ├── ListRolesTest.php                       ← nuevo
-    ├── CreateRoleTest.php                      ← nuevo
-    ├── ShowRoleTest.php                        ← nuevo
-    ├── UpdateRoleTest.php                      ← nuevo
-    ├── DeleteRoleTest.php                      ← nuevo
-    ├── RoleSeederTest.php                      ← nuevo
-    └── UserRoleAssignmentTest.php              ← nuevo
+└── tests/Feature/Api/V1/
+    ├── Roles/
+    │   ├── ListRolesTest.php                   ← nuevo
+    │   ├── CreateRoleTest.php                  ← nuevo
+    │   ├── ShowRoleTest.php                    ← nuevo
+    │   ├── UpdateRoleTest.php                  ← nuevo
+    │   ├── DeleteRoleTest.php                  ← nuevo
+    │   ├── RoleSeederTest.php                  ← nuevo
+    │   └── UserRoleAssignmentTest.php          ← nuevo
+    └── Users/                                  ← tests actualizados
+        ├── ListUsersTest.php
+        ├── CreateUserTest.php
+        └── UpdateUserTest.php
 ```
 
 Todos los archivos se crean con `php artisan make:` y `--no-interaction`, salvo los cambios en archivos existentes.
@@ -216,7 +230,7 @@ public function role(): BelongsTo
 ```
 
 - El resto de casts, `SoftDeletes`, passkeys y notificaciones no cambian.
-- `role_id` se asigna explícitamente en servidor; no se añade a los campos aceptados por `StoreUserRequest`/`UpdateUserRequest`.
+- `role_id` se asigna desde los campos validados de `StoreUserRequest`/`UpdateUserRequest`; no se acepta en el formulario de roles ni por asignación masiva.
 
 ### `RoleController`
 
@@ -374,17 +388,122 @@ if ($query->exists()) {
 - `AdminUserSeeder` añade `'role_id' => Role::ADMINISTRATOR_ID` al `updateOrCreate` del administrador local.
 - `DemoUsersSeeder` añade `'role_id' => Role::OPERATOR_ID` a cada `firstOrCreate`.
 - `CreateNewUser` de Fortify asigna `Role::OPERATOR_ID` al registrar una cuenta, para que la vía de registro del starter kit no deje usuarios sin rol.
-- `UserController@store` asigna el rol por defecto después de validar y antes de guardar:
+- El alta del panel exige el rol; no aplica un valor por defecto en servidor.
+
+### Integración con el contrato de usuarios
+
+#### `StoreUserRequest`
+
+Añadir:
 
 ```php
-$user->role_id = Role::query()
-    ->whereKey(Role::OPERATOR_ID)
-    ->value('id');
+'role_id' => ['required', 'integer', 'exists:roles,id'],
 ```
 
-- Si el rol id 2 no existe, `role_id` queda `null`; el alta no falla (D-4, supuestos de la spec).
-- `StoreUserRequest` no acepta `role_id`: si llega, se ignora porque solo se usan los campos validados.
-- `UserAccountResource` no cambia; no se expone el rol en `/api/v1/users` en esta feature.
+Mensajes:
+
+```php
+'role_id.required' => 'El rol es obligatorio.',
+'role_id.integer' => 'El rol debe ser un número entero.',
+'role_id.exists' => 'El rol seleccionado no existe.',
+```
+
+`UserController@store` asigna el rol validado y carga la relación para la respuesta:
+
+```php
+/** @var array{name: string, email: string, role_id: int} $data */
+$data = $request->validated();
+
+$user = new User;
+$user->name = $data['name'];
+$user->email = $data['email'];
+$user->role_id = $data['role_id'];
+$user->password = Str::password(16);
+$user->forceFill(['email_verified_at' => now()]);
+$user->save();
+$user->load('role');
+```
+
+- El `password` generado y el envío por correo no cambian.
+- La respuesta `201` mantiene `email_sent` y añade `role` dentro de `user`.
+- Si `role_id` no existe, el `422` se produce antes de crear la cuenta.
+
+#### `UpdateUserRequest`
+
+Añadir la regla canónica y la normalización de la notación de un campo:
+
+```php
+'role_id' => ['sometimes', 'required', 'integer', 'exists:roles,id'],
+```
+
+Mensajes:
+
+```php
+'role_id.required' => 'El rol es obligatorio.',
+'role_id.integer' => 'El rol debe ser un número entero.',
+'role_id.exists' => 'El rol seleccionado no existe.',
+```
+
+En `prepareForValidation()`:
+
+```php
+if ($this->input('field') === 'role_id' && $this->has('value')) {
+    $value = $this->input('value');
+
+    if (is_int($value) || (is_string($value) && ctype_digit($value))) {
+        $this->merge(['role_id' => (int) $value]);
+    }
+}
+```
+
+En `after()`:
+
+- `field` admite `name`, `email` y `role_id`.
+- Si falta `value`, error `value` → «El valor es obligatorio.».
+- Para `field: "role_id"`, si `value` no es entero ni cadena numérica, error `value` → «El rol debe ser un número entero.».
+- La comprobación existente de que `value` es texto se limita a `name`/`email`; para `role_id` se acepta entero o cadena numérica.
+- La existencia del rol la valida la regla `role_id.exists` y el mensaje se publica bajo `role_id`.
+- El chequeo de «No hay cambios que guardar.» incluye `role_id`.
+- El mensaje de `field` pasa a: «El campo debe ser name, email o role_id.».
+- No se toca la normalización existente de `name` y `email`.
+
+`UserController@update`:
+
+```php
+$data = $request->validated();
+$passwordChanged = array_key_exists('password', $data);
+
+$user->fill($data);
+// ...
+$user->save();
+$user->load('role');
+```
+
+- El cambio de rol no modifica `remember_token` ni revoca sesiones.
+- El cambio de contraseña conserva su comportamiento actual.
+
+#### `UserAccountResource`
+
+Añadir:
+
+```php
+'role' => $this->role ? [
+    'id' => $this->role->id,
+    'name' => $this->role->name,
+] : null,
+```
+
+- `UserController@index` añade `with('role')` antes de paginar.
+- `store` y `update` cargan la relación antes de responder.
+- El recurso siempre devuelve `role`; no se expone la relación completa.
+
+#### Tests de usuarios que cambian
+
+- `ListUsersTest`: cada usuario incluye `role` y no hay N+1.
+- `CreateUserTest`: todas las altas envían `role_id`; se añaden los errores de rol obligatorio, no entero e inexistente; la respuesta incluye `role`.
+- `UpdateUserTest`: se añaden cambios con `{field:"role_id", value:"<id>"}`, `role_id` directo, rol inexistente, valor no numérico, mismo rol y respuesta con `role`.
+- Cualquier test que consuma `UserAccountResource` (por ejemplo, los de listado y edición): actualizar la forma esperada.
+- `UserRoleAssignmentTest`: el alta del panel exige rol; `CreateNewUser` sigue asignando Operario.
 
 ### Seeders y factory
 
@@ -443,7 +562,8 @@ Convenciones: `RefreshDatabase`, `Tests\TestCase`, autenticación con `$this->ac
 | `UpdateRoleTest` | `401`; `404`; actualiza nombre y descripción; `description: null` la vacía; `description` ausente la vacía; normalización; nombre vacío/no textual/> 100; duplicado de otro rol; mismo nombre propio; descripción > 255; no se puede cambiar `id`; respuesta sin campos internos; preflight CORS de `PUT` con `Access-Control-Allow-Methods` correcto. |
 | `DeleteRoleTest` | `401`; `204` y la fila desaparece; `404`; rol con usuario activo `422` con `errors.role` y sin borrar; rol solo con usuario con borrado lógico se borra y deja `role_id = null`; no hay `deleted_at`; borrar dos veces devuelve `404`; no existe borrado múltiple. |
 | `RoleSeederTest` | Crea los dos roles; idempotente; no pisa un nombre editado; ids 1 y 2; `DatabaseSeeder` los deja disponibles. |
-| `UserRoleAssignmentTest` | El administrador local sembrado recibe Administrador; los 35 demo reciben Operario; `POST /api/v1/users` asigna Operario; el registro de Fortify asigna Operario; no se acepta `role_id` desde el cliente; `UserFactory::withRole` funciona. El backfill de la migración se comprueba manualmente en una base con usuarios previos. |
+| `UserRoleAssignmentTest` | El administrador local sembrado recibe Administrador; los 35 demo reciben Operario; el alta del panel exige `role_id` y asigna el rol enviado; un `role_id` inexistente devuelve `422`; el registro de Fortify asigna Operario; `UserFactory::withRole` funciona. El backfill de la migración se comprueba manualmente en una base con usuarios previos. |
+| Tests de usuarios de 004 | Actualizar `ListUsersTest`, `CreateUserTest` y `UpdateUserTest` para el nuevo campo `role` y el `role_id` obligatorio; añadir el caso `{field:"role_id", value:"<id>"}`, el rol inexistente y el valor no numérico. |
 
 Cerrar con:
 
@@ -470,7 +590,10 @@ frontend/
 │   │   ├── ConfirmDialog.tsx                    ← movido desde users
 │   │   └── Toast.tsx                            ← movido desde users/UserToast
 │   ├── users/
-│   │   └── UsersScreen.tsx                      ← imports de ui/ y UserToast eliminado
+│   │   ├── UsersScreen.tsx                      ← imports de ui/, carga roles
+│   │   ├── UserCreateDialog.tsx                 ← selector de rol obligatorio
+│   │   ├── UserDetailDialog.tsx                 ← selector de rol editable
+│   │   └── RoleSelect.tsx                       ← nuevo: selector reutilizable
 │   └── roles/
 │       ├── RolesScreen.tsx                      ← nuevo: estado, fetch, mutaciones
 │       ├── RolesHeader.tsx                      ← nuevo
@@ -478,7 +601,8 @@ frontend/
 │       ├── RoleRow.tsx                          ← nuevo
 │       └── RoleDialog.tsx                       ← nuevo: alta y edición
 ├── lib/
-│   └── roles.ts                                 ← nuevo: tipos y llamadas
+│   ├── roles.ts                                 ← nuevo: tipos y llamadas
+│   └── users.ts                                 ← role en DirectoryUser y role_id
 └── app/globals.css                              ← submenú, tabla y formularios
 ```
 
@@ -511,6 +635,33 @@ Funciones:
 - `deleteRole(id: number): Promise<void>`.
 
 Todas las escrituras usan `apiWrite` y las lecturas `apiFetch`; la conversión `snake_case` → `camelCase` se hace solo en este módulo. La UI nunca ve `snake_case` ni rutas de Laravel.
+
+### Integración con usuarios (`lib/users.ts`)
+
+- Añadir a `DirectoryUser`:
+
+```ts
+export type UserRole = {
+  id: number;
+  name: string;
+};
+
+export type DirectoryUser = {
+  id: number;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  role: UserRole | null;
+  createdAt: string;
+  updatedAt: string;
+};
+```
+
+- Añadir `role: { id: number; name: string } | null` a `ApiUser` y mapearlo en `mapUser`.
+- Añadir `roleId: number` a `CreateUserInput` y enviarlo como `role_id` en `createUser`.
+- Ampliar `EditableUserField` a `"name" | "email" | "role_id"` para que `updateUserField` pueda enviar `{ field: "role_id", value: String(roleId) }`.
+- Mantener `updateUser` con `name`, `email` y `password`; no hace falta un método nuevo para el rol.
+- La respuesta de alta y edición se mapea con el mismo `mapUser`, así que el rol llega al estado sin código extra.
 
 ### `RolesScreen`
 
@@ -628,6 +779,61 @@ Render:
 - Éxito: el padre cierra, recarga y anuncia; no se muestra una pantalla de confirmación separada porque el cambio es inmediato en la tabla.
 - Escape cancela; si está guardando, no cierra.
 
+### Integración de usuarios
+
+`UsersScreen` carga el catálogo de roles una vez y lo comparte con los dos diálogos:
+
+```ts
+type RolesState = "loading" | "ready" | "error";
+
+const [roles, setRoles] = useState<Role[]>([]);
+const [rolesState, setRolesState] = useState<RolesState>("loading");
+const [rolesError, setRolesError] = useState<string | null>(null);
+```
+
+- `useEffect` al montar llama a `listRoles()` con `AbortController`.
+- `401` → `sessionExpired`.
+- Error → `rolesState = "error"` y `rolesError`; la tabla de usuarios sigue funcionando.
+- `retryRoles()` vuelve a pedir el catálogo.
+- Pasa `roles`, `rolesState`, `rolesError` y `retryRoles` a `UserCreateDialog` y `UserDetailDialog`.
+
+`RoleSelect` (nuevo, en `components/users/`):
+
+- Props: `id`, `label`, `value: number | null`, `roles`, `state`, `disabled`, `error`, `onChange`, `onRetry`.
+- Renderiza un `<label>` asociado y un `<select>`. En el alta la opción vacía es «Selecciona un rol»; en el detalle solo aparece «Sin rol» cuando el usuario no tiene rol, porque el cambio exige un rol válido.
+- Mientras `state === "loading"`, muestra «Cargando roles…» y deshabilita el control.
+- Si `state === "error"`, muestra el mensaje y un botón «Reintentar»; el control queda deshabilitado.
+- Si `error`, aplica `aria-invalid` y `aria-describedby`.
+- No conoce `role_id` ni rutas de Laravel; recibe ids y nombres ya mapeados.
+
+`UserCreateDialog`:
+
+- Añade `roles`, `rolesState`, `rolesError` y `onRetryRoles`.
+- Nuevo campo «Rol» con `RoleSelect`; es obligatorio.
+- Preselecciona el rol cuyo nombre sea «Operario» si existe; si no, queda vacío.
+- `roleId` local como `string`; se valida que no esté vacío y se envía como número en `roleId`.
+- Los errores de la API `errors.role_id` se muestran bajo el selector; el foco va al primer error.
+- El botón de envío se deshabilita mientras los roles no están listos o no hay rol seleccionado.
+
+`UserDetailDialog`:
+
+- Añade las mismas props de roles y un estado local `roleSaving` y `roleError`.
+- Nueva fila «Rol» con `RoleSelect`, usando `user.role?.id ?? null`.
+- Al cambiar:
+  1. `setRoleSaving(true)` y limpiar el error.
+  2. `await onUpdate(user.id, "role_id", String(roleId))`.
+  3. El padre actualiza la fila, el `detailUser` y anuncia «Rol actualizado.».
+  4. En error, el selector vuelve al valor anterior y no se cierra el modal. `roleError` se obtiene de `errors.value[0]`, `errors.role_id[0]` o `getErrorMessage`.
+- `onUpdate` ya devuelve `Promise<void>`; el tipo `EditableUserField` incluye `role_id`.
+- No se usa `InlineEdit` para el rol: es un selector, no un campo de texto.
+- Si el usuario no tiene rol, el selector muestra «Sin rol» y permite asignar uno.
+
+`saveUserField` en `UsersScreen`:
+
+- Al recibir la respuesta de `updateUserField`, actualiza la fila y el detalle con el usuario devuelto (incluido `role`).
+- Añade el aviso «Rol actualizado.» cuando `field === "role_id"`.
+- Mantiene el tratamiento de `401`, `404` y errores de validación existente.
+
 ### Barra lateral
 
 `AppSidebar` deja de usar un array plano y renderiza explícitamente:
@@ -703,6 +909,8 @@ Añadir en `globals.css`:
 - `.roles-table .col-actions`: ancho 96 px.
 - `.roles-table .icon-button`: 44 × 44 px para cumplir el área de clic mínima, aunque el `.icon-button` general sea de 36 px.
 - `.roles-description-empty`: color `--ink-muted`.
+- `.role-select` y `.role-select select`: reutilizan `form-field`/`form-input`; ancho completo, altura de control y foco visibles.
+- `.role-select-status`: texto de ayuda/error; no usa colores fuera de los tokens.
 - Ajustes responsive:
   - A 760 px, extender los selectores de `.users-table` para incluir `.roles-table` (layout apilado, `data-label`, cabecera oculta).
   - A 520 px, `.roles-head-actions .button-action` a ancho completo, igual que usuarios.
@@ -723,6 +931,7 @@ Backend:
 vendor/bin/pint --dirty --format agent
 composer run types:check
 php artisan test --compact tests/Feature/Api/V1/Roles
+php artisan test --compact tests/Feature/Api/V1/Users
 composer run test
 php artisan route:list --path=api
 ```
@@ -747,33 +956,38 @@ Pruebas manuales contra la API local:
 8. Vaciar la descripción con `PUT` y comprobar que vuelve a «—».
 9. Intentar borrar un rol con usuarios: botón deshabilitado y API `422` si se fuerza la petición.
 10. Crear un rol sin usuarios y borrarlo; comprobar el `204`, el toast y que desaparece.
-11. Crear un usuario con la pantalla de 004 y comprobar que recibe Operario y que `users_count` sube al recargar `/roles`.
-12. 1440, 1024, 760 y 390 px; tema claro y oscuro; teclado y lector de pantalla.
-13. DevTools: las llamadas son solo a `/api/v1/roles`, `/api/v1/me`, `/sanctum/csrf-cookie` y, si se prueba el alta, `/api/v1/users`; ninguna ruta de Laravel hardcodeada fuera de `env.ts`. La edición con `PUT` no muestra errores de CORS.
+11. Crear un usuario con la pantalla de 004 y comprobar que el selector de rol es obligatorio, que se envía `role_id`, que la respuesta incluye `role` y que `users_count` sube al recargar `/roles`.
+12. Abrir el detalle de un usuario, cambiar el rol y comprobar el `PATCH` con `{field:"role_id", value:"<id>"}`, el toast «Rol actualizado.» y la nueva asignación en la API.
+13. Forzar un rol inexistente en el alta y en el detalle; comprobar el `422`, el mensaje y que el detalle vuelve al valor anterior.
+14. Simular un fallo de `GET /api/v1/roles` en `/users`; la tabla debe seguir funcionando y los selectores deben permitir reintentar.
+15. 1440, 1024, 760 y 390 px; tema claro y oscuro; teclado y lector de pantalla.
+16. DevTools: las llamadas son solo a `/api/v1/roles`, `/api/v1/me`, `/sanctum/csrf-cookie` y `/api/v1/users`; ninguna ruta de Laravel hardcodeada fuera de `env.ts`. La edición con `PUT` no muestra errores de CORS.
 
 Al cerrar: actualizar `spec/README.md`, `spec/constitution/roadmap.md` y marcar `tasks.md`.
 
 ## Orden de implementación
 
 1. Migraciones, modelo `Role`, relación y `role_id` en `User`; backfill.
-2. Factory, `RoleSeeder`, asignación en `AdminUserSeeder` y `DemoUsersSeeder`.
-3. `RoleResource`, Form Requests, `RoleController` y rutas.
+2. Factory, `RoleSeeder`, asignación en `AdminUserSeeder`, `DemoUsersSeeder` y `CreateNewUser`.
+3. `RoleResource`, Form Requests, `RoleController` y rutas de roles.
 4. Tests de listado, alta, detalle, edición, borrado, seeder y asignación.
-5. Asignación de Operario en `UserController@store` y su test.
-6. Pint, PHPStan y suite de backend.
-7. `lib/roles.ts` y los tipos del frontend.
-8. Barra lateral «Sistema» con el submenú y el icono `edit`.
-9. `RolesScreen`, `RolesHeader`, `RolesTable`, `RoleRow` y estados.
-10. `RoleDialog` y reutilización de `ConfirmDialog`/`Toast`.
-11. Estilos, responsive, accesibilidad y temas.
-12. Verificación completa y actualización de la documentación.
+5. `role_id` obligatorio en `StoreUserRequest`, `{field:"role_id"}` en `UpdateUserRequest`, `role` en `UserAccountResource` y ajustes de `UserController`.
+6. Actualizar los tests de usuarios de 004 por el nuevo contrato.
+7. Pint, PHPStan y suite de backend.
+8. `lib/roles.ts`, `lib/users.ts` y los tipos del frontend.
+9. Barra lateral «Sistema» con el submenú y el icono `edit`.
+10. `RolesScreen`, `RolesHeader`, `RolesTable`, `RoleRow` y estados.
+11. `RoleDialog` y reutilización de `ConfirmDialog`/`Toast`.
+12. `RoleSelect`, selector de alta, selector de detalle y carga del catálogo en `UsersScreen`.
+13. Estilos, responsive, accesibilidad y temas.
+14. Verificación completa y actualización de la documentación.
 
 ## Riesgos y mitigaciones
 
 | Riesgo | Mitigación |
 | --- | --- |
 | Borrar un rol asignado deja usuarios sin rol | Se bloquea con `422` si hay usuarios activos; la UI deshabilita el botón. |
-| Rol id 2 borrado sin usuarios | Las altas quedan con `role_id = null`; documentado como supuesto y deuda de asignación manual. |
+| Rol id 2 borrado sin usuarios | El formulario no lo preselecciona y exige elegir otro rol; `CreateNewUser` de Fortify queda con `role_id = null` hasta que se defina una asignación por defecto. |
 | Backfill incorrecto si el administrador no es el id 1 | Se sigue el prompt; en instalaciones nuevas, `AdminUserSeeder` asigna el rol a la cuenta `admin@my.project`. |
 | Duplicados con mayúsculas distintas en SQLite | Comprobación `LOWER(name)` en `after()` además de la regla de unicidad. |
 | Carrera entre borrado y asignación de rol | Transacción con `lockForUpdate`; la clave foránea evita referencias huérfanas. |
@@ -784,5 +998,11 @@ Al cerrar: actualizar `spec/README.md`, `spec/constitution/roadmap.md` y marcar 
 | Mensajes de validación en inglés | `messages()` por Form Request, sin tocar el locale global. |
 | PHPStan con `users_count` dinámico | PHPDoc `@property int|null $users_count` y cast a entero en el recurso. |
 | No hay permisos y cualquier usuario autenticado gestiona roles | Deuda explícita en D-13/SEC-10; se resolverá en la feature de autorización. |
+| Cualquier usuario autenticado puede asignar Administrador | Deuda explícita en SEC-13/SEC-14; la feature de permisos limitará quién puede cambiar roles. |
 | Los permisos futuros dependen del nombre editable | D-15/SEC-11: usar siempre `role_id`. |
+| El alta de usuarios cambia y rompe tests existentes | Actualizar `CreateUserTest`, `UpdateUserTest`, `ListUsersTest` y el frontend en la misma tarea; el contrato es explícito en la spec. |
+| El catálogo de roles falla y bloquea el alta | `UsersScreen` carga roles en paralelo; la tabla sigue funcionando y los selectores permiten reintentar. |
+| El cambio de rol deja el selector desincronizado | Actualización pesimista: hasta que la API confirma no se cambia el usuario; en error se vuelve al rol anterior. |
+| El usuario no tiene rol (`role_id = null`) | El detalle muestra «Sin rol» y permite asignar; la API devuelve `role: null`. |
+| Se preselecciona Operario por nombre y el rol fue renombrado | La preselección es una ayuda: si no encuentra «Operario», deja el selector vacío y exige elegir. |
 | Dependencia de datos iniciales en producción | La migración inserta los roles; `composer run setup` no depende de seeders. |

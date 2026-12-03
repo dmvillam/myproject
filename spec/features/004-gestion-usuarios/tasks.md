@@ -1,5 +1,7 @@
 # Tareas · 004 Gestión de usuarios
 
+> **Modificada por 006:** el alta exige `role_id`, el detalle cambia el rol con `{field:"role_id", value:"<id>"}` y los tests de usuarios se actualizan. Ver [`../006-roles/tasks.md`](../006-roles/tasks.md).
+>
 > **Estado:** implementada y revisada en tres rondas. Backend, frontend y tests completados; la segunda revisión añadió soft delete con correo reutilizable, contraseña generada y enviada por correo, y toast de borrado; la tercera pulió su animación de entrada y salida. Quedan las comprobaciones manuales de navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla) y con Mailpit.
 >
 > Referencias: [`spec.md`](./spec.md) y [`plan.md`](./plan.md).

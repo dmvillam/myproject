@@ -12,7 +12,7 @@ Estado y orden previsto de las features. Cada feature completada apuntará a su 
 
 ## Siguiente 🔜
 
-1. **006 · Sistema, roles y asignación** — especificada, pendiente de aprobación e implementación. Navegación «Sistema» con Usuarios y Roles, catálogo de roles con nombre y descripción, CRUD en `/api/v1/roles`, asignación de Administrador al usuario id 1 y Operario al resto, y pantalla `/roles`. Sin permisos todavía. Ver [`features/006-roles/`](../features/006-roles/).
+1. **006 · Sistema, roles y asignación** — especificada, pendiente de aprobación e implementación. Navegación «Sistema» con Usuarios y Roles, catálogo de roles con nombre y descripción, CRUD en `/api/v1/roles`, asignación de Administrador al usuario id 1 y Operario al resto, selector de rol en el alta y en el detalle de usuario, y pantalla `/roles`. Sin permisos todavía. Ver [`features/006-roles/`](../features/006-roles/).
 2. Pendiente de acordar la siguiente feature tras 006.
 
 ## Backlog / ideas 💡
