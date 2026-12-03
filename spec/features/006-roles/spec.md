@@ -3,6 +3,8 @@
 > **Estado:** implementada. Backend con migraciones, seeders, CRUD de roles, asignación en usuarios, rol en `/api/v1/me` y tests; frontend con navegación «Sistema», pantalla `/roles`, selectores de rol y rol real en la barra superior. Verificada con Pint, PHPStan, 192 tests de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 >
 > **Decisiones acordadas con el usuario:** se asigna rol a los usuarios en esta misma feature; borrar un rol con usuarios activos se bloquea con `422`; el rol tiene nombre y descripción; el alta de usuario incluye un selector de rol obligatorio y el detalle de usuario permite cambiar el rol; `/api/v1/me` y la barra superior muestran el rol real.
+>
+> **Modificada por 007:** los roles dejan de ser solo etiquetas. Se añaden permisos por módulo, la tabla de roles cambia a «Ver», «Permisos» y «Borrar», el rol Administrador queda fijo y los endpoints de roles exigen permisos. La deuda de autorización de D-13 y SEC-10 queda resuelta. Ver [`../007-permisos/spec.md`](../007-permisos/spec.md).
 
 ## Problema
 

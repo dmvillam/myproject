@@ -9,11 +9,12 @@ Estado y orden previsto de las features. Cada feature completada apuntará a su 
 3. **003 · Cierre de sesión** — `POST /api/v1/logout` con `auth:sanctum`, invalidación de la sesión actual, expiración de la cookie `remember`, botón real en el menú del usuario, redirección a `/login` y errores accesibles. Ver [`features/003-logout/`](../features/003-logout/). Pendiente: verificación manual en navegador.
 4. **004 · Gestión de usuarios** — CRUD real de `/users` contra `/api/v1/users`, paginación en servidor, alta con contraseña generada y enviada por correo, cambio de contraseña, borrado lógico con correo reutilizable, borrado individual y múltiple con toast, y 35 usuarios de demostración. La revisión anterior corrigió CORS para `PATCH`/`DELETE`, alineó el botón de alta y movió la edición de nombre/correo al modal de detalle. Ver [`features/004-gestion-usuarios/`](../features/004-gestion-usuarios/). Pendiente: comprobación visual en navegador y con Mailpit.
 5. **005 · Recuperación de contraseña** — enlace por correo, token caducable y de un solo uso, pantallas públicas `/forgot-password` y `/reset-password`, revocación de sesiones y notificación con la paleta. Ver [`features/005-recuperacion-contrasena/`](../features/005-recuperacion-contrasena/). Pendiente: verificación manual con Mailpit y revisión visual.
-6. **006 · Sistema, roles y asignación** — navegación «Sistema» con Usuarios y Roles, CRUD de roles con nombre y descripción, asignación de Administrador al usuario id 1 y Operario al resto, selector de rol en el alta y en el detalle, columna «Rol» en la tabla de usuarios, rol real en `/api/v1/me` y en la barra superior, y pantalla `/roles`. Verificada con Pint, PHPStan, 192 tests, lint, typecheck y build. Ver [`features/006-roles/`](../features/006-roles/). Pendiente: comprobación visual en navegador y lector de pantalla. Sin permisos todavía.
+6. **006 · Sistema, roles y asignación** — navegación «Sistema» con Usuarios y Roles, CRUD de roles con nombre y descripción, asignación de Administrador al usuario id 1 y Operario al resto, selector de rol en el alta y en el detalle, columna «Rol» en la tabla de usuarios, rol real en `/api/v1/me` y en la barra superior, y pantalla `/roles`. Verificada con Pint, PHPStan, 192 tests, lint, typecheck y build. Ver [`features/006-roles/`](../features/006-roles/). Pendiente: comprobación visual en navegador y lector de pantalla. Los permisos se abordan en 007.
 
 ## Siguiente 🔜
 
-1. Pendiente de acordar la siguiente feature tras 006.
+1. **007 · Permisos por rol y módulos dinámicos** — especificada, pendiente de aprobación e implementación. Permisos muchos a muchos por módulo (`Visible`, `Crear`, `Editar`, `Borrar`), módulos en base de datos con navegación dinámica, matriz de permisos en `/roles`, aplicación en UI y API, Administrador fijo y restricciones de escalada. Ver [`features/007-permisos/`](../features/007-permisos/). Solo documentación.
+2. Pendiente de acordar la siguiente feature tras 007.
 
 ## Backlog / ideas 💡
 
@@ -23,7 +24,6 @@ Ideas iniciales, sin comprometer orden ni alcance:
 - **Inventario y activos** — control de existencias, ubicaciones y activos asignados.
 - **Cotizaciones** — elaboración, seguimiento y estados de cotizaciones.
 - **Servicios de entrega** — planificación y seguimiento de entregas.
-- **Permisos por rol** — autorización por perfil y por módulo, una vez definidos los roles.
 - **Resumen operativo** — vista consolidada del estado de los módulos.
 
 > Estas ideas no son specs. No se crean carpetas en `features/` hasta que una de ellas se defina como feature.

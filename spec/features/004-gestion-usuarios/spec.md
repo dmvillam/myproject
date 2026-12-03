@@ -2,6 +2,8 @@
 
 > **Modificada por 006:** `POST /api/v1/users` pasa a exigir `role_id`; `UserAccountResource` incluye `role`; el alta y el detalle de usuario incorporan selector de rol; la tabla muestra una columna «Rol»; `PATCH /api/v1/users/{id}` acepta `{field:"role_id", value:"<id>"}`. Ver [`../006-roles/spec.md`](../006-roles/spec.md).
 >
+> **Modificada por 007:** los endpoints de usuarios exigen permisos por módulo (`users.visible`, `users.create`, `users.update` y `users.delete`); la pantalla oculta alta, edición y borrado según permisos y el detalle pasa a solo lectura sin `users.update`. Los selectores usan `GET /api/v1/roles/options` y solo un Administrador puede asignar o retirar el rol Administrador. Ver [`../007-permisos/spec.md`](../007-permisos/spec.md).
+>
 > **Estado:** implementada y revisada en tres rondas. Backend, seeder, tests y frontend conectados. La segunda revisión de `prompt.md` añadió soft delete con correo reutilizable, envío de la contraseña generada por correo y aviso visual tras el borrado; la tercera añadió la transición suave de entrada y salida del toast. Verificada con PHPStan, Pint, la suite completa de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 
 ## Problema
