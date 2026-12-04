@@ -22,19 +22,20 @@
 
 ## 2. Backend · migraciones y modelos
 
-- [ ] Crear la migración `create_modules_table` con `name`, `description`, `parent_id`, `order_id`, `relative_href`, `icon`, timestamps e índices.
-- [ ] Insertar `Sistema` (1), `Usuarios` (2) y `Roles` (3) en la migración con sus `order_id`, href e iconos.
-- [ ] Crear la migración `create_permission_headers_table` con `name` único y `description`.
-- [ ] Insertar las cabeceras `Visible` (1), `Crear` (2), `Editar` (3) y `Borrar` (4) con sus descripciones.
+- [ ] Crear la migración `create_modules_table` con `name`, `description`, `parent_id`, `order_id`, `relative_href`, `icon`, `key`, timestamps e índices (incluido único `(parent_id, key)`).
+- [ ] Insertar `Sistema` (1, `system`), `Usuarios` (2, `users`) y `Roles` (3, `roles`) en la migración con sus `order_id`, href e iconos.
+- [ ] Crear la migración `create_permission_headers_table` con `name` único, `description` y `key` única.
+- [ ] Insertar las cabeceras `Visible` (1, `visible`), `Crear` (2, `create`), `Editar` (3, `update`) y `Borrar` (4, `delete`) con sus descripciones.
 - [ ] Crear la migración `create_permissions_table` con único `(module_id, permission_header_id)` y `cascadeOnDelete`.
 - [ ] Insertar las 8 combinaciones de módulos accionables × cabeceras.
 - [ ] Crear la migración `create_permission_role_table` con único `(role_id, permission_id)` y `cascadeOnDelete`.
-- [ ] Insertar los 8 permisos del rol 1 y `users.visible` del rol 2 con guardas de existencia.
+- [ ] Insertar los 8 permisos del rol 1 y `system.users.visible` del rol 2 con guardas de existencia.
 - [ ] Revisar que los `down()` eliminan las tablas en orden inverso.
-- [ ] Crear `App\Enums\PermissionAction` con `visible`, `create`, `update` y `delete`.
-- [ ] Crear el modelo `Module` con `HasFactory`, `fillable`, relaciones y `key()`.
-- [ ] Crear el modelo `PermissionHeader` con constantes de ids y `action()`.
-- [ ] Crear el modelo `Permission` con `module()`, `header()`, `roles()` y `key()`.
+- [ ] Crear el modelo `Module` con `HasFactory`, `fillable` (incluida `key`), relaciones y `path()`.
+- [ ] Crear el modelo `PermissionHeader` con `key` en `fillable` y constantes de ids.
+- [ ] Crear el modelo `Permission` con `module()`, `header()`, `roles()` y `key()` (ruta + clave de cabecera).
+- [ ] Comprobar que `Module::path()` devuelve `system`, `system.users` y `system.roles`.
+- [ ] Comprobar que `Permission::key()` devuelve `system.users.visible`, `system.roles.delete`, etc.
 - [ ] Añadir `Role::permissions()` con la tabla `permission_role`.
 - [ ] Añadir `User::effectivePermissions()` y `User::hasPermission()`.
 - [ ] Ejecutar `php artisan migrate` en local y comprobar tablas, filas e índices.
@@ -43,10 +44,10 @@
 
 - [ ] Crear `ModuleFactory` y `PermissionFactory`; las cabeceras usan los ids sembrados.
 - [ ] Añadir a `UserFactory` el estado `administrator()`.
-- [ ] Crear `ModuleSeeder` idempotente con ids 1–3.
-- [ ] Crear `PermissionHeaderSeeder` idempotente con ids 1–4.
+- [ ] Crear `ModuleSeeder` idempotente con ids 1–3 y claves `system`, `users` y `roles`.
+- [ ] Crear `PermissionHeaderSeeder` idempotente con ids 1–4 y claves `visible`, `create`, `update` y `delete`.
 - [ ] Crear `PermissionSeeder` que recorra módulos accionables × cabeceras con `firstOrCreate`.
-- [ ] Crear `RolePermissionSeeder`: 8 permisos al rol 1 y `users.visible` al rol 2.
+- [ ] Crear `RolePermissionSeeder`: 8 permisos al rol 1 y `system.users.visible` al rol 2.
 - [ ] Ordenar `DatabaseSeeder`: roles → módulos → cabeceras → permisos → asignaciones → usuarios.
 - [ ] Ejecutar los seeders dos veces y comprobar que no duplican ni revierten renombrados.
 - [ ] Comprobar que un módulo nuevo recibe sus 4 permisos al ejecutar `PermissionSeeder`.
@@ -57,19 +58,19 @@
 - [ ] Implementar el atajo del rol Administrador sobre todo el catálogo.
 - [ ] Cachear las claves por usuario dentro de la petición.
 - [ ] Añadir `permissions` a `UserResource`.
-- [ ] Comprobar que `/api/v1/me` devuelve 8 claves para Administrador, 1 para Operario y `[]` sin rol.
+- [ ] Comprobar que `/api/v1/me` devuelve 8 claves completas para Administrador (`system.users.*`, `system.roles.*`), 1 para Operario (`system.users.visible`) y `[]` sin rol.
 - [ ] Comprobar que `POST /api/v1/login` devuelve la misma forma.
 - [ ] Mantener `UserAccountResource` sin `permissions`.
 
 ## 5. Backend · catálogo de módulos y opciones
 
-- [ ] Crear `ModuleResource` con `key` derivada.
+- [ ] Crear `ModuleResource` con `key` propia y `path` completa.
 - [ ] Crear `ModuleController@index` ordenado por `order_id` y `id`.
 - [ ] Registrar `GET /api/v1/modules` con `auth:sanctum`.
 - [ ] Crear `RoleOptionResource` con `id` y `name`.
 - [ ] Crear `RoleController@options` excluyendo el rol 1 para actores no Administradores.
 - [ ] Registrar `GET /api/v1/roles/options` antes de `/roles/{role}`.
-- [ ] Exigir `users.visible` en `/roles/options`.
+- [ ] Exigir `system.users.visible` en `/roles/options`.
 
 ## 6. Backend · permisos de rol
 
@@ -81,17 +82,17 @@
 - [ ] Crear `RolePermissionController@update` con transacción y `lockForUpdate`.
 - [ ] Devolver la matriz actualizada con el mismo cuerpo que `show`.
 - [ ] Devolver `422` con `errors.role` al intentar modificar el rol 1.
-- [ ] Verificar `403` sin `roles.update` y `404` con rol inexistente.
+- [ ] Verificar `403` sin `system.roles.update` y `404` con rol inexistente.
 
 ## 7. Backend · middleware y autorización
 
 - [ ] Crear `App\Http\Middleware\EnsureModulePermission`.
 - [ ] Implementar los mensajes de `403` por acción.
 - [ ] Registrar el alias `permission` en `bootstrap/app.php`.
-- [ ] Aplicar `permission:users,visible|create|update|delete` a las rutas de usuarios.
-- [ ] Aplicar `permission:roles,visible|create|update|delete` a las rutas de roles.
-- [ ] Aplicar `permission:roles,update` a `GET/PUT /roles/{id}/permissions`.
-- [ ] Comprobar que el middleware falla cerrado con módulos o acciones desconocidos.
+- [ ] Aplicar `permission:system.users.visible|create|update|delete` a las rutas de usuarios.
+- [ ] Aplicar `permission:system.roles.visible|create|update|delete` a las rutas de roles.
+- [ ] Aplicar `permission:system.roles.update` a `GET/PUT /roles/{id}/permissions`.
+- [ ] Comprobar que el middleware falla cerrado con claves desconocidas o mal formadas.
 - [ ] Crear `App\Services\AdministratorGuard` con las reglas de escalada y borrado de Administrador.
 - [ ] Llamar a `AdministratorGuard` en el alta, la edición y el borrado de usuarios.
 - [ ] Bloquear `DELETE /roles/1` con `422` y `errors.role`.
@@ -99,11 +100,11 @@
 
 ## 8. Backend · tests
 
-- [ ] Crear `ListModulesTest` con `401`, orden, `key` e `icon`.
+- [ ] Crear `ListModulesTest` con `401`, orden, `key` propia, `path` completa e `icon`.
 - [ ] Crear `RolePermissionsTest` con `GET`, `PUT`, validación, `403`, `404` y rol 1.
 - [ ] Crear `ModulePermissionTest` con la matriz de endpoints y roles.
 - [ ] Crear `AdminEscalationTest` con alta, edición, borrado y rol 1.
-- [ ] Crear `SeedersTest` con conteos, asignaciones e idempotencia.
+- [ ] Crear `SeedersTest` con conteos, claves completas, asignaciones e idempotencia.
 - [ ] Actualizar `MeTest` y `LoginTest` con `permissions`.
 - [ ] Añadir `actingAsAdministrator()` y `actingAsOperator()` a `TestCase`.
 - [ ] Actualizar los tests de usuarios de 004 para actuar con un rol autorizado.
@@ -114,8 +115,8 @@
 
 - [ ] Añadir `permissions` a `AuthUser` en `lib/auth.ts`.
 - [ ] Añadir `can()` y `useCan()` al contexto de sesión.
-- [ ] Crear `lib/modules.ts` con tipos, `listModules()` y `buildNavigation()`.
-- [ ] Crear `lib/permissions.ts` con tipos, `permissionKey()`, `getRolePermissions()` y `updateRolePermissions()`.
+- [ ] Crear `lib/modules.ts` con tipos (`key` y `path`), `listModules()` y `buildNavigation()`.
+- [ ] Crear `lib/permissions.ts` con tipos, `permissionKey(modulePath, headerKey)`, `getRolePermissions()` y `updateRolePermissions()`.
 - [ ] Añadir `RoleOption` y `listRoleOptions()` a `lib/roles.ts`.
 - [ ] Ajustar `getRolePermissions()` y `updateRolePermissions()` a los tipos del contrato.
 - [ ] Comprobar que los tipos no usan `any` ni casts forzados.
@@ -126,7 +127,7 @@
 - [ ] Cargar `GET /api/v1/modules` con `AbortController` al montar.
 - [ ] Añadir estados de carga, error y reintento.
 - [ ] Construir grupos e hijos desde `modules` con `buildNavigation`.
-- [ ] Filtrar grupos e hijos por `can(<module>.visible)`.
+- [ ] Filtrar grupos e hijos por `can(<module.path>.visible)`.
 - [ ] Ocultar grupos sin hijos visibles.
 - [ ] Mantener Dashboard fijo y accesible.
 - [ ] Generalizar el estado abierto/cerrado a varios grupos.
@@ -137,20 +138,20 @@
 
 ## 11. Frontend · pantalla de roles
 
-- [ ] Comprobar `roles.visible` y renderizar `AccessDeniedPanel` sin peticiones.
+- [ ] Comprobar `system.roles.visible` y renderizar `AccessDeniedPanel` sin peticiones.
 - [ ] Tratar un `403` de la carga como acceso denegado.
-- [ ] Mostrar «Nuevo rol» solo con `roles.create`.
+- [ ] Mostrar «Nuevo rol» solo con `system.roles.create`.
 - [ ] Añadir «Ver» (ojo) a `RoleRow` para todos los roles visibles.
-- [ ] Añadir «Permisos» (candado) solo con `roles.update`.
-- [ ] Añadir «Borrar» (papelera) solo con `roles.delete`.
+- [ ] Añadir «Permisos» (candado) solo con `system.roles.update`.
+- [ ] Añadir «Borrar» (papelera) solo con `system.roles.delete`.
 - [ ] Implementar el tooltip «Hay X usuarios con este rol» en hover y foco.
 - [ ] Implementar el tooltip «El rol Administrador no se puede borrar.».
 - [ ] Usar `aria-disabled` y `aria-describedby` en el botón bloqueado.
 - [ ] Crear `RoleViewDialog` con nombre, descripción, usuarios, alta y actualización.
-- [ ] Añadir «Editar» dentro del detalle solo con `roles.update`.
+- [ ] Añadir «Editar» dentro del detalle solo con `system.roles.update`.
 - [ ] Reutilizar `RoleDialog` para crear y editar.
 - [ ] Crear `RolePermissionsDialog` con carga, error y reintento.
-- [ ] Renderizar la matriz módulo × cabecera con checkboxes etiquetados.
+- [ ] Renderizar la matriz módulo × cabecera con checkboxes etiquetados y claves `system.<módulo>.<cabecera>`.
 - [ ] Mostrar la matriz del Administrador completa, deshabilitada y sin guardar.
 - [ ] Guardar con `PUT`, deshabilitar mientras guarda y anunciar «Permisos actualizados.».
 - [ ] Tratar `422`, `403`, `404`, `401` y `419` en el modal.
@@ -159,15 +160,15 @@
 
 ## 12. Frontend · pantalla de usuarios
 
-- [ ] Comprobar `users.visible` y renderizar `AccessDeniedPanel` sin peticiones.
+- [ ] Comprobar `system.users.visible` y renderizar `AccessDeniedPanel` sin peticiones.
 - [ ] Tratar un `403` de la carga como acceso denegado.
-- [ ] Mostrar «Nuevo usuario» solo con `users.create`.
+- [ ] Mostrar «Nuevo usuario» solo con `system.users.create`.
 - [ ] Cargar `/roles/options` solo si se puede crear o editar.
 - [ ] Usar las opciones filtradas en alta y detalle.
-- [ ] Ocultar selector editable, edición en línea y contraseña sin `users.update`.
+- [ ] Ocultar selector editable, edición en línea y contraseña sin `system.users.update`.
 - [ ] Mostrar el rol de una cuenta Administrador en solo lectura para actores no Administradores.
 - [ ] Añadir el modo `readOnly` y la nota «Solo lectura» al detalle.
-- [ ] Ocultar checkboxes, selección y borrado sin `users.delete`.
+- [ ] Ocultar checkboxes, selección y borrado sin `system.users.delete`.
 - [ ] Mantener la tabla y los diálogos si falla `/roles/options`.
 - [ ] Refrescar `/me` tras cambiar el propio rol.
 - [ ] Tratar el `403` de escalada al intentar borrar o cambiar el rol de un Administrador.
@@ -215,7 +216,8 @@
 - [ ] `npm run build` (en este entorno con Node 26; el proyecto recomienda Node 22 LTS).
 - [ ] Flujo manual Administrador: barra, roles, ver, editar, permisos y borrado.
 - [ ] Flujo manual Operario: barra solo con Usuarios, acceso denegado a Roles y `403`.
-- [ ] Matriz de Operario: Usuarios · Visible; guardar y comprobar en base de datos.
+- [ ] Comprobar en base de datos `modules.key` (`system`, `users`, `roles`), `permission_headers.key` (`visible`, `create`, `update`, `delete`) y claves `system.users.*` / `system.roles.*`.
+- [ ] Matriz de Operario: Usuarios · Visible; guardar y comprobar `system.users.visible` en base de datos.
 - [ ] Matriz de Administrador: completa, deshabilitada y `PUT` forzado `422`.
 - [ ] Tooltip de borrado con usuarios y con el rol 1.
 - [ ] Usuarios como Operario: sin alta, sin selección y detalle de solo lectura.
@@ -230,7 +232,10 @@
 ## 16. Pendientes de confirmar antes de implementar
 
 - [ ] Confirmar que el rol Administrador se puede renombrar (solo se bloquean sus permisos y su borrado).
-- [ ] Confirmar que un actor no Administrador con `users.update` puede editar nombre, correo y contraseña de una cuenta Administrador, pero no su rol.
-- [ ] Confirmar que un actor con `roles.update` puede modificar toda la matriz de un rol no Administrador, aunque no tenga esos permisos.
+- [x] Confirmar las claves `visible`, `create`, `update` y `delete` para las cabeceras y la composición `system.users.visible`; el ejemplo `visibility`/`edit` de `prompt.md` queda descartado.
+- [x] Confirmar columnas `key` en `modules` y `permission_headers`, con clave propia por segmento y ruta completa en el permiso.
+- [ ] Confirmar que un actor no Administrador con `system.users.update` puede editar nombre, correo y contraseña de una cuenta Administrador, pero no su rol.
+- [ ] Confirmar que un actor con `system.roles.update` puede modificar toda la matriz de un rol no Administrador, aunque no tenga esos permisos.
 - [ ] Confirmar que los cambios de permisos no revocan sesiones y se aplican al recargar.
 - [ ] Confirmar que las cabeceras de permiso no tendrán CRUD en esta feature.
+- [ ] Confirmar que las claves de módulos y cabeceras no se editan desde el panel.
