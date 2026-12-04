@@ -22,7 +22,7 @@ class AdminUserSeeder extends Seeder
             [
                 'name' => 'Administrador',
                 'password' => '12345678',
-                'role_id' => Role::ADMINISTRATOR_ID,
+                'role_id' => Role::ROOT_ID,
                 'email_verified_at' => now(),
             ],
         );

@@ -36,7 +36,7 @@ final class UserPermissions
             return $this->cache[$cacheKey] = [];
         }
 
-        $labels = $role->id === Role::ADMINISTRATOR_ID
+        $labels = $role->id === Role::ROOT_ID
             ? Permission::query()
                 ->where('enable', true)
                 ->orderBy('id')

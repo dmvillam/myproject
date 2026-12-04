@@ -22,8 +22,8 @@ class MeTest extends TestCase
 
     public function test_me_returns_the_authenticated_user(): void
     {
-        $user = User::factory()->withRole(Role::query()->findOrFail(Role::ADMINISTRATOR_ID))->create([
-            'name' => 'Administrador',
+        $user = User::factory()->withRole(Role::query()->findOrFail(Role::ROOT_ID))->create([
+            'name' => 'root',
             'email' => 'admin@my.project',
         ]);
 
@@ -41,11 +41,11 @@ class MeTest extends TestCase
             ->assertJson([
                 'user' => [
                     'id' => $user->id,
-                    'name' => 'Administrador',
+                    'name' => 'root',
                     'email' => 'admin@my.project',
                     'role' => [
-                        'id' => Role::ADMINISTRATOR_ID,
-                        'name' => 'Administrador',
+                        'id' => Role::ROOT_ID,
+                        'name' => 'root',
                     ],
                     'permissions' => [
                         'system.users.visible',

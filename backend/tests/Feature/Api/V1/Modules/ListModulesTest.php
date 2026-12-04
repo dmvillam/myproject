@@ -18,7 +18,7 @@ class ListModulesTest extends TestCase
 
     public function test_it_lists_the_seeded_modules_with_their_paths(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $response = $this->getJson('/api/v1/modules')
             ->assertOk()

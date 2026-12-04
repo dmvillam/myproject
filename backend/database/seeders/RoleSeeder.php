@@ -15,8 +15,8 @@ class RoleSeeder extends Seeder
     {
         DB::table('roles')->insertOrIgnore([
             [
-                'id' => Role::ADMINISTRATOR_ID,
-                'name' => 'Administrador',
+                'id' => Role::ROOT_ID,
+                'name' => 'root',
                 'description' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -24,6 +24,13 @@ class RoleSeeder extends Seeder
             [
                 'id' => Role::OPERATOR_ID,
                 'name' => 'Operario',
+                'description' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => Role::ADMINISTRATOR_ID,
+                'name' => 'Administrador',
                 'description' => null,
                 'created_at' => now(),
                 'updated_at' => now(),

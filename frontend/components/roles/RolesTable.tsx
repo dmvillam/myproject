@@ -7,6 +7,7 @@ type RolesTableProps = {
   roles: Role[];
   canUpdate: boolean;
   canDelete: boolean;
+  isRoot: boolean;
   onView: (role: Role) => void;
   onPermissions: (role: Role) => void;
   onDelete: (role: Role) => void;
@@ -16,6 +17,7 @@ export function RolesTable({
   roles,
   canUpdate,
   canDelete,
+  isRoot,
   onView,
   onPermissions,
   onDelete,
@@ -57,6 +59,7 @@ export function RolesTable({
               role={role}
               canUpdate={canUpdate}
               canDelete={canDelete}
+              isRoot={isRoot}
               onView={onView}
               onPermissions={onPermissions}
               onDelete={onDelete}

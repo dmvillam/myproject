@@ -11,7 +11,7 @@ use App\Http\Requests\Api\V1\UpdateUserRequest;
 use App\Http\Resources\UserAccountResource;
 use App\Models\User;
 use App\Notifications\UserCredentialsNotification;
-use App\Services\AdministratorGuard;
+use App\Services\RootGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -53,7 +53,7 @@ class UserController extends Controller
 
         /** @var User $actor */
         $actor = $request->user();
-        app(AdministratorGuard::class)->assertCanAssignRole($actor, $data['role_id']);
+        app(RootGuard::class)->assertCanAssignRole($actor, $data['role_id']);
 
         $password = Str::password(16);
 
@@ -93,7 +93,7 @@ class UserController extends Controller
         if (array_key_exists('role_id', $data)) {
             /** @var User $actor */
             $actor = $request->user();
-            app(AdministratorGuard::class)->assertCanAssignRole(
+            app(RootGuard::class)->assertCanAssignRole(
                 $actor,
                 (int) $data['role_id'],
                 $user,
@@ -145,7 +145,7 @@ class UserController extends Controller
             }
 
             foreach ($targets as $target) {
-                app(AdministratorGuard::class)->assertCanDelete($actor, $target);
+                app(RootGuard::class)->assertCanDelete($actor, $target);
             }
 
             User::query()->whereIn('id', $ids)->delete();

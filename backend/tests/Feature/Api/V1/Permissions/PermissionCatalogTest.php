@@ -63,10 +63,14 @@ class PermissionCatalogTest extends TestCase
             'permission_id' => $permission->id,
         ]);
 
-        $admin = Role::query()->findOrFail(Role::ADMINISTRATOR_ID);
-        $keys = app(UserPermissions::class)->keysForRole($admin);
+        $root = Role::query()->findOrFail(Role::ROOT_ID);
+        $keys = app(UserPermissions::class)->keysForRole($root);
 
         $this->assertNotContains('system.users.create', $keys);
+        $this->assertDatabaseMissing('permission_role', [
+            'role_id' => Role::ADMINISTRATOR_ID,
+            'permission_id' => $permission->id,
+        ]);
     }
 
     public function test_it_enables_a_permission_again_without_restoring_old_assignments(): void

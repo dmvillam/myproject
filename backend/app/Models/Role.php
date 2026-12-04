@@ -24,9 +24,11 @@ class Role extends Model
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
 
-    public const ADMINISTRATOR_ID = 1;
+    public const ROOT_ID = 1;
 
     public const OPERATOR_ID = 2;
+
+    public const ADMINISTRATOR_ID = 3;
 
     /**
      * Get the users assigned to the role.

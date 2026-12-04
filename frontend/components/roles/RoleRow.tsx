@@ -2,12 +2,17 @@
 
 import { Icon } from "@/components/Icon";
 import { formatDate } from "@/lib/format";
+import {
+  ADMINISTRATOR_ROLE_ID,
+  ROOT_ROLE_ID,
+} from "@/lib/roles";
 import type { Role } from "@/lib/roles";
 
 type RoleRowProps = {
   role: Role;
   canUpdate: boolean;
   canDelete: boolean;
+  isRoot: boolean;
   onView: (role: Role) => void;
   onPermissions: (role: Role) => void;
   onDelete: (role: Role) => void;
@@ -17,14 +22,17 @@ export function RoleRow({
   role,
   canUpdate,
   canDelete,
+  isRoot,
   onView,
   onPermissions,
   onDelete,
 }: RoleRowProps) {
-  const isAdministrator = role.id === 1;
-  const deleteDisabled = isAdministrator || role.usersCount > 0;
-  const deleteHint = isAdministrator
-    ? "El rol Administrador no se puede borrar."
+  const isRootRole = role.id === ROOT_ROLE_ID;
+  const isAdministratorRole = role.id === ADMINISTRATOR_ROLE_ID;
+  const canManage = !isAdministratorRole || isRoot;
+  const deleteDisabled = isRootRole || role.usersCount > 0;
+  const deleteHint = isRootRole
+    ? "El rol root no se puede borrar."
     : role.usersCount === 1
       ? "Hay 1 usuario con este rol"
       : `Hay ${role.usersCount} usuarios con este rol`;
@@ -66,7 +74,7 @@ export function RoleRow({
             <Icon name="eye" size={17} />
           </button>
 
-          {canUpdate ? (
+          {canUpdate && canManage ? (
             <button
               className="icon-button"
               type="button"
@@ -78,7 +86,7 @@ export function RoleRow({
             </button>
           ) : null}
 
-          {canDelete ? (
+          {canDelete && canManage ? (
             <button
               className={`icon-button action-tooltip${
                 deleteDisabled ? " is-disabled" : ""
@@ -100,7 +108,7 @@ export function RoleRow({
             </button>
           ) : null}
 
-          {canDelete && deleteDisabled ? (
+          {canDelete && canManage && deleteDisabled ? (
             <span className="sr-only" id={`role-delete-hint-${role.id}`}>
               {deleteHint}
             </span>

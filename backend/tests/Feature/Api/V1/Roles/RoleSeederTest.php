@@ -15,9 +15,10 @@ class RoleSeederTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
 
-        $this->assertSame(2, Role::query()->count());
-        $this->assertDatabaseHas('roles', ['id' => Role::ADMINISTRATOR_ID, 'name' => 'Administrador']);
+        $this->assertSame(3, Role::query()->count());
+        $this->assertDatabaseHas('roles', ['id' => Role::ROOT_ID, 'name' => 'root']);
         $this->assertDatabaseHas('roles', ['id' => Role::OPERATOR_ID, 'name' => 'Operario']);
+        $this->assertDatabaseHas('roles', ['id' => Role::ADMINISTRATOR_ID, 'name' => 'Administrador']);
     }
 
     public function test_it_is_idempotent_and_does_not_overwrite_renamed_roles(): void
@@ -27,7 +28,7 @@ class RoleSeederTest extends TestCase
         $this->seed(RoleSeeder::class);
         $this->seed(RoleSeeder::class);
 
-        $this->assertSame(2, Role::query()->count());
+        $this->assertSame(3, Role::query()->count());
         $this->assertSame('Operario de planta', Role::query()->findOrFail(Role::OPERATOR_ID)->name);
     }
 }

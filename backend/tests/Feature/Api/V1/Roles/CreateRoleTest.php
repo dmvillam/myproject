@@ -16,7 +16,7 @@ class CreateRoleTest extends TestCase
 
     public function test_it_creates_a_role(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $response = $this->postJson('/api/v1/roles', [
             'name' => '  Supervisor  ',
@@ -34,7 +34,7 @@ class CreateRoleTest extends TestCase
 
     public function test_description_is_optional_and_empty_becomes_null(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->postJson('/api/v1/roles', ['name' => 'Supervisor'])
             ->assertCreated()
@@ -47,7 +47,7 @@ class CreateRoleTest extends TestCase
 
     public function test_name_is_required(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->postJson('/api/v1/roles', ['description' => 'Sin nombre'])
             ->assertUnprocessable()
@@ -56,7 +56,7 @@ class CreateRoleTest extends TestCase
 
     public function test_name_must_be_text_and_at_most_100_characters(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->postJson('/api/v1/roles', ['name' => ['Supervisor']])
             ->assertUnprocessable()
@@ -69,7 +69,7 @@ class CreateRoleTest extends TestCase
 
     public function test_name_must_be_unique_case_insensitively(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->postJson('/api/v1/roles', ['name' => 'operario'])
             ->assertUnprocessable()
@@ -82,7 +82,7 @@ class CreateRoleTest extends TestCase
 
     public function test_description_must_be_text_and_at_most_255_characters(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->postJson('/api/v1/roles', [
             'name' => 'Supervisor',

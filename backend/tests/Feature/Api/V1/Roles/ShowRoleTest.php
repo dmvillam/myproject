@@ -17,7 +17,7 @@ class ShowRoleTest extends TestCase
 
     public function test_it_shows_a_role(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->getJson('/api/v1/roles/'.Role::OPERATOR_ID)
             ->assertOk()
@@ -28,7 +28,7 @@ class ShowRoleTest extends TestCase
 
     public function test_it_returns_not_found_for_an_unknown_role(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->getJson('/api/v1/roles/999')
             ->assertNotFound()

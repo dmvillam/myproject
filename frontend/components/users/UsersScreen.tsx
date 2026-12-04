@@ -7,7 +7,11 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Toast } from "@/components/ui/Toast";
 import { ApiError, getErrorMessage } from "@/lib/api";
 import { me } from "@/lib/auth";
-import { listRoleOptions } from "@/lib/roles";
+import {
+  ADMINISTRATOR_ROLE_ID,
+  ROOT_ROLE_ID,
+  listRoleOptions,
+} from "@/lib/roles";
 import type { RoleOption } from "@/lib/roles";
 import { useCan, useSession, useSessionUpdater } from "@/lib/session";
 import {
@@ -113,7 +117,7 @@ export function UsersScreen() {
   const canCreate = can("system.users.create");
   const canUpdate = can("system.users.update");
   const canDelete = can("system.users.delete");
-  const isAdministrator = session.role?.id === 1;
+  const isRoot = session.role?.id === ROOT_ROLE_ID;
 
   const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [meta, setMeta] = useState<UsersMeta | null>(null);
@@ -607,7 +611,9 @@ export function UsersScreen() {
         }}
         readOnly={!canUpdate}
         roleLocked={
-          !isAdministrator && detailUser?.role?.id === 1
+          !isRoot &&
+          (detailUser?.role?.id === ROOT_ROLE_ID ||
+            detailUser?.role?.id === ADMINISTRATOR_ROLE_ID)
         }
         onClose={() => setDetailUser(null)}
         onChangePassword={(user) => {

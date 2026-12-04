@@ -10,8 +10,11 @@ use App\Models\Module;
 use App\Models\Permission;
 use App\Models\PermissionHeader;
 use App\Models\Role;
+use App\Models\User;
+use App\Services\RootGuard;
 use App\Services\UserPermissions;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -20,8 +23,12 @@ class RolePermissionController extends Controller
     /**
      * Show the permission matrix for a role.
      */
-    public function show(Role $role): JsonResponse
+    public function show(Request $request, Role $role): JsonResponse
     {
+        /** @var User $actor */
+        $actor = $request->user();
+        app(RootGuard::class)->assertCanManageAdministratorRole($actor, $role);
+
         return $this->matrix($role);
     }
 
@@ -30,9 +37,13 @@ class RolePermissionController extends Controller
      */
     public function update(UpdateRolePermissionsRequest $request, Role $role): JsonResponse
     {
-        if ($role->id === Role::ADMINISTRATOR_ID) {
+        /** @var User $actor */
+        $actor = $request->user();
+        app(RootGuard::class)->assertCanManageAdministratorRole($actor, $role);
+
+        if ($role->id === Role::ROOT_ID) {
             throw ValidationException::withMessages([
-                'role' => 'El rol Administrador siempre tiene todos los permisos habilitados.',
+                'role' => 'El rol root siempre tiene todos los permisos habilitados.',
             ]);
         }
 

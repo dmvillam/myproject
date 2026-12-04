@@ -66,6 +66,18 @@ class ModulePermissionTest extends TestCase
             ->assertJsonPath('roles.0.id', Role::OPERATOR_ID);
     }
 
+    public function test_root_can_see_every_role_in_the_options(): void
+    {
+        $this->actingAsRoot();
+
+        $this->getJson('/api/v1/roles/options')
+            ->assertOk()
+            ->assertJsonCount(3, 'roles')
+            ->assertJsonPath('roles.0.id', Role::ROOT_ID)
+            ->assertJsonPath('roles.1.id', Role::OPERATOR_ID)
+            ->assertJsonPath('roles.2.id', Role::ADMINISTRATOR_ID);
+    }
+
     public function test_a_user_without_role_cannot_access_business_endpoints_but_can_read_modules(): void
     {
         $this->actingAs(User::factory()->create());

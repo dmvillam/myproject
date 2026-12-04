@@ -15,7 +15,11 @@ class RolePermissionSeeder extends Seeder
     public function run(): void
     {
         $roles = DB::table('roles')
-            ->whereIn('id', [Role::ADMINISTRATOR_ID, Role::OPERATOR_ID])
+            ->whereIn('id', [
+                Role::ROOT_ID,
+                Role::OPERATOR_ID,
+                Role::ADMINISTRATOR_ID,
+            ])
             ->pluck('id')
             ->all();
 
@@ -23,14 +27,28 @@ class RolePermissionSeeder extends Seeder
             return;
         }
 
+        $enabledPermissions = Permission::query()
+            ->where('enable', true)
+            ->pluck('id');
+
         $rows = [];
 
-        if (in_array(Role::ADMINISTRATOR_ID, $roles, true)) {
-            $adminPermissions = Permission::query()
-                ->where('enable', true)
-                ->pluck('id');
+        if (in_array(Role::ROOT_ID, $roles, true)) {
+            foreach ($enabledPermissions as $permissionId) {
+                $rows[] = [
+                    'role_id' => Role::ROOT_ID,
+                    'permission_id' => $permissionId,
+                ];
+            }
+        }
 
-            foreach ($adminPermissions as $permissionId) {
+        $administratorHasPermissions = DB::table('permission_role')
+            ->where('role_id', Role::ADMINISTRATOR_ID)
+            ->exists();
+
+        if (in_array(Role::ADMINISTRATOR_ID, $roles, true)
+            && ! $administratorHasPermissions) {
+            foreach ($enabledPermissions as $permissionId) {
                 $rows[] = [
                     'role_id' => Role::ADMINISTRATOR_ID,
                     'permission_id' => $permissionId,

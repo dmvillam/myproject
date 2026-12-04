@@ -222,8 +222,7 @@ export function UserDetailDialog({
                     <span>{user.role?.name ?? "Sin rol"}</span>
                     {roleLocked ? (
                       <p className="form-hint">
-                        Solo un administrador puede cambiar el rol de una cuenta
-                        administradora.
+                        Solo el rol root puede cambiar el rol de esta cuenta.
                       </p>
                     ) : null}
                   </div>

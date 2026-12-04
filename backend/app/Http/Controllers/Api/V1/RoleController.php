@@ -8,6 +8,8 @@ use App\Http\Requests\Api\V1\UpdateRoleRequest;
 use App\Http\Resources\RoleOptionResource;
 use App\Http\Resources\RoleResource;
 use App\Models\Role;
+use App\Models\User;
+use App\Services\RootGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,8 +54,11 @@ class RoleController extends Controller
     {
         $roles = Role::query()
             ->when(
-                $request->user()?->role_id !== Role::ADMINISTRATOR_ID,
-                fn (Builder $query): Builder => $query->whereKeyNot(Role::ADMINISTRATOR_ID),
+                $request->user()?->role_id !== Role::ROOT_ID,
+                fn (Builder $query): Builder => $query->whereKeyNot([
+                    Role::ROOT_ID,
+                    Role::ADMINISTRATOR_ID,
+                ]),
             )
             ->orderBy('id')
             ->get();
@@ -80,6 +85,11 @@ class RoleController extends Controller
      */
     public function update(UpdateRoleRequest $request, Role $role): JsonResponse
     {
+        /** @var User $actor */
+        $actor = $request->user();
+        app(RootGuard::class)->assertCanManageAdministratorRole($actor, $role);
+        app(RootGuard::class)->assertCanManageRootRole($actor, $role);
+
         $data = $request->validated();
         $data['description'] = $request->input('description');
 
@@ -95,11 +105,15 @@ class RoleController extends Controller
     /**
      * Delete a role that has no active users.
      */
-    public function destroy(Role $role): Response
+    public function destroy(Request $request, Role $role): Response
     {
-        if ($role->id === Role::ADMINISTRATOR_ID) {
+        /** @var User $actor */
+        $actor = $request->user();
+        app(RootGuard::class)->assertCanManageAdministratorRole($actor, $role);
+
+        if ($role->id === Role::ROOT_ID) {
             throw ValidationException::withMessages([
-                'role' => 'El rol Administrador no se puede borrar.',
+                'role' => 'El rol root no se puede borrar.',
             ]);
         }
 

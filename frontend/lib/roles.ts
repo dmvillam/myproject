@@ -1,5 +1,8 @@
 import { apiFetch, apiWrite } from "@/lib/api";
 
+export const ROOT_ROLE_ID = 1;
+export const ADMINISTRATOR_ROLE_ID = 3;
+
 export type Role = {
   id: number;
   name: string;

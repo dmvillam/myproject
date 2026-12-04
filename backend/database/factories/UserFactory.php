@@ -58,6 +58,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Assign the root role to the user.
+     */
+    public function root(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role_id' => Role::ROOT_ID,
+        ]);
+    }
+
+    /**
      * Assign the administrator role to the user.
      */
     public function administrator(): static

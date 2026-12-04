@@ -20,7 +20,7 @@ class AdminUserSeederTest extends TestCase
         $user = User::query()->where('email', 'admin@my.project')->sole();
 
         $this->assertSame('Administrador', $user->name);
-        $this->assertSame(Role::ADMINISTRATOR_ID, $user->role_id);
+        $this->assertSame(Role::ROOT_ID, $user->role_id);
         $this->assertNotNull($user->email_verified_at);
         $this->assertTrue(Hash::check('12345678', $user->password));
     }

@@ -13,6 +13,7 @@ import {
   updateRolePermissions,
 } from "@/lib/permissions";
 import type { RolePermissions } from "@/lib/permissions";
+import { ROOT_ROLE_ID } from "@/lib/roles";
 import type { Role } from "@/lib/roles";
 
 type LoadState = "loading" | "ready" | "error";
@@ -177,7 +178,7 @@ export function RolePermissionsDialog({
     }
   }
 
-  const readOnly = role?.id === 1;
+  const readOnly = role?.id === ROOT_ROLE_ID;
 
   return (
     <dialog
@@ -234,8 +235,7 @@ export function RolePermissionsDialog({
             <>
               {readOnly ? (
                 <p className="permissions-admin-note">
-                  El rol Administrador siempre tiene todos los permisos
-                  habilitados.
+                  El rol root siempre tiene todos los permisos habilitados.
                 </p>
               ) : null}
 

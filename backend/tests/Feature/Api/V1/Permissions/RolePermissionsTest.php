@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Permissions;
 
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -22,7 +23,7 @@ class RolePermissionsTest extends TestCase
 
     public function test_it_returns_the_matrix_for_a_role(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->getJson('/api/v1/roles/'.Role::OPERATOR_ID.'/permissions')
             ->assertOk()
@@ -38,7 +39,7 @@ class RolePermissionsTest extends TestCase
 
     public function test_it_replaces_the_role_permissions(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $response = $this->putJson('/api/v1/roles/'.Role::OPERATOR_ID.'/permissions', [
             'permissions' => [
@@ -71,7 +72,7 @@ class RolePermissionsTest extends TestCase
 
     public function test_it_can_clear_all_role_permissions(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->putJson('/api/v1/roles/'.Role::OPERATOR_ID.'/permissions', [
             'permissions' => [],
@@ -84,7 +85,7 @@ class RolePermissionsTest extends TestCase
 
     public function test_it_rejects_an_unknown_permission_label(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $response = $this->putJson('/api/v1/roles/'.Role::OPERATOR_ID.'/permissions', [
             'permissions' => ['system.users.unknown'],
@@ -101,7 +102,7 @@ class RolePermissionsTest extends TestCase
             ->where('label', 'system.users.create')
             ->update(['enable' => false]);
 
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $response = $this->putJson('/api/v1/roles/'.Role::OPERATOR_ID.'/permissions', [
             'permissions' => ['system.users.create'],
@@ -112,9 +113,24 @@ class RolePermissionsTest extends TestCase
         $this->assertSame('El permiso indicado no está disponible.', $errors['permissions.0'][0]);
     }
 
-    public function test_the_administrator_matrix_is_read_only(): void
+    public function test_the_root_matrix_is_read_only(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
+
+        $this->getJson('/api/v1/roles/'.Role::ROOT_ID.'/permissions')
+            ->assertOk()
+            ->assertJsonCount(8, 'permissions');
+
+        $this->putJson('/api/v1/roles/'.Role::ROOT_ID.'/permissions', [
+            'permissions' => ['system.users.visible'],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.role.0', 'El rol root siempre tiene todos los permisos habilitados.');
+    }
+
+    public function test_the_administrator_matrix_is_editable_by_root(): void
+    {
+        $this->actingAsRoot();
 
         $this->getJson('/api/v1/roles/'.Role::ADMINISTRATOR_ID.'/permissions')
             ->assertOk()
@@ -123,8 +139,33 @@ class RolePermissionsTest extends TestCase
         $this->putJson('/api/v1/roles/'.Role::ADMINISTRATOR_ID.'/permissions', [
             'permissions' => ['system.users.visible'],
         ])
-            ->assertUnprocessable()
-            ->assertJsonPath('errors.role.0', 'El rol Administrador siempre tiene todos los permisos habilitados.');
+            ->assertOk()
+            ->assertJsonPath('permissions', ['system.users.visible']);
+    }
+
+    public function test_a_non_root_cannot_manage_the_administrator_matrix(): void
+    {
+        $role = Role::factory()->create();
+        $role->permissions()->sync(
+            Permission::query()
+                ->where('label', 'system.roles.update')
+                ->pluck('id')
+                ->all(),
+        );
+
+        $this->actingAs(
+            User::factory()->withRole($role)->create(),
+        );
+
+        $this->getJson('/api/v1/roles/'.Role::ADMINISTRATOR_ID.'/permissions')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Solo el rol root puede gestionar el rol Administrador.');
+
+        $this->putJson('/api/v1/roles/'.Role::ADMINISTRATOR_ID.'/permissions', [
+            'permissions' => ['system.users.visible'],
+        ])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Solo el rol root puede gestionar el rol Administrador.');
     }
 
     public function test_an_operator_cannot_read_or_write_permissions(): void
@@ -142,7 +183,7 @@ class RolePermissionsTest extends TestCase
 
     public function test_an_unknown_role_returns_not_found(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->getJson('/api/v1/roles/999/permissions')
             ->assertNotFound()

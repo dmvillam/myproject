@@ -21,7 +21,7 @@ class DeleteUsersTest extends TestCase
 
     public function test_it_deletes_a_single_user(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
         $target = User::factory()->create();
 
         $this->deleteJson('/api/v1/users', ['ids' => [$target->id]])
@@ -33,7 +33,7 @@ class DeleteUsersTest extends TestCase
 
     public function test_it_deletes_multiple_users(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
         $targets = User::factory()->count(3)->create();
 
         $this->deleteJson('/api/v1/users', ['ids' => $targets->pluck('id')->all()])
@@ -47,7 +47,7 @@ class DeleteUsersTest extends TestCase
 
     public function test_ids_are_required(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->deleteJson('/api/v1/users', [])
             ->assertUnprocessable()
@@ -60,7 +60,7 @@ class DeleteUsersTest extends TestCase
 
     public function test_ids_must_be_a_list(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->deleteJson('/api/v1/users', ['ids' => 1])
             ->assertUnprocessable()
@@ -69,7 +69,7 @@ class DeleteUsersTest extends TestCase
 
     public function test_ids_must_be_integers(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->deleteJson('/api/v1/users', ['ids' => ['1']])
             ->assertUnprocessable()
@@ -78,7 +78,7 @@ class DeleteUsersTest extends TestCase
 
     public function test_ids_must_be_unique(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
         $target = User::factory()->create();
 
         $this->deleteJson('/api/v1/users', ['ids' => [$target->id, $target->id]])
@@ -88,7 +88,7 @@ class DeleteUsersTest extends TestCase
 
     public function test_an_unknown_id_deletes_nothing(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
         $target = User::factory()->create();
 
         $this->deleteJson('/api/v1/users', ['ids' => [$target->id, 999999]])
@@ -100,7 +100,7 @@ class DeleteUsersTest extends TestCase
 
     public function test_it_cannot_delete_the_authenticated_user(): void
     {
-        $admin = User::factory()->administrator()->create();
+        $admin = User::factory()->root()->create();
         $this->actingAs($admin);
 
         $this->deleteJson('/api/v1/users', ['ids' => [$admin->id]])
@@ -148,7 +148,7 @@ class DeleteUsersTest extends TestCase
 
     public function test_it_keeps_the_login_attempts_linked_to_the_soft_deleted_user(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
         $target = User::factory()->create();
 
         $attempt = LoginAttempt::factory()->create([

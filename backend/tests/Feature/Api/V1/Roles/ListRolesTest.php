@@ -19,14 +19,17 @@ class ListRolesTest extends TestCase
 
     public function test_it_lists_roles_from_oldest_to_newest(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $this->getJson('/api/v1/roles')
             ->assertOk()
-            ->assertJsonPath('roles.0.id', Role::ADMINISTRATOR_ID)
-            ->assertJsonPath('roles.0.name', 'Administrador')
+            ->assertJsonCount(3, 'roles')
+            ->assertJsonPath('roles.0.id', Role::ROOT_ID)
+            ->assertJsonPath('roles.0.name', 'root')
             ->assertJsonPath('roles.1.id', Role::OPERATOR_ID)
             ->assertJsonPath('roles.1.name', 'Operario')
+            ->assertJsonPath('roles.2.id', Role::ADMINISTRATOR_ID)
+            ->assertJsonPath('roles.2.name', 'Administrador')
             ->assertJsonMissingPath('meta');
     }
 
@@ -38,7 +41,7 @@ class ListRolesTest extends TestCase
         User::factory()->withRole($operator)->create();
         User::factory()->withRole($operator)->create()->delete();
 
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $response = $this->getJson('/api/v1/roles')
             ->assertOk();
@@ -48,7 +51,7 @@ class ListRolesTest extends TestCase
 
     public function test_it_returns_dates_and_description_shape(): void
     {
-        $this->actingAsAdministrator();
+        $this->actingAsRoot();
 
         $response = $this->getJson('/api/v1/roles')->assertOk();
 

@@ -8,7 +8,12 @@ import { Toast } from "@/components/ui/Toast";
 import { ApiError, getErrorMessage } from "@/lib/api";
 import { me } from "@/lib/auth";
 import type { RolePermissions } from "@/lib/permissions";
-import { deleteRole, listRoles } from "@/lib/roles";
+import {
+  ADMINISTRATOR_ROLE_ID,
+  ROOT_ROLE_ID,
+  deleteRole,
+  listRoles,
+} from "@/lib/roles";
 import type { Role } from "@/lib/roles";
 import { useCan, useSession, useSessionUpdater } from "@/lib/session";
 import { RoleDialog } from "./RoleDialog";
@@ -95,6 +100,7 @@ export function RolesScreen() {
   const canCreate = can("system.roles.create");
   const canUpdate = can("system.roles.update");
   const canDelete = can("system.roles.delete");
+  const isRoot = session.role?.id === ROOT_ROLE_ID;
 
   const [roles, setRoles] = useState<Role[]>([]);
   const [state, setState] = useState<LoadState>("loading");
@@ -333,6 +339,7 @@ export function RolesScreen() {
           roles={roles}
           canUpdate={canUpdate}
           canDelete={canDelete}
+          isRoot={isRoot}
           onView={setViewRole}
           onPermissions={setPermissionsRole}
           onDelete={requestDelete}
@@ -351,7 +358,12 @@ export function RolesScreen() {
 
       <RoleViewDialog
         role={viewRole}
-        canUpdate={canUpdate}
+        canUpdate={
+          canUpdate &&
+          ((viewRole?.id !== ROOT_ROLE_ID &&
+            viewRole?.id !== ADMINISTRATOR_ROLE_ID) ||
+            isRoot)
+        }
         onClose={() => setViewRole(null)}
         onEdit={(role) => {
           setViewRole(null);

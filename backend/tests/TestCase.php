@@ -16,6 +16,15 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
+    protected function actingAsRoot(): User
+    {
+        $user = User::factory()->root()->create();
+
+        $this->actingAs($user);
+
+        return $user;
+    }
+
     protected function actingAsAdministrator(): User
     {
         $user = User::factory()->administrator()->create();
