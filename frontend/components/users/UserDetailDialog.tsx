@@ -20,11 +20,11 @@ type UserDetailDialogProps = {
   rolesError: string | null;
   onRetryRoles: () => void;
   readOnly?: boolean;
-  canResetPassword?: boolean;
   canChangeStatus?: boolean;
+  canResendInvitation?: boolean;
   roleLocked?: boolean;
   onClose: () => void;
-  onChangePassword: (user: DirectoryUser) => void;
+  onResendInvitation: () => Promise<void>;
   onStatusChange: (active: boolean) => Promise<void>;
   onUpdate: (
     id: number,
@@ -68,11 +68,11 @@ export function UserDetailDialog({
   rolesError,
   onRetryRoles,
   readOnly = false,
-  canResetPassword = false,
   canChangeStatus = false,
+  canResendInvitation = false,
   roleLocked = false,
   onClose,
-  onChangePassword,
+  onResendInvitation,
   onStatusChange,
   onUpdate,
 }: UserDetailDialogProps) {
@@ -84,6 +84,8 @@ export function UserDetailDialog({
   const [roleError, setRoleError] = useState<string | null>(null);
   const [statusSaving, setStatusSaving] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [resendSaving, setResendSaving] = useState(false);
+  const [resendError, setResendError] = useState<string | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -114,6 +116,7 @@ export function UserDetailDialog({
       setEditingField(null);
       setRoleError(null);
       setStatusError(null);
+      setResendError(null);
       onClose();
     };
 
@@ -150,6 +153,25 @@ export function UserDetailDialog({
       );
     } finally {
       setStatusSaving(false);
+    }
+  }
+
+  async function resendInvitation(): Promise<void> {
+    if (!user || resendSaving) {
+      return;
+    }
+
+    setResendSaving(true);
+    setResendError(null);
+
+    try {
+      await onResendInvitation();
+    } catch (cause) {
+      setResendError(
+        getErrorMessage(cause, "No se pudo reenviar la solicitud."),
+      );
+    } finally {
+      setResendSaving(false);
     }
   }
 
@@ -359,15 +381,24 @@ export function UserDetailDialog({
               : "Doble clic sobre el nombre o el correo para editarlos. El rol se guarda al seleccionarlo."}
           </p>
 
+          {resendError ? (
+            <p className="form-error" role="alert">
+              {resendError}
+            </p>
+          ) : null}
+
           <div className="user-dialog-actions">
-            {!readOnly && canResetPassword ? (
+            {!readOnly && canResendInvitation ? (
               <button
                 className="button button-ghost"
                 type="button"
-                onClick={() => onChangePassword(user)}
+                onClick={() => {
+                  void resendInvitation();
+                }}
+                disabled={resendSaving}
               >
-                <Icon name="lock" size={15} />
-                Restablecer contraseña
+                <Icon name="mail" size={15} />
+                {resendSaving ? "Enviando…" : "Reenviar solicitud"}
               </button>
             ) : null}
 

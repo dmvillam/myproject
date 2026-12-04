@@ -1,6 +1,6 @@
 # 010 · Estados de usuario y activación por invitación
 
-> **Estado:** implementada. Añade estados Activo/Pendiente/Inactivo, activa la cuenta al establecer la contraseña y permite inhabilitar usuarios desde el detalle. Verificada con Pint, PHPStan, 256 tests, lint, typecheck y build. Pendiente la comprobación visual en navegador.
+> **Estado:** implementada. Añade estados Activo/Pendiente/Inactivo, activa la cuenta al establecer la contraseña y permite inhabilitar usuarios desde el detalle. Verificada con Pint, PHPStan, 257 tests, lint, typecheck y build. Pendiente la comprobación visual en navegador.
 >
 > **Modifica a 009:** el alta deja `email_verified_at` en `null` y el usuario nace Pendiente; solo `/password-set` lo activa. Modifica también 004, 008 y el login.
 
@@ -13,7 +13,7 @@
 - **D-1 · Catálogo:** tabla `user_statuses` con `id`, `label` y `description`; `UserStatus` con `ACTIVE_ID = 1`, `PENDING_ID = 2`, `INACTIVE_ID = 3`.
 - **D-2 · Semilla:** `Activo` («Permite al usuario ingresar al sistema»), `Pendiente` («El usuario debe comprobar su correo y establecer su contraseña») e `Inactivo` («El usuario ha sido inhabilitado por un administrador»).
 - **D-3 · Usuarios:** `users.status_id` nullable con FK a `user_statuses`; las cuentas existentes se rellenan como Activo. Las cuentas nuevas se crean Pendiente y con `email_verified_at = null`.
-- **D-4 · Activación:** solo `POST /password-set` marca `email_verified_at = now()` y deja el estado Activo. `/reset-password` y el restablecimiento de root no activan ni verifican.
+- **D-4 · Activación:** solo `POST /password-set` marca `email_verified_at = now()` y deja el estado Activo. `/reset-password` no activa ni verifica.
 - **D-5 · Login:** solo usuarios Activo pueden iniciar sesión. Pendiente responde `403` con «Debes establecer tu contraseña desde el enlace que enviamos a tu correo.»; Inactivo, `403` con «Tu cuenta está inactiva. Contacta con un administrador.».
 - **D-6 · Toggle:** `PATCH /api/v1/users/{user}/status` con `{active: boolean}` exige `system.users.update`.
   - `active=false` → Inactivo y revoca sesiones.
@@ -90,14 +90,14 @@ users
 1. Existen `user_statuses` con los tres registros y textos indicados.
 2. Las cuentas existentes quedan Activo; las nuevas se crean Pendiente y sin verificar.
 3. `/password-set` marca `email_verified_at` y deja Activo.
-4. `/reset-password` y el reset de root no cambian el estado ni verifican.
+4. `/reset-password` no cambia el estado ni verifica; root solo reenvía invitaciones.
 5. Pendiente e Inactivo no pueden iniciar sesión; Activo sí.
 6. El listado muestra el estado y su descripción al pasar el cursor.
 7. El detalle permite alternar Activo/Inactivo con el switch; Pendiente se muestra encendido.
 8. Reactivar una cuenta inactiva sin verificar la deja Pendiente.
 9. Root no se puede inhabilitar ni por API ni desde la UI.
 10. Un usuario sin `system.users.update` no puede cambiar estados.
-11. Pint, PHPStan, 256 tests, lint, typecheck y build pasan.
+11. Pint, PHPStan, 257 tests, lint, typecheck y build pasan.
 
 ## Impacto
 

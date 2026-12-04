@@ -1,6 +1,6 @@
 # Tareas · 009 Establecimiento de contraseña por invitación
 
-> **Estado:** implementada. Backend y frontend completados; Pint, PHPStan, 256 tests, lint, typecheck y build en verde. Queda la comprobación manual con Mailpit y navegador.
+> **Estado:** implementada. Backend y frontend completados; Pint, PHPStan, 257 tests, lint, typecheck y build en verde. Queda la comprobación manual con Mailpit y navegador.
 >
 > Referencias: [`spec.md`](./spec.md) y [`plan.md`](./plan.md).
 
@@ -9,8 +9,8 @@
 - [x] Decidir que es una feature nueva 009 y no una corrección de 004/005.
 - [x] Reutilizar `password_reset_tokens` y el broker de Laravel.
 - [x] Confirmar que el alta envía invitación y no credenciales.
-- [x] Confirmar que solo root puede restablecer contraseñas desde el detalle.
-- [x] Confirmar que un enlace caducado se cubre con `/forgot-password`.
+- [x] Confirmar que solo root puede reenviar la invitación desde el detalle.
+- [x] Confirmar que un enlace caducado se cubre con reenvío o `/forgot-password`.
 - [x] Aprobar el contrato de API y los textos de correo.
 
 ## 2. Backend · alta e invitación
@@ -33,15 +33,14 @@
 - [x] Devolver `422` genérico para token/correo inválido.
 - [x] Añadir tests de éxito, validación, token usado/caducado y rate limit.
 
-## 4. Backend · root
+## 4. Backend · reenvío desde root
 
-- [x] Añadir `RootGuard::assertCanResetPassword`.
-- [x] Aplicar la restricción a `password` en `PATCH /users/{id}`.
-- [x] Crear `UserPasswordResetNotification` con la contraseña escrita por root.
-- [x] Crear vistas HTML y texto del correo.
-- [x] Invalidar tokens pendientes del correo al restablecer.
-- [x] Devolver `email_sent` en la respuesta con contraseña.
-- [x] Añadir tests de root, no root, sesiones y correo.
+- [x] Añadir `RootGuard::assertCanResendInvitation`.
+- [x] Prohibir `password` en `PATCH /users/{id}` con `422`.
+- [x] Crear `POST /users/{id}/invitation` con `system.users.update`.
+- [x] Regenerar token y reenviar `UserInvitationNotification` sin cambiar estado ni verificación.
+- [x] Devolver `{ message, email_sent }`.
+- [x] Añadir tests de root, no root, tokens y `404`.
 
 ## 5. Frontend · `/password-set`
 
@@ -57,9 +56,9 @@
 - [x] Actualizar la copia de `UserCreateDialog`.
 - [x] Mostrar confirmación de invitación y aviso de `email_sent: false`.
 - [x] Pasar `isRoot` desde `UsersScreen` al detalle.
-- [x] Ocultar el botón de contraseña a roles distintos de root.
-- [x] Actualizar `UserPasswordDialog` para root y el aviso por correo.
-- [x] Añadir `resetUserPassword` o adaptar `updateUser` para leer `email_sent`.
+- [x] Mostrar «Reenviar solicitud» solo a root.
+- [x] Implementar `resendInvitation` y el estado de envío en el detalle.
+- [x] Eliminar `UserPasswordDialog` y `resetUserPassword`.
 - [x] Mantener el detalle de solo lectura para el resto.
 
 ## 7. Verificación
@@ -71,6 +70,6 @@
 - [x] `npm run lint`.
 - [x] `npm run typecheck`.
 - [x] `npm run build`.
-- [ ] Mailpit: invitación, establecimiento, login, caducidad y reset de root.
+- [ ] Mailpit: invitación, establecimiento, login, caducidad y reenvío desde root.
 - [ ] 1440/1024/760/390 px, claro/oscuro, teclado y lector de pantalla.
 - [x] Actualizar roadmap, README y notas de 004/005/008 al implementar.

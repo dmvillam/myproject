@@ -35,6 +35,6 @@
 
 ## Verificación
 
-- Pint, PHPStan y `php artisan test --compact` (256 tests).
+- Pint, PHPStan y `php artisan test --compact` (257 tests).
 - `npm run lint`, `npm run typecheck`, `npm run build`.
 - Manual: crear usuario pendiente, abrir invitación, comprobar activación; desactivar/reactivar; probar login pendiente/inactivo; comprobar root bloqueado y tooltip del listado.

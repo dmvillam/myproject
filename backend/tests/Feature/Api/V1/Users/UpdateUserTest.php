@@ -3,14 +3,11 @@
 namespace Tests\Feature\Api\V1\Users;
 
 use App\Actions\RevokeUserSessions;
-use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
-use App\Notifications\UserPasswordResetNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class UpdateUserTest extends TestCase
@@ -294,76 +291,19 @@ class UpdateUserTest extends TestCase
             ->assertJsonPath('errors.payload.0', 'No hay cambios que guardar.');
     }
 
-    public function test_only_root_can_reset_passwords(): void
-    {
-        $role = Role::factory()->create();
-        $role->permissions()->sync(
-            Permission::query()
-                ->where('label', 'system.users.update')
-                ->pluck('id')
-                ->all(),
-        );
-
-        $this->actingAs(User::factory()->withRole($role)->create());
-
-        $target = User::factory()->create();
-
-        $this->patchJson("/api/v1/users/{$target->id}", ['password' => 'NewSecret123'])
-            ->assertForbidden()
-            ->assertJsonPath('message', 'Solo el rol root puede restablecer contraseñas.');
-
-        $this->assertTrue(Hash::check('password', $target->fresh()->password));
-    }
-
-    public function test_it_validates_the_password(): void
+    public function test_password_cannot_be_changed_from_user_update(): void
     {
         $user = User::factory()->create();
         $this->actingAsRoot();
 
-        $this->patchJson("/api/v1/users/{$user->id}", ['password' => 'short'])
-            ->assertUnprocessable()
-            ->assertJsonPath('errors.password.0', 'La contraseña debe tener al menos 8 caracteres.');
-
-        $this->patchJson("/api/v1/users/{$user->id}", ['password' => ''])
-            ->assertUnprocessable()
-            ->assertJsonPath('errors.password.0', 'La contraseña no puede estar vacía.');
-
-        $this->patchJson("/api/v1/users/{$user->id}", ['password' => str_repeat('a', 256)])
-            ->assertUnprocessable()
-            ->assertJsonPath('errors.password.0', 'La contraseña no puede superar los 255 caracteres.');
-    }
-
-    public function test_it_updates_the_password_and_rotates_the_remember_token(): void
-    {
-        Notification::fake();
-
-        $user = User::factory()->create([
-            'password' => 'OldSecret123',
-            'remember_token' => 'old-token',
-        ]);
-        DB::table('password_reset_tokens')->insert([
-            'email' => $user->email,
-            'token' => 'old-token-hash',
-            'created_at' => now(),
-        ]);
-        $this->actingAsRoot();
-
         $this->patchJson("/api/v1/users/{$user->id}", ['password' => 'NewSecret123'])
-            ->assertOk()
-            ->assertJsonPath('email_sent', true)
-            ->assertJsonMissingPath('user.password');
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.password.0',
+                'La contraseña se gestiona desde la invitación del usuario.',
+            );
 
-        $user->refresh();
-
-        $this->assertTrue(Hash::check('NewSecret123', $user->password));
-        $this->assertNotSame('old-token', $user->remember_token);
-        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
-
-        Notification::assertSentTo(
-            $user,
-            UserPasswordResetNotification::class,
-            fn (UserPasswordResetNotification $notification): bool => $notification->password === 'NewSecret123',
-        );
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 
     public function test_updating_the_name_does_not_rotate_the_remember_token(): void
@@ -375,25 +315,6 @@ class UpdateUserTest extends TestCase
             ->assertOk();
 
         $this->assertSame('old-token', $user->fresh()->remember_token);
-    }
-
-    public function test_a_password_change_revokes_the_user_sessions(): void
-    {
-        config(['session.driver' => 'database', 'session.table' => 'sessions']);
-
-        $target = User::factory()->create();
-        $this->actingAsRoot();
-
-        DB::table('sessions')->insert([
-            ['id' => 'target-session-1', 'user_id' => $target->id, 'payload' => '', 'last_activity' => time()],
-            ['id' => 'target-session-2', 'user_id' => $target->id, 'payload' => '', 'last_activity' => time()],
-        ]);
-
-        $this->patchJson("/api/v1/users/{$target->id}", ['password' => 'NewSecret123'])
-            ->assertOk();
-
-        $this->assertDatabaseMissing('sessions', ['id' => 'target-session-1']);
-        $this->assertDatabaseMissing('sessions', ['id' => 'target-session-2']);
     }
 
     public function test_revoke_user_sessions_keeps_the_current_session(): void

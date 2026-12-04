@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\PasswordSetController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\RolePermissionController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\UserInvitationController;
 use App\Http\Controllers\Api\V1\UserStatusController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/users', [UserController::class, 'store'])
             ->middleware('permission:system.users.create');
         Route::patch('/users/{user}/status', [UserStatusController::class, 'update'])
+            ->middleware('permission:system.users.update')
+            ->missing(fn () => response()->json(['message' => 'Usuario no encontrado.'], 404));
+        Route::post('/users/{user}/invitation', [UserInvitationController::class, 'store'])
             ->middleware('permission:system.users.update')
             ->missing(fn () => response()->json(['message' => 'Usuario no encontrado.'], 404));
         Route::patch('/users/{user}', [UserController::class, 'update'])

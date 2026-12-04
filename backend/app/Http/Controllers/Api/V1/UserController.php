@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Actions\RevokeUserSessions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\DeleteUsersRequest;
 use App\Http\Requests\Api\V1\ListUsersRequest;
@@ -12,7 +11,6 @@ use App\Http\Resources\UserAccountResource;
 use App\Models\User;
 use App\Models\UserStatus;
 use App\Notifications\UserInvitationNotification;
-use App\Notifications\UserPasswordResetNotification;
 use App\Services\RootGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -91,14 +89,9 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, User $user): JsonResponse
     {
         $data = $request->validated();
-        $passwordChanged = array_key_exists('password', $data);
 
         /** @var User $actor */
         $actor = $request->user();
-
-        if ($passwordChanged) {
-            app(RootGuard::class)->assertCanResetPassword($actor);
-        }
 
         if (array_key_exists('role_id', $data)) {
             app(RootGuard::class)->assertCanAssignRole(
@@ -109,44 +102,12 @@ class UserController extends Controller
         }
 
         $user->fill($data);
-
-        if ($passwordChanged) {
-            $user->setRememberToken(Str::random(60));
-        }
-
         $user->save();
         $user->load(['role', 'status']);
 
-        $emailSent = null;
-
-        if ($passwordChanged) {
-            app(RevokeUserSessions::class)->handle(
-                $user,
-                $request->hasSession() ? $request->session()->getId() : null,
-            );
-
-            DB::table('password_reset_tokens')
-                ->where('email', $user->email)
-                ->delete();
-
-            $emailSent = true;
-
-            try {
-                $user->notify(new UserPasswordResetNotification((string) $data['password']));
-            } catch (Throwable $exception) {
-                report($exception);
-
-                $emailSent = false;
-            }
-        }
-
-        $payload = ['user' => new UserAccountResource($user)];
-
-        if ($emailSent !== null) {
-            $payload['email_sent'] = $emailSent;
-        }
-
-        return response()->json($payload);
+        return response()->json([
+            'user' => new UserAccountResource($user),
+        ]);
     }
 
     /**

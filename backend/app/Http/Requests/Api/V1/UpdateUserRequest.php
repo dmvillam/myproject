@@ -39,7 +39,7 @@ class UpdateUserRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id)->whereNull('deleted_at'),
             ],
-            'password' => ['sometimes', 'required', 'string', 'min:8', 'max:255'],
+            'password' => ['prohibited'],
             'role_id' => ['sometimes', 'required', 'integer', 'exists:roles,id'],
         ];
     }
@@ -60,10 +60,7 @@ class UpdateUserRequest extends FormRequest
             'email.email' => 'El correo no tiene un formato válido.',
             'email.max' => 'El correo no puede superar los 255 caracteres.',
             'email.unique' => 'Ese correo ya está registrado.',
-            'password.required' => 'La contraseña no puede estar vacía.',
-            'password.string' => 'La contraseña debe ser texto.',
-            'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
-            'password.max' => 'La contraseña no puede superar los 255 caracteres.',
+            'password.prohibited' => 'La contraseña se gestiona desde la invitación del usuario.',
             'role_id.required' => 'El rol es obligatorio.',
             'role_id.integer' => 'El rol debe ser un número entero.',
             'role_id.exists' => 'El rol seleccionado no existe.',

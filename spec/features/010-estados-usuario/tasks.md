@@ -1,6 +1,6 @@
 # Tareas · 010 Estados de usuario
 
-> **Estado:** implementada. Backend y frontend completados; Pint, PHPStan, 256 tests, lint, typecheck y build en verde. Pendiente comprobación visual manual.
+> **Estado:** implementada. Backend y frontend completados; Pint, PHPStan, 257 tests, lint, typecheck y build en verde. Pendiente comprobación visual manual.
 
 ## 1. Datos
 
@@ -45,7 +45,7 @@
 
 - [x] Pint.
 - [x] PHPStan.
-- [x] `php artisan test --compact` (256 tests).
+- [x] `php artisan test --compact` (257 tests).
 - [x] `npm run lint`.
 - [x] `npm run typecheck`.
 - [x] `npm run build`.

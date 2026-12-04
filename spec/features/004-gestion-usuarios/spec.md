@@ -4,7 +4,7 @@
 >
 > **Modificada por 007:** los endpoints de usuarios exigen permisos por módulo (`system.users.visible`, `system.users.create`, `system.users.update` y `system.users.delete`); la pantalla oculta alta, edición y borrado según permisos y el detalle pasa a solo lectura sin `system.users.update`. Los selectores usan `GET /api/v1/roles/options` y solo un Administrador puede asignar o retirar el rol Administrador. Ver [`../007-permisos/spec.md`](../007-permisos/spec.md).
 >
-> **Modificada por 009:** el alta ya no envía credenciales y envía una invitación a `/password-set`; el cambio de contraseña desde el detalle queda reservado a `root`. Ver [`../009-establecimiento-contrasena/spec.md`](../009-establecimiento-contrasena/spec.md).
+> **Modificada por 009:** el alta ya no envía credenciales y envía una invitación a `/password-set`; root puede reenviar la invitación desde el detalle y ningún rol cambia contraseñas manualmente. Ver [`../009-establecimiento-contrasena/spec.md`](../009-establecimiento-contrasena/spec.md).
 >
 > **Modificada por 010:** cada usuario tiene un estado Activo/Pendiente/Inactivo; los nuevos nacen Pendiente, el listado muestra el estado y el detalle permite inhabilitar/reactivar. Ver [`../010-estados-usuario/spec.md`](../010-estados-usuario/spec.md).
 >

@@ -1,14 +1,14 @@
 # Plan técnico · 009 Establecimiento de contraseña por invitación
 
-> **Estado:** implementado. Base: [`spec.md`](./spec.md). Verificado con Pint, PHPStan, 256 tests, lint, typecheck y build.
+> **Estado:** implementado. Base: [`spec.md`](./spec.md). Verificado con Pint, PHPStan, 257 tests, lint, typecheck y build.
 
 ## Enfoque
 
 1. Reutilizar el broker de contraseñas de Laravel para invitar sin crear tablas nuevas.
 2. Cambiar el alta para crear la cuenta con una contraseña interna aleatoria y enviar `UserInvitationNotification`.
 3. Añadir `POST /password-set` y la pantalla `/password-set` reutilizando la estructura visual de 005.
-4. Permitir `password` en `PATCH /users/{id}` solo a `root` y enviar `UserPasswordResetNotification`.
-5. Ocultar el cambio de contraseña a todos los roles salvo `root`.
+4. Prohibir `password` en `PATCH /users/{id}` y añadir `POST /users/{id}/invitation` para que root reenvíe la invitación.
+5. Sustituir el botón de contraseña por «Reenviar solicitud» solo para root.
 6. Actualizar tests y verificar que el flujo antiguo de credenciales desaparece.
 
 ## Backend
@@ -22,14 +22,14 @@ backend/app/
 ├── Http/
 │   ├── Controllers/Api/V1/
 │   │   ├── PasswordSetController.php        ← nuevo
-│   │   └── UserController.php               ← alta con invitación y root reset
+│   │   ├── UserController.php               ← alta con invitación
+│   │   └── UserInvitationController.php     ← nuevo: reenvío desde root
 │   └── Requests/Api/V1/
 │       └── SetPasswordRequest.php           ← nuevo
 ├── Notifications/
-│   ├── UserInvitationNotification.php       ← nuevo
-│   └── UserPasswordResetNotification.php    ← nuevo
+│   └── UserInvitationNotification.php       ← nuevo
 └── Services/
-    └── RootGuard.php                        ← assertCanResetPassword
+    └── RootGuard.php                        ← assertCanResendInvitation
 resources/views/emails/
 ├── user-invitation.blade.php                ← nuevo
 ├── user-invitation-text.blade.php           ← nuevo
@@ -84,33 +84,31 @@ $status = Password::broker()->reset(
 - Normaliza el correo con `trim` y minúsculas.
 - No permite contraseñas de menos de 8 ni más de 255; exige confirmación.
 
-### Restablecimiento por root
+### Reenvío de invitación
 
 `RootGuard` añade:
 
 ```php
-public function assertCanResetPassword(User $actor): void
+public function assertCanResendInvitation(User $actor): void
 {
     if ($actor->role_id !== Role::ROOT_ID) {
-        throw new AuthorizationException('Solo el rol root puede restablecer contraseñas.');
+        throw new AuthorizationException('Solo el rol root puede reenviar invitaciones.');
     }
 }
 ```
 
 `UserController@update`:
 
-- Si el payload incluye `password`, llama a `assertCanResetPassword($actor)`.
-- Con `root`:
-  - actualiza la contraseña con el cast `hashed`;
-  - rota `remember_token`;
-  - revoca sesiones persistentes;
-  - elimina `password_reset_tokens` del correo para invalidar invitaciones/reset pendientes;
-  - envía `UserPasswordResetNotification($password)` y devuelve `email_sent`.
-- Sin `password`, el resto de campos sigue el contrato actual y no exige ser root.
-- Para roles no root, `password` responde `403`; no se aplica ningún otro cambio del payload.
+- `password` se declara `prohibited`; responde `422` con «La contraseña se gestiona desde la invitación del usuario.».
+- El resto de campos sigue el contrato actual.
 
-- La notificación de root incluye la contraseña en claro; el correo es una excepción aceptada de soporte/testing.
-- Si la notificación falla, la contraseña queda cambiada y `email_sent: false`.
+`UserInvitationController@store`:
+
+- Exige `system.users.update` y `assertCanResendInvitation`.
+- Regenera el token con el broker.
+- Envía `UserInvitationNotification`.
+- No modifica estado ni verificación.
+- Responde `{ message, email_sent }`; si el correo falla, `email_sent: false`.
 
 ### Correos
 
@@ -121,13 +119,7 @@ public function assertCanResetPassword(User $actor): void
 - Vista HTML y texto, con la paleta de 005 y el botón «Establecer contraseña».
 - Caducidad de 60 minutos y aviso de un solo uso.
 - Sin contraseña.
-
-`UserPasswordResetNotification`:
-
-- Asunto: «Tu contraseña ha sido actualizada».
-- Incluye correo, contraseña escrita por root y enlace a `/login`.
-- Recomienda cambiarla después de acceder.
-- Vista HTML y texto.
+- Se reutiliza tanto en el alta como en «Reenviar solicitud».
 
 ### Tests backend
 
@@ -138,10 +130,13 @@ public function assertCanResetPassword(User $actor): void
   - el token permite establecer contraseña;
   - fallo de correo devuelve `email_sent: false`.
 - `tests/Feature/Api/V1/Users/UpdateUserTest.php`:
-  - no root con `password` recibe `403`;
-  - root cambia la contraseña, rota token y revoca sesiones;
-  - root recibe `email_sent: true/false`;
-  - se invalidan tokens pendientes.
+  - `password` en `PATCH` responde `422` para root y para el resto;
+  - la contraseña existente no cambia.
+- `tests/Feature/Api/V1/Users/ResendInvitationTest.php` nuevo:
+  - guest `401`;
+  - root reenvía, genera token y no cambia estado/verificación;
+  - no root recibe `403`;
+  - usuario inexistente `404`.
 - `tests/Feature/Api/V1/Auth/PasswordSetTest.php` nuevo:
   - invitado puede acceder con CSRF;
   - token válido establece contraseña y permite login;
@@ -149,9 +144,6 @@ public function assertCanResetPassword(User $actor): void
   - contraseña corta, larga o confirmación distinta;
   - rate limit;
   - sesiones revocadas.
-- `tests/Feature/Api/V1/Permissions`:
-  - `Administrador` no puede restablecer contraseñas;
-  - `root` sí.
 - Tests de mail para asunto y enlace de invitación.
 
 ## Frontend
@@ -165,12 +157,11 @@ frontend/
 │   └── SetPasswordForm.tsx
 ├── lib/
 │   ├── password-set.ts
-│   └── users.ts                     ← resetUserPassword / tipos
+│   └── users.ts                     ← resendInvitation / tipos
 └── components/users/
     ├── UserCreateDialog.tsx         ← copia de invitación
-    ├── UserDetailDialog.tsx         ← ocultar contraseña salvo root
-    ├── UsersScreen.tsx              ← pasar isRoot
-    └── UserPasswordDialog.tsx       ← texto de restablecimiento
+    ├── UserDetailDialog.tsx         ← botón «Reenviar solicitud» solo root
+    └── UsersScreen.tsx              ← handler de reenvío
 ```
 
 ### `/password-set`
@@ -190,14 +181,13 @@ frontend/
   - sin referencias a credenciales ni contraseña generada.
 - `UsersScreen`:
   - `isRoot = session.role?.id === ROOT_ROLE_ID`;
-  - pasa `canResetPassword={isRoot}` al detalle.
+  - pasa `canResendInvitation={isRoot}` al detalle.
 - `UserDetailDialog`:
-  - el botón «Cambiar contraseña» solo se renderiza para root;
+  - el botón «Reenviar solicitud» solo se renderiza para root;
+  - mientras envía muestra «Enviando…» y deshabilita el botón;
+  - un error de correo se muestra en el diálogo;
   - el resto sigue viendo solo nombre, correo, rol, estado y fechas.
-- `UserPasswordDialog`:
-  - título «Restablecer contraseña»;
-  - ayuda: «Solo root puede hacerlo. Se enviará la nueva contraseña por correo.»;
-  - `resetUserPassword` devuelve `{ emailSent }` y muestra advertencia si falla el correo.
+- `lib/users.ts` expone `resendInvitation(id)` y devuelve `{ message, emailSent }`.
 - No se añaden dependencias ni tokens de color.
 
 ## Verificación
@@ -206,8 +196,7 @@ frontend/
 - `composer run types:check`
 - `php artisan test --compact tests/Feature/Api/V1/Auth`
 - `php artisan test --compact tests/Feature/Api/V1/Users`
-- `php artisan test --compact tests/Feature/Api/V1/Permissions`
 - `composer run test`
 - `npm run lint`, `npm run typecheck`, `npm run build`
-- Mailpit: alta, invitación, `/password-set`, login y reset de root.
+- Mailpit: alta, invitación, `/password-set`, reenvío y login.
 - Responsive 1440/1024/760/390 y teclado/lector de pantalla.

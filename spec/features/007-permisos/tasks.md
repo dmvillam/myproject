@@ -1,6 +1,6 @@
 # Tareas · 007 Permisos por rol y módulos dinámicos
 
-> **Estado:** implementada. Backend y frontend completados; Pint, PHPStan, 256 tests, lint, typecheck y build en verde. El checklist conserva pendientes de verificación manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
+> **Estado:** implementada. Backend y frontend completados; Pint, PHPStan, 257 tests, lint, typecheck y build en verde. El checklist conserva pendientes de verificación manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 >
 > Referencias: [`spec.md`](./spec.md) y [`plan.md`](./plan.md).
 

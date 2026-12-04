@@ -79,8 +79,8 @@ type UserResponse = {
   user: ApiUser;
 };
 
-type ResetUserPasswordResponse = {
-  user: ApiUser;
+type ResendInvitationResponse = {
+  message: string;
   email_sent: boolean;
 };
 
@@ -208,17 +208,16 @@ export async function setUserStatus(
   return mapUser(data.user);
 }
 
-export async function resetUserPassword(
+export async function resendInvitation(
   id: number,
-  password: string,
-): Promise<{ user: DirectoryUser; emailSent: boolean }> {
-  const data = await apiWrite<ResetUserPasswordResponse>(`/users/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ password }),
-  });
+): Promise<{ message: string; emailSent: boolean }> {
+  const data = await apiWrite<ResendInvitationResponse>(
+    `/users/${id}/invitation`,
+    { method: "POST" },
+  );
 
   return {
-    user: mapUser(data.user),
+    message: data.message,
     emailSent: data.email_sent,
   };
 }

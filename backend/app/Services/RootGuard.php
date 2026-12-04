@@ -65,10 +65,10 @@ final class RootGuard
         }
     }
 
-    public function assertCanResetPassword(User $actor): void
+    public function assertCanResendInvitation(User $actor): void
     {
         if ($actor->role_id !== Role::ROOT_ID) {
-            throw new AuthorizationException('Solo el rol root puede restablecer contraseñas.');
+            throw new AuthorizationException('Solo el rol root puede reenviar invitaciones.');
         }
     }
 

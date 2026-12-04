@@ -19,6 +19,7 @@ import {
   USER_STATUS_IDS,
   deleteUsers,
   listUsers,
+  resendInvitation,
   setUserStatus,
   updateUserField,
 } from "@/lib/users";
@@ -30,7 +31,6 @@ import type {
 } from "@/lib/users";
 import { UserCreateDialog } from "./UserCreateDialog";
 import { UserDetailDialog } from "./UserDetailDialog";
-import { UserPasswordDialog } from "./UserPasswordDialog";
 import { UsersHeader } from "./UsersHeader";
 import { UsersPagination } from "./UsersPagination";
 import { UsersSelectionBar } from "./UsersSelectionBar";
@@ -131,7 +131,6 @@ export function UsersScreen() {
   const [accessDenied, setAccessDenied] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [detailUser, setDetailUser] = useState<DirectoryUser | null>(null);
-  const [passwordUser, setPasswordUser] = useState<DirectoryUser | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [deleting, setDeleting] = useState(false);
@@ -456,14 +455,31 @@ export function UsersScreen() {
     void load(1, perPage);
   }
 
-  function handlePasswordSaved(emailSent: boolean): void {
-    setPasswordUser(null);
-    notify(
-      emailSent
-        ? "Contraseña restablecida. Enviamos la nueva contraseña por correo."
-        : "Contraseña restablecida, pero no se pudo enviar el correo.",
-    );
-    void load(page, perPage);
+  async function resendUserInvitation(userId: number): Promise<void> {
+    try {
+      const result = await resendInvitation(userId);
+
+      notify(
+        result.emailSent
+          ? "Solicitud reenviada. El usuario recibirá el correo para establecer su contraseña."
+          : "No se pudo enviar la solicitud. Inténtalo de nuevo.",
+      );
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setDetailUser(null);
+        setSessionExpired(true);
+        return;
+      }
+
+      if (cause instanceof ApiError && cause.status === 404) {
+        setDetailUser(null);
+        notify("Ese usuario ya no existe.");
+        void load(page, perPage);
+        return;
+      }
+
+      throw cause;
+    }
   }
 
   function requestDelete(user: DirectoryUser): void {
@@ -655,7 +671,6 @@ export function UsersScreen() {
           void loadRoles();
         }}
         readOnly={!canUpdate}
-        canResetPassword={isRoot}
         canChangeStatus={canUpdate}
         roleLocked={
           !isRoot &&
@@ -663,9 +678,13 @@ export function UsersScreen() {
             detailUser?.role?.id === ADMINISTRATOR_ROLE_ID)
         }
         onClose={() => setDetailUser(null)}
-        onChangePassword={(user) => {
-          setDetailUser(null);
-          setPasswordUser(user);
+        canResendInvitation={isRoot}
+        onResendInvitation={() => {
+          if (!detailUser) {
+            return Promise.resolve();
+          }
+
+          return resendUserInvitation(detailUser.id);
         }}
         onStatusChange={(active) => {
           if (!detailUser) {
@@ -676,19 +695,6 @@ export function UsersScreen() {
         }}
         onUpdate={saveUserField}
       />
-
-      {passwordUser && canUpdate ? (
-        <UserPasswordDialog
-          user={passwordUser}
-          onClose={() => setPasswordUser(null)}
-          onSaved={handlePasswordSaved}
-          onMissing={() => {
-            setPasswordUser(null);
-            notify("Ese usuario ya no existe.");
-            void load(page, perPage);
-          }}
-        />
-      ) : null}
 
       <ConfirmDialog
         open={deleteTarget !== null}
