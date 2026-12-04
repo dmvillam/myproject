@@ -7,6 +7,7 @@ use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\LoginAttempt;
 use App\Models\User;
+use App\Models\UserStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -26,6 +27,24 @@ class AuthController extends Controller
 
         $authenticated = Auth::attempt($credentials, $remember);
         $user = $request->user();
+        $blockedMessage = null;
+
+        if ($authenticated
+            && $user instanceof User
+            && $user->status_id !== UserStatus::ACTIVE_ID) {
+            $blockedMessage = $user->status_id === UserStatus::INACTIVE_ID
+                ? 'Tu cuenta está inactiva. Contacta con un administrador.'
+                : 'Debes establecer tu contraseña desde el enlace que enviamos a tu correo.';
+
+            Auth::guard('web')->logout();
+
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            $authenticated = false;
+        }
 
         $userId = $authenticated
             ? $user?->id
@@ -44,8 +63,8 @@ class AuthController extends Controller
 
         if (! $authenticated || $user === null) {
             return response()->json([
-                'message' => 'Correo o contraseña incorrectos.',
-            ], 401);
+                'message' => $blockedMessage ?? 'Correo o contraseña incorrectos.',
+            ], $blockedMessage === null ? 401 : 403);
         }
 
         $request->session()->regenerate();

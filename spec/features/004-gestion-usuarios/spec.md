@@ -4,6 +4,10 @@
 >
 > **Modificada por 007:** los endpoints de usuarios exigen permisos por módulo (`system.users.visible`, `system.users.create`, `system.users.update` y `system.users.delete`); la pantalla oculta alta, edición y borrado según permisos y el detalle pasa a solo lectura sin `system.users.update`. Los selectores usan `GET /api/v1/roles/options` y solo un Administrador puede asignar o retirar el rol Administrador. Ver [`../007-permisos/spec.md`](../007-permisos/spec.md).
 >
+> **Modificada por 009:** el alta ya no envía credenciales y envía una invitación a `/password-set`; el cambio de contraseña desde el detalle queda reservado a `root`. Ver [`../009-establecimiento-contrasena/spec.md`](../009-establecimiento-contrasena/spec.md).
+>
+> **Modificada por 010:** cada usuario tiene un estado Activo/Pendiente/Inactivo; los nuevos nacen Pendiente, el listado muestra el estado y el detalle permite inhabilitar/reactivar. Ver [`../010-estados-usuario/spec.md`](../010-estados-usuario/spec.md).
+>
 > **Estado:** implementada y revisada en tres rondas. Backend, seeder, tests y frontend conectados. La segunda revisión de `prompt.md` añadió soft delete con correo reutilizable, envío de la contraseña generada por correo y aviso visual tras el borrado; la tercera añadió la transición suave de entrada y salida del toast. Verificada con PHPStan, Pint, la suite completa de PHPUnit, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 
 ## Problema

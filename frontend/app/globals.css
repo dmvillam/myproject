@@ -2649,6 +2649,73 @@ tbody .delta {
   color: var(--warning);
 }
 
+.user-status.is-inactive {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+
+.user-status-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.status-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.status-switch-track {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--line-strong);
+  transition: background-color 0.15s ease;
+}
+
+.status-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease;
+}
+
+.status-switch input:checked + .status-switch-track {
+  background: var(--brand-active);
+}
+
+.status-switch input:checked + .status-switch-track .status-switch-thumb {
+  transform: translateX(16px);
+}
+
+.status-switch input:focus-visible + .status-switch-track {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.status-switch input:disabled + .status-switch-track {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .user-actions {
   display: flex;
   align-items: center;
@@ -3661,6 +3728,11 @@ tbody .delta {
 
 @media (prefers-reduced-motion: reduce) {
   .action-tooltip::after {
+    transition: none;
+  }
+
+  .status-switch-track,
+  .status-switch-thumb {
     transition: none;
   }
 }

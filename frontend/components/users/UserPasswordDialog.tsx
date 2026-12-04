@@ -9,13 +9,13 @@ import {
   getValidationErrors,
 } from "@/lib/api";
 import { generatePassword } from "@/lib/password";
-import { updateUser } from "@/lib/users";
+import { resetUserPassword } from "@/lib/users";
 import type { DirectoryUser } from "@/lib/users";
 
 type UserPasswordDialogProps = {
   user: DirectoryUser;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (emailSent: boolean) => void;
   onMissing: () => void;
 };
 
@@ -108,8 +108,8 @@ export function UserPasswordDialog({
     setSaving(true);
 
     try {
-      await updateUser(user.id, { password });
-      onSaved();
+      const result = await resetUserPassword(user.id, password);
+      onSaved(result.emailSent);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 422) {
         const server = getValidationErrors(cause);
@@ -174,7 +174,7 @@ export function UserPasswordDialog({
     >
       <div className="user-dialog-body">
         <header className="user-dialog-head">
-          <h2 id="user-password-title">Cambiar contraseña</h2>
+          <h2 id="user-password-title">Restablecer contraseña</h2>
 
           <button
             className="icon-button"
@@ -196,7 +196,9 @@ export function UserPasswordDialog({
           }}
         >
           <p>
-            Establece una contraseña nueva para <strong>{user.name}</strong>.
+            Solo el rol root puede restablecer contraseñas. Escribe una
+            contraseña nueva para <strong>{user.name}</strong>; se enviará a su
+            correo.
           </p>
 
             <div className="form-field">
@@ -256,7 +258,7 @@ export function UserPasswordDialog({
 
               <p className="form-hint" id="user-password-hint">
                 Mínimo 8 caracteres. Se revocarán las sesiones persistentes del
-                usuario.
+                usuario y la nueva contraseña se enviará por correo.
               </p>
 
               {fieldError ? (
@@ -293,7 +295,7 @@ export function UserPasswordDialog({
                 type="submit"
                 disabled={saving}
               >
-                {saving ? "Guardando…" : "Guardar contraseña"}
+                {saving ? "Guardando…" : "Restablecer contraseña"}
               </button>
             </div>
           </form>

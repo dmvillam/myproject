@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { getErrorMessage } from "@/lib/api";
+import { ROOT_ROLE_ID } from "@/lib/roles";
 import type { RoleOption } from "@/lib/roles";
+import { USER_STATUS_IDS } from "@/lib/users";
 import type { DirectoryUser, EditableUserField } from "@/lib/users";
 import { formatDate } from "@/lib/format";
 import { InlineEdit } from "./InlineEdit";
@@ -18,9 +20,12 @@ type UserDetailDialogProps = {
   rolesError: string | null;
   onRetryRoles: () => void;
   readOnly?: boolean;
+  canResetPassword?: boolean;
+  canChangeStatus?: boolean;
   roleLocked?: boolean;
   onClose: () => void;
   onChangePassword: (user: DirectoryUser) => void;
+  onStatusChange: (active: boolean) => Promise<void>;
   onUpdate: (
     id: number,
     field: EditableUserField,
@@ -63,9 +68,12 @@ export function UserDetailDialog({
   rolesError,
   onRetryRoles,
   readOnly = false,
+  canResetPassword = false,
+  canChangeStatus = false,
   roleLocked = false,
   onClose,
   onChangePassword,
+  onStatusChange,
   onUpdate,
 }: UserDetailDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -74,6 +82,8 @@ export function UserDetailDialog({
   );
   const [roleSaving, setRoleSaving] = useState(false);
   const [roleError, setRoleError] = useState<string | null>(null);
+  const [statusSaving, setStatusSaving] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -103,6 +113,7 @@ export function UserDetailDialog({
     const handleClose = () => {
       setEditingField(null);
       setRoleError(null);
+      setStatusError(null);
       onClose();
     };
 
@@ -123,6 +134,25 @@ export function UserDetailDialog({
     setEditingField(null);
   }
 
+  async function changeStatus(active: boolean): Promise<void> {
+    if (!user || statusSaving) {
+      return;
+    }
+
+    setStatusSaving(true);
+    setStatusError(null);
+
+    try {
+      await onStatusChange(active);
+    } catch (cause) {
+      setStatusError(
+        getErrorMessage(cause, "No se pudo cambiar el estado del usuario."),
+      );
+    } finally {
+      setStatusSaving(false);
+    }
+  }
+
   async function saveRole(value: number | ""): Promise<void> {
     if (!user || value === "") {
       return;
@@ -141,6 +171,22 @@ export function UserDetailDialog({
       setRoleSaving(false);
     }
   }
+
+  const statusId =
+    user?.status?.id ??
+    (user?.emailVerified ? USER_STATUS_IDS.ACTIVE : USER_STATUS_IDS.PENDING);
+  const statusOn = statusId !== USER_STATUS_IDS.INACTIVE;
+  const statusLabel = user?.status?.label ?? "Pendiente";
+  const statusDescription =
+    user?.status?.description ??
+    "El usuario debe comprobar su correo y establecer su contraseña.";
+  const statusClass =
+    statusId === USER_STATUS_IDS.INACTIVE
+      ? "is-inactive"
+      : statusId === USER_STATUS_IDS.PENDING
+        ? "is-pending"
+        : "is-verified";
+  const statusLocked = user?.role?.id === ROOT_ROLE_ID;
 
   return (
     <dialog
@@ -248,13 +294,45 @@ export function UserDetailDialog({
             <div>
               <dt>Estado</dt>
               <dd>
-                <span
-                  className={`user-status ${
-                    user.emailVerified ? "is-verified" : "is-pending"
-                  }`}
-                >
-                  {user.emailVerified ? "Verificado" : "Pendiente"}
-                </span>
+                <div className="user-status-control">
+                  <span
+                    className={`user-status ${statusClass}`}
+                    title={statusDescription}
+                    aria-label={`${statusLabel}: ${statusDescription}`}
+                  >
+                    {statusLabel}
+                  </span>
+
+                  {canChangeStatus ? (
+                    <label className="status-switch">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={statusOn}
+                        disabled={statusSaving || statusLocked}
+                        aria-label="Permitir acceso al usuario"
+                        onChange={(event) => {
+                          void changeStatus(event.target.checked);
+                        }}
+                      />
+                      <span className="status-switch-track" aria-hidden="true">
+                        <span className="status-switch-thumb" />
+                      </span>
+                    </label>
+                  ) : null}
+                </div>
+
+                {statusLocked ? (
+                  <p className="form-hint">
+                    El usuario root no se puede inhabilitar.
+                  </p>
+                ) : null}
+
+                {statusError ? (
+                  <p className="form-error" role="alert">
+                    {statusError}
+                  </p>
+                ) : null}
               </dd>
             </div>
             <div>
@@ -282,14 +360,14 @@ export function UserDetailDialog({
           </p>
 
           <div className="user-dialog-actions">
-            {!readOnly ? (
+            {!readOnly && canResetPassword ? (
               <button
                 className="button button-ghost"
                 type="button"
                 onClick={() => onChangePassword(user)}
               >
                 <Icon name="lock" size={15} />
-                Cambiar contraseña
+                Restablecer contraseña
               </button>
             ) : null}
 

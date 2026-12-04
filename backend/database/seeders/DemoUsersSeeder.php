@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserStatus;
 use Illuminate\Database\Seeder;
 
 class DemoUsersSeeder extends Seeder
@@ -63,6 +64,7 @@ class DemoUsersSeeder extends Seeder
         foreach (self::NAMES as $index => $name) {
             $number = str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT);
             $createdAt = now()->subDays(35 - $index);
+            $verifiedAt = ($index + 1) % 5 === 0 ? null : $createdAt;
 
             User::query()->firstOrCreate(
                 ['email' => "demo{$number}@my.project"],
@@ -70,7 +72,10 @@ class DemoUsersSeeder extends Seeder
                     'name' => $name,
                     'password' => '12345678',
                     'role_id' => Role::OPERATOR_ID,
-                    'email_verified_at' => ($index + 1) % 5 === 0 ? null : $createdAt,
+                    'status_id' => $verifiedAt === null
+                        ? UserStatus::PENDING_ID
+                        : UserStatus::ACTIVE_ID,
+                    'email_verified_at' => $verifiedAt,
                     'created_at' => $createdAt,
                     'updated_at' => $createdAt,
                 ],

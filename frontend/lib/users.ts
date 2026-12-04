@@ -6,6 +6,12 @@ export type PerPage = (typeof PER_PAGE_OPTIONS)[number];
 
 export const DEFAULT_PER_PAGE: PerPage = 10;
 
+export const USER_STATUS_IDS = {
+  ACTIVE: 1,
+  PENDING: 2,
+  INACTIVE: 3,
+} as const;
+
 export type EditableUserField = "name" | "email" | "role_id";
 
 export type UserRole = {
@@ -13,11 +19,18 @@ export type UserRole = {
   name: string;
 };
 
+export type UserStatus = {
+  id: number;
+  label: string;
+  description: string | null;
+};
+
 export type DirectoryUser = {
   id: number;
   name: string;
   email: string;
   emailVerified: boolean;
+  status: UserStatus | null;
   role: UserRole | null;
   createdAt: string;
   updatedAt: string;
@@ -42,6 +55,7 @@ type ApiUser = {
   name: string;
   email: string;
   email_verified: boolean;
+  status: UserStatus | null;
   role: UserRole | null;
   created_at: string;
   updated_at: string;
@@ -65,6 +79,11 @@ type UserResponse = {
   user: ApiUser;
 };
 
+type ResetUserPasswordResponse = {
+  user: ApiUser;
+  email_sent: boolean;
+};
+
 type CreateUserResponse = {
   user: ApiUser;
   email_sent: boolean;
@@ -80,6 +99,7 @@ function mapUser(user: ApiUser): DirectoryUser {
     name: user.name,
     email: user.email,
     emailVerified: user.email_verified,
+    status: user.status,
     role: user.role,
     createdAt: user.created_at,
     updatedAt: user.updated_at,
@@ -174,6 +194,33 @@ export async function updateUserField(
   });
 
   return mapUser(data.user);
+}
+
+export async function setUserStatus(
+  id: number,
+  active: boolean,
+): Promise<DirectoryUser> {
+  const data = await apiWrite<UserResponse>(`/users/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ active }),
+  });
+
+  return mapUser(data.user);
+}
+
+export async function resetUserPassword(
+  id: number,
+  password: string,
+): Promise<{ user: DirectoryUser; emailSent: boolean }> {
+  const data = await apiWrite<ResetUserPasswordResponse>(`/users/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ password }),
+  });
+
+  return {
+    user: mapUser(data.user),
+    emailSent: data.email_sent,
+  };
 }
 
 export async function deleteUsers(ids: number[]): Promise<number> {

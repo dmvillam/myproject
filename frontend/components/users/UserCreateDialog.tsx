@@ -240,14 +240,13 @@ export function UserCreateDialog({
           <div className="secret-once">
             {created.emailSent ? (
               <p>
-                Enviamos la contraseña a <strong>{created.user.email}</strong>.
-                El usuario ya puede iniciar sesión con las credenciales del
-                correo.
+                Enviamos una invitación a <strong>{created.user.email}</strong>.
+                El usuario debe abrir el enlace para establecer su contraseña.
               </p>
             ) : (
               <p>
-                La cuenta se creó correctamente, pero no pudimos enviar el correo
-                con la contraseña a <strong>{created.user.email}</strong>.
+                La cuenta se creó correctamente, pero no pudimos enviar la
+                invitación a <strong>{created.user.email}</strong>.
               </p>
             )}
 
@@ -265,7 +264,7 @@ export function UserCreateDialog({
             {!created.emailSent ? (
               <p className="form-error-banner" role="alert">
                 Pide al usuario que use «He olvidado mi contraseña» desde la
-                pantalla de acceso para elegir una nueva.
+                pantalla de acceso o que root le restablezca la contraseña.
               </p>
             ) : null}
 
@@ -342,7 +341,8 @@ export function UserCreateDialog({
                 onChange={(event) => setEmail(event.target.value)}
               />
               <p className="form-hint" id="create-user-email-hint">
-                Enviaremos la contraseña a este correo al crear la cuenta.
+                Enviaremos una invitación a este correo para que establezca su
+                contraseña.
               </p>
               {fieldErrors.email ? (
                 <p className="form-error" id="create-user-email-error">

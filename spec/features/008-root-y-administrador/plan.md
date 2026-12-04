@@ -44,6 +44,6 @@
 
 ## Verificación
 
-- Pint, PHPStan y `php artisan test --compact` (238 tests).
+- Pint, PHPStan y `php artisan test --compact` (256 tests).
 - `npm run lint`, `npm run typecheck` y `npm run build`.
 - Comprobación manual: root ve y gestiona todo; Operario no ve roles; un rol con `roles.update` ve Administrador en la lista pero no puede abrir su matriz ni renombrarlo/borrarlo.

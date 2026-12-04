@@ -134,6 +134,7 @@ class ListUsersTest extends TestCase
                     'name',
                     'email',
                     'email_verified',
+                    'status' => ['id', 'label', 'description'],
                     'role',
                     'created_at',
                     'updated_at',

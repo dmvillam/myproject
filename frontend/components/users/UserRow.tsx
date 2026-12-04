@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
+import { USER_STATUS_IDS } from "@/lib/users";
 import type { DirectoryUser } from "@/lib/users";
 import { formatDate } from "@/lib/format";
 
@@ -23,6 +24,20 @@ export function UserRow({
   onView,
   onDelete,
 }: UserRowProps) {
+  const statusId =
+    user.status?.id ??
+    (user.emailVerified ? USER_STATUS_IDS.ACTIVE : USER_STATUS_IDS.PENDING);
+  const statusLabel = user.status?.label ?? "Pendiente";
+  const statusDescription =
+    user.status?.description ??
+    "El usuario debe comprobar su correo y establecer su contraseña.";
+  const statusClass =
+    statusId === USER_STATUS_IDS.INACTIVE
+      ? "is-inactive"
+      : statusId === USER_STATUS_IDS.PENDING
+        ? "is-pending"
+        : "is-verified";
+
   return (
     <tr>
       {canDelete ? (
@@ -54,11 +69,11 @@ export function UserRow({
 
       <td className="col-status" data-label="Estado">
         <span
-          className={`user-status ${
-            user.emailVerified ? "is-verified" : "is-pending"
-          }`}
+          className={`user-status ${statusClass}`}
+          title={statusDescription}
+          aria-label={`${statusLabel}: ${statusDescription}`}
         >
-          {user.emailVerified ? "Verificado" : "Pendiente"}
+          {statusLabel}
         </span>
       </td>
 

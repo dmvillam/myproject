@@ -3,6 +3,8 @@
 > **Estado:** implementada. Endpoints, notificación, vistas de correo, purga, pantallas públicas y tests completados. Queda pendiente la comprobación manual del flujo con Mailpit y la revisión visual en navegador.
 >
 > Depende de 004 para reutilizar `RevokeUserSessions`, los helpers de escritura con reintento `419` y el tratamiento de errores de validación. Si 005 se ejecuta antes que 004, esos elementos se crean aquí.
+>
+> **Modificada por 009:** se añade `/password-set` para el primer establecimiento de contraseña y se comparte el broker/tokens con este flujo. `/forgot-password` y `/reset-password` mantienen su comportamiento. Ver [`../009-establecimiento-contrasena/spec.md`](../009-establecimiento-contrasena/spec.md).
 
 ## Problema
 

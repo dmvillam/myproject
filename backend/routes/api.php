@@ -3,9 +3,11 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ModuleController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
+use App\Http\Controllers\Api\V1\PasswordSetController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\RolePermissionController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\UserStatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -16,6 +18,9 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('throttle:password-forgot');
 
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:password-reset');
+
+    Route::post('/password-set', [PasswordSetController::class, 'update'])
         ->middleware('throttle:password-reset');
 
     Route::middleware('auth:sanctum')->group(function (): void {
@@ -31,6 +36,9 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('permission:system.users.visible');
         Route::post('/users', [UserController::class, 'store'])
             ->middleware('permission:system.users.create');
+        Route::patch('/users/{user}/status', [UserStatusController::class, 'update'])
+            ->middleware('permission:system.users.update')
+            ->missing(fn () => response()->json(['message' => 'Usuario no encontrado.'], 404));
         Route::patch('/users/{user}', [UserController::class, 'update'])
             ->middleware('permission:system.users.update')
             ->missing(fn () => response()->json(['message' => 'Usuario no encontrado.'], 404));

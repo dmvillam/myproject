@@ -70,6 +70,40 @@ class LoginTest extends TestCase
         ])->assertOk();
     }
 
+    public function test_pending_users_cannot_log_in(): void
+    {
+        User::factory()->pending()->create([
+            'email' => 'pending@my.project',
+            'password' => '12345678',
+        ]);
+
+        $this->login([
+            'email' => 'pending@my.project',
+            'password' => '12345678',
+        ])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Debes establecer tu contraseña desde el enlace que enviamos a tu correo.');
+
+        $this->assertGuest();
+    }
+
+    public function test_inactive_users_cannot_log_in(): void
+    {
+        User::factory()->inactive()->create([
+            'email' => 'inactive@my.project',
+            'password' => '12345678',
+        ]);
+
+        $this->login([
+            'email' => 'inactive@my.project',
+            'password' => '12345678',
+        ])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Tu cuenta está inactiva. Contacta con un administrador.');
+
+        $this->assertGuest();
+    }
+
     public function test_users_cannot_log_in_with_an_invalid_password(): void
     {
         User::factory()->create([

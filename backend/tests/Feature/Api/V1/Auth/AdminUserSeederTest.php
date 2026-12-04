@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Auth;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserStatus;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -21,6 +22,7 @@ class AdminUserSeederTest extends TestCase
 
         $this->assertSame('Administrador', $user->name);
         $this->assertSame(Role::ROOT_ID, $user->role_id);
+        $this->assertSame(UserStatus::ACTIVE_ID, $user->status_id);
         $this->assertNotNull($user->email_verified_at);
         $this->assertTrue(Hash::check('12345678', $user->password));
     }

@@ -3,11 +3,14 @@
 namespace Tests\Feature\Api\V1\Users;
 
 use App\Actions\RevokeUserSessions;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\UserPasswordResetNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class UpdateUserTest extends TestCase
@@ -291,6 +294,27 @@ class UpdateUserTest extends TestCase
             ->assertJsonPath('errors.payload.0', 'No hay cambios que guardar.');
     }
 
+    public function test_only_root_can_reset_passwords(): void
+    {
+        $role = Role::factory()->create();
+        $role->permissions()->sync(
+            Permission::query()
+                ->where('label', 'system.users.update')
+                ->pluck('id')
+                ->all(),
+        );
+
+        $this->actingAs(User::factory()->withRole($role)->create());
+
+        $target = User::factory()->create();
+
+        $this->patchJson("/api/v1/users/{$target->id}", ['password' => 'NewSecret123'])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Solo el rol root puede restablecer contraseñas.');
+
+        $this->assertTrue(Hash::check('password', $target->fresh()->password));
+    }
+
     public function test_it_validates_the_password(): void
     {
         $user = User::factory()->create();
@@ -311,20 +335,35 @@ class UpdateUserTest extends TestCase
 
     public function test_it_updates_the_password_and_rotates_the_remember_token(): void
     {
+        Notification::fake();
+
         $user = User::factory()->create([
             'password' => 'OldSecret123',
             'remember_token' => 'old-token',
+        ]);
+        DB::table('password_reset_tokens')->insert([
+            'email' => $user->email,
+            'token' => 'old-token-hash',
+            'created_at' => now(),
         ]);
         $this->actingAsRoot();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['password' => 'NewSecret123'])
             ->assertOk()
+            ->assertJsonPath('email_sent', true)
             ->assertJsonMissingPath('user.password');
 
         $user->refresh();
 
         $this->assertTrue(Hash::check('NewSecret123', $user->password));
         $this->assertNotSame('old-token', $user->remember_token);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
+
+        Notification::assertSentTo(
+            $user,
+            UserPasswordResetNotification::class,
+            fn (UserPasswordResetNotification $notification): bool => $notification->password === 'NewSecret123',
+        );
     }
 
     public function test_updating_the_name_does_not_rotate_the_remember_token(): void

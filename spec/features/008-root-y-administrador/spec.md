@@ -1,8 +1,12 @@
 # 008 · Root y rol Administrador
 
-> **Estado:** implementada. Separa el rol maestro `root` (id 1) del rol `Administrador` (id 3). Verificada con Pint, PHPStan, 238 tests, lint, typecheck y build. Pendiente la comprobación visual manual en navegador.
+> **Estado:** implementada. Separa el rol maestro `root` (id 1) del rol `Administrador` (id 3). Verificada con Pint, PHPStan, 256 tests, lint, typecheck y build. Pendiente la comprobación visual manual en navegador.
 >
 > **Modifica a 007:** el rol maestro deja de llamarse «Administrador» y pasa a ser `root`; se añade un rol «Administrador» normal con todos los permisos actuales.
+>
+> **Modificada por 009:** `root` puede restablecer contraseñas desde el detalle y notificarlas por correo; `Administrador` y el resto de roles no. Ver [`../009-establecimiento-contrasena/spec.md`](../009-establecimiento-contrasena/spec.md).
+>
+> **Modificada por 010:** el usuario root no se puede inhabilitar; su switch de estado está bloqueado. Ver [`../010-estados-usuario/spec.md`](../010-estados-usuario/spec.md).
 
 ## Problema
 

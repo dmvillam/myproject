@@ -64,4 +64,18 @@ final class RootGuard
             throw new AuthorizationException('Solo el rol root puede gestionar el rol root.');
         }
     }
+
+    public function assertCanResetPassword(User $actor): void
+    {
+        if ($actor->role_id !== Role::ROOT_ID) {
+            throw new AuthorizationException('Solo el rol root puede restablecer contraseñas.');
+        }
+    }
+
+    public function assertCanChangeStatus(User $target): void
+    {
+        if ($target->role_id === Role::ROOT_ID) {
+            throw new AuthorizationException('El usuario root no se puede inhabilitar.');
+        }
+    }
 }

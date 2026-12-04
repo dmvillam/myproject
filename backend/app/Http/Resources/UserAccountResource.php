@@ -23,6 +23,11 @@ class UserAccountResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'email_verified' => $this->email_verified_at !== null,
+            'status' => $this->status ? [
+                'id' => $this->status->id,
+                'label' => $this->status->label,
+                'description' => $this->status->description,
+            ] : null,
             'role' => $this->role ? [
                 'id' => $this->role->id,
                 'name' => $this->role->name,

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tu cuenta está lista</title>
+    <title>Tu contraseña ha sido actualizada</title>
   </head>
   <body style="margin: 0; padding: 0; background-color: #f4f7fa; color: #1d2630; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f7fa; padding: 32px 16px;">
@@ -17,7 +17,7 @@
                 </p>
 
                 <p style="margin: 0 0 16px; color: #5b6b79; font-size: 14px; line-height: 1.6;">
-                  Se ha creado una cuenta para ti en {{ config('app.name') }}. Estos son tus datos de acceso:
+                  El equipo de soporte ha establecido una contraseña nueva para tu cuenta.
                 </p>
 
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 24px 0; border-collapse: collapse;">
@@ -52,7 +52,7 @@
                 </table>
 
                 <p style="margin: 0 0 24px; color: #5b6b79; font-size: 14px; line-height: 1.6;">
-                  Por seguridad, cambia esta contraseña después de iniciar sesión. Si no esperabas esta cuenta, ignora este correo.
+                  Recomendamos cambiar esta contraseña después de iniciar sesión. Si no esperabas este cambio, contacta con soporte.
                 </p>
 
                 <p style="margin: 0; color: #5b6b79; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere;">

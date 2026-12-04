@@ -4,9 +4,8 @@ namespace Tests\Feature\Api\V1\Users;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Notifications\UserCredentialsNotification;
+use App\Notifications\UserInvitationNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -23,7 +22,7 @@ class CreateUserTest extends TestCase
         ])->assertUnauthorized();
     }
 
-    public function test_it_creates_a_user_and_emails_the_generated_password(): void
+    public function test_it_creates_a_user_and_emails_an_invitation(): void
     {
         Notification::fake();
 
@@ -37,7 +36,9 @@ class CreateUserTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('user.name', 'Ana Ruiz')
             ->assertJsonPath('user.email', 'ana@my.project')
-            ->assertJsonPath('user.email_verified', true)
+            ->assertJsonPath('user.email_verified', false)
+            ->assertJsonPath('user.status.id', 2)
+            ->assertJsonPath('user.status.label', 'Pendiente')
             ->assertJsonPath('user.role.id', Role::OPERATOR_ID)
             ->assertJsonPath('user.role.name', 'Operario')
             ->assertJsonPath('email_sent', true)
@@ -47,14 +48,16 @@ class CreateUserTest extends TestCase
 
         $user = User::query()->where('email', 'ana@my.project')->sole();
 
-        $this->assertNotNull($user->email_verified_at);
+        $this->assertNull($user->email_verified_at);
+        $this->assertSame(2, $user->status_id);
         $this->assertSame($response->json('user.id'), $user->id);
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => 'ana@my.project']);
 
         Notification::assertSentTo(
             $user,
-            UserCredentialsNotification::class,
-            function (UserCredentialsNotification $notification) use ($user): bool {
-                return Hash::check($notification->password, $user->password);
+            UserInvitationNotification::class,
+            function (UserInvitationNotification $notification): bool {
+                return $notification->token !== '';
             },
         );
     }
@@ -72,7 +75,7 @@ class CreateUserTest extends TestCase
             'password' => 'Secret123',
         ])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.password.0', 'La contraseña se genera automáticamente y se envía por correo.');
+            ->assertJsonPath('errors.password.0', 'La contraseña la establece el usuario desde el correo de invitación.');
 
         $this->assertDatabaseMissing('users', ['email' => 'ana@my.project']);
     }
@@ -177,7 +180,7 @@ class CreateUserTest extends TestCase
         $this->assertSame(2, User::withTrashed()->where('email', 'ana@my.project')->count());
     }
 
-    public function test_the_created_user_can_log_in_with_the_emailed_password(): void
+    public function test_the_created_user_can_set_a_password_from_the_invitation_and_log_in(): void
     {
         Notification::fake();
 
@@ -190,26 +193,40 @@ class CreateUserTest extends TestCase
         ])->assertCreated();
 
         $user = User::query()->where('email', 'ana@my.project')->sole();
-        $password = null;
+        $token = null;
 
         Notification::assertSentTo(
             $user,
-            UserCredentialsNotification::class,
-            function (UserCredentialsNotification $notification) use (&$password): bool {
-                $password = $notification->password;
+            UserInvitationNotification::class,
+            function (UserInvitationNotification $notification) use (&$token): bool {
+                $token = $notification->token;
 
                 return true;
             },
         );
 
-        $this->assertIsString($password);
+        $this->assertIsString($token);
+
+        $this->postJson('/api/v1/password-set', [
+            'token' => $token,
+            'email' => 'ana@my.project',
+            'password' => 'NuevaClave123',
+            'password_confirmation' => 'NuevaClave123',
+        ], [
+            'Origin' => 'http://localhost:3000',
+        ])->assertOk();
+
+        $user->refresh();
+
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertSame(1, $user->status_id);
 
         $this->app['auth']->forgetGuards();
         $this->app['auth']->shouldUse('web');
 
         $this->postJson('/api/v1/login', [
             'email' => 'ana@my.project',
-            'password' => $password,
+            'password' => 'NuevaClave123',
         ], [
             'Origin' => 'http://localhost:3000',
         ])->assertOk();

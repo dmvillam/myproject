@@ -16,8 +16,10 @@ import type { RoleOption } from "@/lib/roles";
 import { useCan, useSession, useSessionUpdater } from "@/lib/session";
 import {
   DEFAULT_PER_PAGE,
+  USER_STATUS_IDS,
   deleteUsers,
   listUsers,
+  setUserStatus,
   updateUserField,
 } from "@/lib/users";
 import type {
@@ -399,11 +401,50 @@ export function UsersScreen() {
     }
   }
 
+  async function saveUserStatus(
+    userId: number,
+    active: boolean,
+  ): Promise<void> {
+    try {
+      const updated = await setUserStatus(userId, active);
+
+      setUsers((current) =>
+        current.map((user) => (user.id === userId ? updated : user)),
+      );
+      setDetailUser((current) =>
+        current && current.id === userId ? updated : current,
+      );
+
+      notify(
+        updated.status?.id === USER_STATUS_IDS.INACTIVE
+          ? "Usuario inhabilitado."
+          : updated.status?.id === USER_STATUS_IDS.PENDING
+            ? "Usuario pendiente de verificación."
+            : "Usuario activado.",
+      );
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setDetailUser(null);
+        setSessionExpired(true);
+        return;
+      }
+
+      if (cause instanceof ApiError && cause.status === 404) {
+        setDetailUser(null);
+        notify("Ese usuario ya no existe.");
+        void load(page, perPage);
+        return;
+      }
+
+      throw cause;
+    }
+  }
+
   function handleCreated(_user: DirectoryUser, emailSent: boolean): void {
     notify(
       emailSent
-        ? "Usuario creado. Enviamos la contraseña por correo."
-        : "Usuario creado, pero no se pudo enviar el correo.",
+        ? "Usuario creado. Enviamos la invitación por correo."
+        : "Usuario creado, pero no se pudo enviar la invitación.",
     );
     setSelected(new Set());
 
@@ -415,9 +456,13 @@ export function UsersScreen() {
     void load(1, perPage);
   }
 
-  function handlePasswordSaved(): void {
+  function handlePasswordSaved(emailSent: boolean): void {
     setPasswordUser(null);
-    notify("Contraseña actualizada.");
+    notify(
+      emailSent
+        ? "Contraseña restablecida. Enviamos la nueva contraseña por correo."
+        : "Contraseña restablecida, pero no se pudo enviar el correo.",
+    );
     void load(page, perPage);
   }
 
@@ -610,6 +655,8 @@ export function UsersScreen() {
           void loadRoles();
         }}
         readOnly={!canUpdate}
+        canResetPassword={isRoot}
+        canChangeStatus={canUpdate}
         roleLocked={
           !isRoot &&
           (detailUser?.role?.id === ROOT_ROLE_ID ||
@@ -619,6 +666,13 @@ export function UsersScreen() {
         onChangePassword={(user) => {
           setDetailUser(null);
           setPasswordUser(user);
+        }}
+        onStatusChange={(active) => {
+          if (!detailUser) {
+            return Promise.resolve();
+          }
+
+          return saveUserStatus(detailUser.id, active);
         }}
         onUpdate={saveUserField}
       />

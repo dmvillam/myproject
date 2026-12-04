@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Users;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserStatus;
 use Database\Seeders\DemoUsersSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -23,9 +24,14 @@ class DemoUsersSeederTest extends TestCase
 
         $this->assertSame('Ana Ruiz', $first->name);
         $this->assertSame(Role::OPERATOR_ID, $first->role_id);
+        $this->assertSame(UserStatus::ACTIVE_ID, $first->status_id);
         $this->assertTrue(Hash::check('12345678', $first->password));
         $this->assertNotNull($first->email_verified_at);
-        $this->assertNull(User::query()->where('email', 'demo05@my.project')->sole()->email_verified_at);
+
+        $pending = User::query()->where('email', 'demo05@my.project')->sole();
+
+        $this->assertNull($pending->email_verified_at);
+        $this->assertSame(UserStatus::PENDING_ID, $pending->status_id);
     }
 
     public function test_it_is_idempotent(): void

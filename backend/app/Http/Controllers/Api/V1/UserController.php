@@ -10,10 +10,13 @@ use App\Http\Requests\Api\V1\StoreUserRequest;
 use App\Http\Requests\Api\V1\UpdateUserRequest;
 use App\Http\Resources\UserAccountResource;
 use App\Models\User;
-use App\Notifications\UserCredentialsNotification;
+use App\Models\UserStatus;
+use App\Notifications\UserInvitationNotification;
+use App\Notifications\UserPasswordResetNotification;
 use App\Services\RootGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -26,7 +29,7 @@ class UserController extends Controller
     public function index(ListUsersRequest $request): JsonResponse
     {
         $paginator = User::query()
-            ->with('role')
+            ->with(['role', 'status'])
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 10));
 
@@ -44,7 +47,7 @@ class UserController extends Controller
     }
 
     /**
-     * Create a user with a generated password and email the credentials.
+     * Create a user and email an invitation to set their password.
      */
     public function store(StoreUserRequest $request): JsonResponse
     {
@@ -55,21 +58,21 @@ class UserController extends Controller
         $actor = $request->user();
         app(RootGuard::class)->assertCanAssignRole($actor, $data['role_id']);
 
-        $password = Str::password(16);
-
         $user = new User;
         $user->name = $data['name'];
         $user->email = $data['email'];
         $user->role_id = $data['role_id'];
-        $user->password = $password;
-        $user->forceFill(['email_verified_at' => now()]);
+        $user->status_id = UserStatus::PENDING_ID;
+        $user->password = Str::password(64);
+        $user->email_verified_at = null;
         $user->save();
-        $user->load('role');
+        $user->load(['role', 'status']);
 
+        $token = Password::broker()->createToken($user);
         $emailSent = true;
 
         try {
-            $user->notify(new UserCredentialsNotification($password));
+            $user->notify(new UserInvitationNotification($token));
         } catch (Throwable $exception) {
             report($exception);
 
@@ -90,9 +93,14 @@ class UserController extends Controller
         $data = $request->validated();
         $passwordChanged = array_key_exists('password', $data);
 
+        /** @var User $actor */
+        $actor = $request->user();
+
+        if ($passwordChanged) {
+            app(RootGuard::class)->assertCanResetPassword($actor);
+        }
+
         if (array_key_exists('role_id', $data)) {
-            /** @var User $actor */
-            $actor = $request->user();
             app(RootGuard::class)->assertCanAssignRole(
                 $actor,
                 (int) $data['role_id'],
@@ -107,18 +115,38 @@ class UserController extends Controller
         }
 
         $user->save();
-        $user->load('role');
+        $user->load(['role', 'status']);
+
+        $emailSent = null;
 
         if ($passwordChanged) {
             app(RevokeUserSessions::class)->handle(
                 $user,
                 $request->hasSession() ? $request->session()->getId() : null,
             );
+
+            DB::table('password_reset_tokens')
+                ->where('email', $user->email)
+                ->delete();
+
+            $emailSent = true;
+
+            try {
+                $user->notify(new UserPasswordResetNotification((string) $data['password']));
+            } catch (Throwable $exception) {
+                report($exception);
+
+                $emailSent = false;
+            }
         }
 
-        return response()->json([
-            'user' => new UserAccountResource($user),
-        ]);
+        $payload = ['user' => new UserAccountResource($user)];
+
+        if ($emailSent !== null) {
+            $payload['email_sent'] = $emailSent;
+        }
+
+        return response()->json($payload);
     }
 
     /**

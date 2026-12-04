@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class UserCredentialsNotification extends Notification
+class UserPasswordResetNotification extends Notification
 {
     /**
      * Create a new notification instance.
@@ -33,14 +33,14 @@ class UserCredentialsNotification extends Notification
         $loginUrl = rtrim((string) config('app.frontend_url'), '/').'/login';
 
         return (new MailMessage)
-            ->subject('Tu cuenta está lista')
-            ->view('emails.user-credentials', [
+            ->subject('Tu contraseña ha sido actualizada')
+            ->view('emails.user-password-reset', [
                 'name' => $notifiable->name,
                 'email' => $notifiable->email,
                 'password' => $this->password,
                 'loginUrl' => $loginUrl,
             ])
-            ->text('emails.user-credentials-text', [
+            ->text('emails.user-password-reset-text', [
                 'name' => $notifiable->name,
                 'email' => $notifiable->email,
                 'password' => $this->password,

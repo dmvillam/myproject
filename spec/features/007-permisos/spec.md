@@ -1,6 +1,6 @@
 # 007 · Permisos por rol y módulos dinámicos
 
-> **Estado:** implementada y revisada por 008. Backend con migraciones, modelos, catálogo `permissions` (`label`/`enable`), `PermissionCatalog`, comando `permissions:sync`, seeders, middleware de permisos y tests; frontend con navegación dinámica, matriz de permisos, celdas deshabilitadas, detalle de rol y adaptación de usuarios. Verificada con Pint, PHPStan, 238 tests, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
+> **Estado:** implementada y revisada por 008. Backend con migraciones, modelos, catálogo `permissions` (`label`/`enable`), `PermissionCatalog`, comando `permissions:sync`, seeders, middleware de permisos y tests; frontend con navegación dinámica, matriz de permisos, celdas deshabilitadas, detalle de rol y adaptación de usuarios. Verificada con Pint, PHPStan, 256 tests, lint, typecheck y build. Queda pendiente la comprobación visual manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 >
 > **Modificada por 008:** el rol maestro id 1 pasa de «Administrador» a `root`; se añade el rol `Administrador` (id 3) con todos los permisos actuales, editable solo por root; los usuarios siguen como operarios salvo el usuario id 1, que queda como root. Ver [`../008-root-y-administrador/spec.md`](../008-root-y-administrador/spec.md).
 >

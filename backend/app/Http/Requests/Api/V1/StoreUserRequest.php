@@ -57,7 +57,7 @@ class StoreUserRequest extends FormRequest
             'role_id.required' => 'El rol es obligatorio.',
             'role_id.integer' => 'El rol debe ser un número entero.',
             'role_id.exists' => 'El rol seleccionado no existe.',
-            'password.prohibited' => 'La contraseña se genera automáticamente y se envía por correo.',
+            'password.prohibited' => 'La contraseña la establece el usuario desde el correo de invitación.',
         ];
     }
 

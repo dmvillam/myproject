@@ -37,7 +37,7 @@
 - [x] Añadir tests de root y Administrador.
 - [x] Pint.
 - [x] PHPStan.
-- [x] `php artisan test --compact` (238 tests).
+- [x] `php artisan test --compact` (256 tests).
 - [x] `npm run lint`.
 - [x] `npm run typecheck`.
 - [x] `npm run build`.
