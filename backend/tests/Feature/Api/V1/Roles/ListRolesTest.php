@@ -19,7 +19,7 @@ class ListRolesTest extends TestCase
 
     public function test_it_lists_roles_from_oldest_to_newest(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->getJson('/api/v1/roles')
             ->assertOk()
@@ -38,8 +38,9 @@ class ListRolesTest extends TestCase
         User::factory()->withRole($operator)->create();
         User::factory()->withRole($operator)->create()->delete();
 
-        $response = $this->actingAs(User::factory()->create())
-            ->getJson('/api/v1/roles')
+        $this->actingAsAdministrator();
+
+        $response = $this->getJson('/api/v1/roles')
             ->assertOk();
 
         $this->assertSame(2, $response->json('roles.1.users_count'));
@@ -47,7 +48,7 @@ class ListRolesTest extends TestCase
 
     public function test_it_returns_dates_and_description_shape(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $response = $this->getJson('/api/v1/roles')->assertOk();
 

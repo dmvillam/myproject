@@ -6,14 +6,30 @@ import type { Role } from "@/lib/roles";
 
 type RoleRowProps = {
   role: Role;
-  onEdit: (role: Role) => void;
+  canUpdate: boolean;
+  canDelete: boolean;
+  onView: (role: Role) => void;
+  onPermissions: (role: Role) => void;
   onDelete: (role: Role) => void;
 };
 
-export function RoleRow({ role, onEdit, onDelete }: RoleRowProps) {
-  const deleteDisabled = role.usersCount > 0;
+export function RoleRow({
+  role,
+  canUpdate,
+  canDelete,
+  onView,
+  onPermissions,
+  onDelete,
+}: RoleRowProps) {
+  const isAdministrator = role.id === 1;
+  const deleteDisabled = isAdministrator || role.usersCount > 0;
+  const deleteHint = isAdministrator
+    ? "El rol Administrador no se puede borrar."
+    : role.usersCount === 1
+      ? "Hay 1 usuario con este rol"
+      : `Hay ${role.usersCount} usuarios con este rol`;
   const deleteLabel = deleteDisabled
-    ? "No puedes borrar un rol con usuarios asignados"
+    ? deleteHint
     : `Borrar el rol ${role.name}`;
 
   return (
@@ -39,27 +55,56 @@ export function RoleRow({ role, onEdit, onDelete }: RoleRowProps) {
       </td>
 
       <td className="col-actions" data-label="Acciones">
-        <div className="user-actions">
+        <div className="user-actions role-actions">
           <button
             className="icon-button"
             type="button"
-            onClick={() => onEdit(role)}
-            aria-label={`Editar el rol ${role.name}`}
-            title="Editar rol"
+            onClick={() => onView(role)}
+            aria-label={`Ver el rol ${role.name}`}
+            title="Ver detalle"
           >
-            <Icon name="edit" size={17} />
+            <Icon name="eye" size={17} />
           </button>
 
-          <button
-            className="icon-button"
-            type="button"
-            disabled={deleteDisabled}
-            onClick={() => onDelete(role)}
-            aria-label={deleteLabel}
-            title={deleteLabel}
-          >
-            <Icon name="trash" size={17} />
-          </button>
+          {canUpdate ? (
+            <button
+              className="icon-button"
+              type="button"
+              onClick={() => onPermissions(role)}
+              aria-label={`Configurar permisos del rol ${role.name}`}
+              title="Permisos"
+            >
+              <Icon name="lock" size={17} />
+            </button>
+          ) : null}
+
+          {canDelete ? (
+            <button
+              className={`icon-button action-tooltip${
+                deleteDisabled ? " is-disabled" : ""
+              }`}
+              type="button"
+              aria-disabled={deleteDisabled || undefined}
+              aria-label={deleteLabel}
+              aria-describedby={
+                deleteDisabled ? `role-delete-hint-${role.id}` : undefined
+              }
+              data-tooltip={deleteDisabled ? deleteHint : undefined}
+              onClick={() => {
+                if (!deleteDisabled) {
+                  onDelete(role);
+                }
+              }}
+            >
+              <Icon name="trash" size={17} />
+            </button>
+          ) : null}
+
+          {canDelete && deleteDisabled ? (
+            <span className="sr-only" id={`role-delete-hint-${role.id}`}>
+              {deleteHint}
+            </span>
+          ) : null}
         </div>
       </td>
     </tr>

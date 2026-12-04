@@ -3,7 +3,6 @@
 namespace Tests\Feature\Api\V1\Roles;
 
 use App\Models\Role;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,7 +18,7 @@ class UpdateRoleTest extends TestCase
 
     public function test_it_returns_not_found_for_an_unknown_role(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->putJson('/api/v1/roles/999', ['name' => 'Nuevo'])
             ->assertNotFound()
@@ -28,7 +27,7 @@ class UpdateRoleTest extends TestCase
 
     public function test_it_updates_name_and_description(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->putJson('/api/v1/roles/'.Role::OPERATOR_ID, [
             'name' => '  Operario de planta  ',
@@ -49,7 +48,7 @@ class UpdateRoleTest extends TestCase
     {
         $role = Role::factory()->create(['description' => 'Texto']);
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->putJson("/api/v1/roles/{$role->id}", [
             'name' => $role->name,
@@ -67,7 +66,7 @@ class UpdateRoleTest extends TestCase
 
     public function test_name_is_required_and_validated(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->putJson('/api/v1/roles/'.Role::OPERATOR_ID, [])
             ->assertUnprocessable()
@@ -84,7 +83,7 @@ class UpdateRoleTest extends TestCase
 
     public function test_name_must_be_unique_but_accepts_its_own_name(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->putJson('/api/v1/roles/'.Role::OPERATOR_ID, ['name' => 'administrador'])
             ->assertUnprocessable()
@@ -97,7 +96,7 @@ class UpdateRoleTest extends TestCase
 
     public function test_description_must_be_text_and_at_most_255_characters(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->putJson('/api/v1/roles/'.Role::OPERATOR_ID, [
             'name' => 'Operario',
@@ -116,7 +115,7 @@ class UpdateRoleTest extends TestCase
 
     public function test_it_does_not_change_the_id(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->putJson('/api/v1/roles/'.Role::OPERATOR_ID, [
             'id' => 99,

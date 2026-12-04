@@ -10,6 +10,7 @@ export type AuthUser = {
   name: string;
   email: string;
   role: AuthUserRole | null;
+  permissions: string[];
 };
 
 export type LoginPayload = {

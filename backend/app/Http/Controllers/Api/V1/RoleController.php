@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StoreRoleRequest;
 use App\Http\Requests\Api\V1\UpdateRoleRequest;
+use App\Http\Resources\RoleOptionResource;
 use App\Http\Resources\RoleResource;
 use App\Models\Role;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +43,24 @@ class RoleController extends Controller
         return response()->json([
             'role' => new RoleResource($role),
         ], 201);
+    }
+
+    /**
+     * List the roles that the authenticated user can assign.
+     */
+    public function options(Request $request): JsonResponse
+    {
+        $roles = Role::query()
+            ->when(
+                $request->user()?->role_id !== Role::ADMINISTRATOR_ID,
+                fn (Builder $query): Builder => $query->whereKeyNot(Role::ADMINISTRATOR_ID),
+            )
+            ->orderBy('id')
+            ->get();
+
+        return response()->json([
+            'roles' => RoleOptionResource::collection($roles)->resolve(),
+        ]);
     }
 
     /**
@@ -76,6 +97,12 @@ class RoleController extends Controller
      */
     public function destroy(Role $role): Response
     {
+        if ($role->id === Role::ADMINISTRATOR_ID) {
+            throw ValidationException::withMessages([
+                'role' => 'El rol Administrador no se puede borrar.',
+            ]);
+        }
+
         DB::transaction(function () use ($role): void {
             $locked = Role::query()
                 ->whereKey($role->id)

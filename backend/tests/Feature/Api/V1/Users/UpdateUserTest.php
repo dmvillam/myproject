@@ -24,7 +24,7 @@ class UpdateUserTest extends TestCase
 
     public function test_it_returns_not_found_for_an_unknown_user(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson('/api/v1/users/999', ['name' => 'Nuevo'])
             ->assertNotFound()
@@ -34,7 +34,7 @@ class UpdateUserTest extends TestCase
     public function test_it_updates_the_name(): void
     {
         $user = User::factory()->create(['name' => 'Ana']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['name' => '  Ana Ruiz  '])
             ->assertOk()
@@ -46,7 +46,7 @@ class UpdateUserTest extends TestCase
     public function test_it_updates_and_normalizes_the_email(): void
     {
         $user = User::factory()->create(['email' => 'ana@my.project']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['email' => '  ANA.RUIZ@My.Project '])
             ->assertOk()
@@ -58,7 +58,7 @@ class UpdateUserTest extends TestCase
     public function test_it_updates_the_name_using_the_field_and_value_notation(): void
     {
         $user = User::factory()->create(['name' => 'Ana']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'field' => 'name',
@@ -73,7 +73,7 @@ class UpdateUserTest extends TestCase
     public function test_it_updates_the_email_using_the_field_and_value_notation(): void
     {
         $user = User::factory()->create(['email' => 'ana@my.project']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'field' => 'email',
@@ -88,7 +88,7 @@ class UpdateUserTest extends TestCase
     public function test_it_rejects_an_unknown_field(): void
     {
         $user = User::factory()->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'field' => 'password',
@@ -101,7 +101,7 @@ class UpdateUserTest extends TestCase
     public function test_it_requires_a_value_when_the_field_is_present(): void
     {
         $user = User::factory()->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['field' => 'name'])
             ->assertUnprocessable()
@@ -111,7 +111,7 @@ class UpdateUserTest extends TestCase
     public function test_the_value_must_be_text(): void
     {
         $user = User::factory()->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'field' => 'name',
@@ -126,7 +126,7 @@ class UpdateUserTest extends TestCase
         $user = User::factory()->withRole(Role::query()->findOrFail(Role::OPERATOR_ID))->create([
             'name' => 'Ana',
         ]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'field' => 'role_id',
@@ -142,7 +142,7 @@ class UpdateUserTest extends TestCase
     public function test_it_updates_the_role_directly(): void
     {
         $user = User::factory()->withRole(Role::query()->findOrFail(Role::OPERATOR_ID))->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'role_id' => Role::ADMINISTRATOR_ID,
@@ -156,7 +156,7 @@ class UpdateUserTest extends TestCase
     public function test_it_rejects_an_unknown_role(): void
     {
         $user = User::factory()->withRole(Role::query()->findOrFail(Role::OPERATOR_ID))->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'field' => 'role_id',
@@ -171,7 +171,7 @@ class UpdateUserTest extends TestCase
     public function test_it_rejects_a_non_numeric_role_value(): void
     {
         $user = User::factory()->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'field' => 'role_id',
@@ -184,7 +184,7 @@ class UpdateUserTest extends TestCase
     public function test_it_rejects_a_null_role(): void
     {
         $user = User::factory()->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['role_id' => null])
             ->assertUnprocessable()
@@ -194,7 +194,7 @@ class UpdateUserTest extends TestCase
     public function test_it_allows_keeping_the_same_role(): void
     {
         $user = User::factory()->withRole(Role::query()->findOrFail(Role::OPERATOR_ID))->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'role_id' => Role::OPERATOR_ID,
@@ -207,7 +207,7 @@ class UpdateUserTest extends TestCase
             'role_id' => Role::OPERATOR_ID,
             'remember_token' => 'old-token',
         ]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [
             'role_id' => Role::ADMINISTRATOR_ID,
@@ -219,7 +219,7 @@ class UpdateUserTest extends TestCase
     public function test_it_allows_keeping_the_same_email(): void
     {
         $user = User::factory()->create(['email' => 'ana@my.project']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['email' => 'ana@my.project'])
             ->assertOk();
@@ -229,7 +229,7 @@ class UpdateUserTest extends TestCase
     {
         User::factory()->create(['email' => 'other@my.project']);
         $user = User::factory()->create(['email' => 'ana@my.project']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['email' => 'other@my.project'])
             ->assertUnprocessable()
@@ -242,7 +242,7 @@ class UpdateUserTest extends TestCase
         $deleted->delete();
 
         $user = User::factory()->create(['email' => 'ana@my.project']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['email' => 'other@my.project'])
             ->assertOk()
@@ -256,7 +256,7 @@ class UpdateUserTest extends TestCase
         $deleted = User::factory()->create();
         $deleted->delete();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$deleted->id}", ['name' => 'Nuevo'])
             ->assertNotFound()
@@ -266,7 +266,7 @@ class UpdateUserTest extends TestCase
     public function test_it_validates_the_email_and_name(): void
     {
         $user = User::factory()->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['email' => 'bad'])
             ->assertUnprocessable()
@@ -284,7 +284,7 @@ class UpdateUserTest extends TestCase
     public function test_it_requires_at_least_one_field(): void
     {
         $user = User::factory()->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", [])
             ->assertUnprocessable()
@@ -294,7 +294,7 @@ class UpdateUserTest extends TestCase
     public function test_it_validates_the_password(): void
     {
         $user = User::factory()->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['password' => 'short'])
             ->assertUnprocessable()
@@ -315,7 +315,7 @@ class UpdateUserTest extends TestCase
             'password' => 'OldSecret123',
             'remember_token' => 'old-token',
         ]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['password' => 'NewSecret123'])
             ->assertOk()
@@ -330,7 +330,7 @@ class UpdateUserTest extends TestCase
     public function test_updating_the_name_does_not_rotate_the_remember_token(): void
     {
         $user = User::factory()->create(['remember_token' => 'old-token']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->patchJson("/api/v1/users/{$user->id}", ['name' => 'Nuevo nombre'])
             ->assertOk();
@@ -343,7 +343,7 @@ class UpdateUserTest extends TestCase
         config(['session.driver' => 'database', 'session.table' => 'sessions']);
 
         $target = User::factory()->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         DB::table('sessions')->insert([
             ['id' => 'target-session-1', 'user_id' => $target->id, 'payload' => '', 'last_activity' => time()],

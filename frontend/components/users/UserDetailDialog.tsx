@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { getErrorMessage } from "@/lib/api";
-import type { Role } from "@/lib/roles";
+import type { RoleOption } from "@/lib/roles";
 import type { DirectoryUser, EditableUserField } from "@/lib/users";
 import { formatDate } from "@/lib/format";
 import { InlineEdit } from "./InlineEdit";
@@ -13,10 +13,12 @@ type RolesState = "loading" | "ready" | "error";
 
 type UserDetailDialogProps = {
   user: DirectoryUser | null;
-  roles: Role[];
+  roles: RoleOption[];
   rolesState: RolesState;
   rolesError: string | null;
   onRetryRoles: () => void;
+  readOnly?: boolean;
+  roleLocked?: boolean;
   onClose: () => void;
   onChangePassword: (user: DirectoryUser) => void;
   onUpdate: (
@@ -60,6 +62,8 @@ export function UserDetailDialog({
   rolesState,
   rolesError,
   onRetryRoles,
+  readOnly = false,
+  roleLocked = false,
   onClose,
   onChangePassword,
   onUpdate,
@@ -169,7 +173,9 @@ export function UserDetailDialog({
             <div>
               <dt>Nombre</dt>
               <dd>
-                {editingField === "name" ? (
+                {readOnly ? (
+                  user.name
+                ) : editingField === "name" ? (
                   <InlineEdit
                     value={user.name}
                     label={`Editar nombre de ${user.name}`}
@@ -189,7 +195,9 @@ export function UserDetailDialog({
             <div>
               <dt>Correo</dt>
               <dd>
-                {editingField === "email" ? (
+                {readOnly ? (
+                  user.email
+                ) : editingField === "email" ? (
                   <InlineEdit
                     value={user.email}
                     label={`Editar correo de ${user.name}`}
@@ -209,21 +217,33 @@ export function UserDetailDialog({
             <div>
               <dt>Rol</dt>
               <dd>
-                <RoleSelect
-                  id="detail-user-role"
-                  label="Rol del usuario"
-                  value={user.role?.id ?? ""}
-                  roles={roles}
-                  state={rolesState}
-                  error={roleError ?? rolesError}
-                  disabled={roleSaving}
-                  placeholder="Sin rol"
-                  allowEmpty={user.role === null}
-                  onChange={(value) => {
-                    void saveRole(value);
-                  }}
-                  onRetry={onRetryRoles}
-                />
+                {readOnly || roleLocked ? (
+                  <div className="user-role-readonly">
+                    <span>{user.role?.name ?? "Sin rol"}</span>
+                    {roleLocked ? (
+                      <p className="form-hint">
+                        Solo un administrador puede cambiar el rol de una cuenta
+                        administradora.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <RoleSelect
+                    id="detail-user-role"
+                    label="Rol del usuario"
+                    value={user.role?.id ?? ""}
+                    roles={roles}
+                    state={rolesState}
+                    error={roleError ?? rolesError}
+                    disabled={roleSaving}
+                    placeholder="Sin rol"
+                    allowEmpty={user.role === null}
+                    onChange={(value) => {
+                      void saveRole(value);
+                    }}
+                    onRetry={onRetryRoles}
+                  />
+                )}
               </dd>
             </div>
             <div>
@@ -257,19 +277,22 @@ export function UserDetailDialog({
           </dl>
 
           <p className="user-detail-hint">
-            Doble clic sobre el nombre o el correo para editarlos. El rol se
-            guarda al seleccionarlo.
+            {readOnly
+              ? "Solo lectura. Tu rol no incluye el permiso Editar."
+              : "Doble clic sobre el nombre o el correo para editarlos. El rol se guarda al seleccionarlo."}
           </p>
 
           <div className="user-dialog-actions">
-            <button
-              className="button button-ghost"
-              type="button"
-              onClick={() => onChangePassword(user)}
-            >
-              <Icon name="lock" size={15} />
-              Cambiar contraseña
-            </button>
+            {!readOnly ? (
+              <button
+                className="button button-ghost"
+                type="button"
+                onClick={() => onChangePassword(user)}
+              >
+                <Icon name="lock" size={15} />
+                Cambiar contraseña
+              </button>
+            ) : null}
 
             <form method="dialog">
               <button className="button button-action" type="submit">

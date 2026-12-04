@@ -1,9 +1,6 @@
 "use client";
 
-type RoleOption = {
-  id: number;
-  name: string;
-};
+import type { RoleOption } from "@/lib/roles";
 
 type RolesState = "loading" | "ready" | "error";
 

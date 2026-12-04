@@ -2,10 +2,15 @@ import { Icon } from "@/components/Icon";
 
 type UsersHeaderProps = {
   total: number | null;
+  canCreate: boolean;
   onCreate: () => void;
 };
 
-export function UsersHeader({ total, onCreate }: UsersHeaderProps) {
+export function UsersHeader({
+  total,
+  canCreate,
+  onCreate,
+}: UsersHeaderProps) {
   return (
     <header className="users-head">
       <div className="users-head-main">
@@ -27,10 +32,16 @@ export function UsersHeader({ total, onCreate }: UsersHeaderProps) {
       </div>
 
       <div className="users-head-actions">
-        <button className="button button-action" type="button" onClick={onCreate}>
-          <Icon name="plus" size={16} />
-          Nuevo usuario
-        </button>
+        {canCreate ? (
+          <button
+            className="button button-action"
+            type="button"
+            onClick={onCreate}
+          >
+            <Icon name="plus" size={16} />
+            Nuevo usuario
+          </button>
+        ) : null}
       </div>
     </header>
   );

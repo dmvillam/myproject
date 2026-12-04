@@ -10,6 +10,7 @@ type UsersTableProps = {
   currentUserId: number;
   allSelected: boolean;
   someSelected: boolean;
+  canDelete: boolean;
   onSelect: (id: number) => void;
   onToggleAll: () => void;
   onView: (user: DirectoryUser) => void;
@@ -22,6 +23,7 @@ export function UsersTable({
   currentUserId,
   allSelected,
   someSelected,
+  canDelete,
   onSelect,
   onToggleAll,
   onView,
@@ -47,17 +49,19 @@ export function UsersTable({
 
         <thead>
           <tr>
-            <th scope="col" className="col-check">
-              <label className="row-check">
-                <input
-                  ref={selectAllRef}
-                  type="checkbox"
-                  checked={allSelected}
-                  onChange={onToggleAll}
-                  aria-label="Seleccionar todos los usuarios"
-                />
-              </label>
-            </th>
+            {canDelete ? (
+              <th scope="col" className="col-check">
+                <label className="row-check">
+                  <input
+                    ref={selectAllRef}
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={onToggleAll}
+                    aria-label="Seleccionar todos los usuarios"
+                  />
+                </label>
+              </th>
+            ) : null}
             <th scope="col" className="col-name">
               Nombre
             </th>
@@ -86,6 +90,7 @@ export function UsersTable({
               user={user}
               selected={selected.has(user.id)}
               isCurrentUser={user.id === currentUserId}
+              canDelete={canDelete}
               onSelect={onSelect}
               onView={onView}
               onDelete={onDelete}

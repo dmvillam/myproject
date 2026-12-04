@@ -27,7 +27,7 @@ class CreateUserTest extends TestCase
     {
         Notification::fake();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $response = $this->postJson('/api/v1/users', [
             'name' => '  Ana Ruiz  ',
@@ -63,7 +63,7 @@ class CreateUserTest extends TestCase
     {
         Notification::fake();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
@@ -79,7 +79,7 @@ class CreateUserTest extends TestCase
 
     public function test_name_is_required(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'email' => 'ana@my.project',
@@ -91,7 +91,7 @@ class CreateUserTest extends TestCase
 
     public function test_name_cannot_exceed_255_characters(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => str_repeat('a', 256),
@@ -104,7 +104,7 @@ class CreateUserTest extends TestCase
 
     public function test_email_is_required(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
@@ -116,7 +116,7 @@ class CreateUserTest extends TestCase
 
     public function test_email_must_be_valid(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
@@ -129,7 +129,7 @@ class CreateUserTest extends TestCase
 
     public function test_an_overlong_email_is_rejected(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $longEmail = str_repeat('a', 64).'@'.implode('.', array_fill(0, 4, str_repeat('b', 60))).'.com';
 
@@ -146,7 +146,7 @@ class CreateUserTest extends TestCase
     {
         User::factory()->create(['email' => 'ana@my.project']);
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
@@ -166,7 +166,7 @@ class CreateUserTest extends TestCase
 
         $this->assertSoftDeleted('users', ['id' => $deleted->id]);
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
@@ -181,7 +181,7 @@ class CreateUserTest extends TestCase
     {
         Notification::fake();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',

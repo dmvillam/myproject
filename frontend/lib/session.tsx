@@ -7,6 +7,7 @@ import type { AuthUser } from "@/lib/auth";
 type SessionValue = {
   user: AuthUser;
   setUser: (user: AuthUser) => void;
+  can: (permission: string) => boolean;
 };
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -19,9 +20,13 @@ type SessionProviderProps = {
 export function SessionProvider({ user, children }: SessionProviderProps) {
   const [current, setCurrent] = useState(user);
   const update = useCallback((next: AuthUser) => setCurrent(next), []);
+  const can = useCallback(
+    (permission: string) => current.permissions.includes(permission),
+    [current],
+  );
   const value = useMemo(
-    () => ({ user: current, setUser: update }),
-    [current, update],
+    () => ({ user: current, setUser: update, can }),
+    [current, update, can],
   );
 
   return (
@@ -51,4 +56,11 @@ export function useSession(): AuthUser {
  */
 export function useSessionUpdater(): (user: AuthUser) => void {
   return useSessionValue().setUser;
+}
+
+/**
+ * Comprueba si la sesión incluye una etiqueta de permiso.
+ */
+export function useCan(): (permission: string) => boolean {
+  return useSessionValue().can;
 }

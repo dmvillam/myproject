@@ -58,6 +58,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Assign the administrator role to the user.
+     */
+    public function administrator(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role_id' => Role::ADMINISTRATOR_ID,
+        ]);
+    }
+
+    /**
      * Indicate that the model has two-factor authentication configured.
      */
     public function withTwoFactor(): static

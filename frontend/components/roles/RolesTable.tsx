@@ -5,11 +5,21 @@ import { RoleRow } from "./RoleRow";
 
 type RolesTableProps = {
   roles: Role[];
-  onEdit: (role: Role) => void;
+  canUpdate: boolean;
+  canDelete: boolean;
+  onView: (role: Role) => void;
+  onPermissions: (role: Role) => void;
   onDelete: (role: Role) => void;
 };
 
-export function RolesTable({ roles, onEdit, onDelete }: RolesTableProps) {
+export function RolesTable({
+  roles,
+  canUpdate,
+  canDelete,
+  onView,
+  onPermissions,
+  onDelete,
+}: RolesTableProps) {
   return (
     <div
       className="table-wrapper"
@@ -45,7 +55,10 @@ export function RolesTable({ roles, onEdit, onDelete }: RolesTableProps) {
             <RoleRow
               key={role.id}
               role={role}
-              onEdit={onEdit}
+              canUpdate={canUpdate}
+              canDelete={canDelete}
+              onView={onView}
+              onPermissions={onPermissions}
               onDelete={onDelete}
             />
           ))}

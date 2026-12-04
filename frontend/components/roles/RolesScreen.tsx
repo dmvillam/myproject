@@ -1,13 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AccessDeniedPanel } from "@/components/auth/AccessDeniedPanel";
 import { Icon } from "@/components/Icon";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Toast } from "@/components/ui/Toast";
 import { ApiError, getErrorMessage } from "@/lib/api";
+import { me } from "@/lib/auth";
+import type { RolePermissions } from "@/lib/permissions";
 import { deleteRole, listRoles } from "@/lib/roles";
 import type { Role } from "@/lib/roles";
+import { useCan, useSession, useSessionUpdater } from "@/lib/session";
 import { RoleDialog } from "./RoleDialog";
+import { RolePermissionsDialog } from "./RolePermissionsDialog";
+import { RoleViewDialog } from "./RoleViewDialog";
 import { RolesHeader } from "./RolesHeader";
 import { RolesTable } from "./RolesTable";
 
@@ -47,15 +53,23 @@ function RolesErrorPanel({
   );
 }
 
-function RolesEmpty({ onCreate }: { onCreate: () => void }) {
+function RolesEmpty({
+  canCreate,
+  onCreate,
+}: {
+  canCreate: boolean;
+  onCreate: () => void;
+}) {
   return (
     <div className="users-empty">
       <h2>No hay roles todavía.</h2>
-      <p>Crea el primer rol para empezar.</p>
-      <button className="button button-action" type="button" onClick={onCreate}>
-        <Icon name="plus" size={16} />
-        Nuevo rol
-      </button>
+      <p>{canCreate ? "Crea el primer rol para empezar." : "No hay roles disponibles."}</p>
+      {canCreate ? (
+        <button className="button button-action" type="button" onClick={onCreate}>
+          <Icon name="plus" size={16} />
+          Nuevo rol
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -73,11 +87,23 @@ function SessionExpiredPanel() {
 }
 
 export function RolesScreen() {
+  const session = useSession();
+  const updateSession = useSessionUpdater();
+  const can = useCan();
+
+  const canVisible = can("system.roles.visible");
+  const canCreate = can("system.roles.create");
+  const canUpdate = can("system.roles.update");
+  const canDelete = can("system.roles.delete");
+
   const [roles, setRoles] = useState<Role[]>([]);
   const [state, setState] = useState<LoadState>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [dialog, setDialog] = useState<RoleDialogState>(null);
+  const [viewRole, setViewRole] = useState<Role | null>(null);
+  const [permissionsRole, setPermissionsRole] = useState<Role | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Role | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -130,6 +156,12 @@ export function RolesScreen() {
         return;
       }
 
+      if (cause instanceof ApiError && cause.status === 403) {
+        setAccessDenied(true);
+        setState("ready");
+        return;
+      }
+
       setLoadError(
         getErrorMessage(
           cause,
@@ -141,6 +173,10 @@ export function RolesScreen() {
   }, []);
 
   useEffect(() => {
+    if (!canVisible) {
+      return;
+    }
+
     let active = true;
 
     queueMicrotask(() => {
@@ -153,16 +189,40 @@ export function RolesScreen() {
       active = false;
       abortRef.current?.abort();
     };
-  }, [load]);
+  }, [canVisible, load]);
 
-  function handleSaved(_saved: Role, mode: "create" | "edit"): void {
+  function refreshOwnSession(): void {
+    void me()
+      .then((user) => updateSession(user))
+      .catch(() => {
+        notify("Los permisos se guardaron, pero no se pudo refrescar la sesión.");
+      });
+  }
+
+  function handleSaved(saved: Role, mode: "create" | "edit"): void {
     notify(mode === "create" ? "Rol creado." : "Rol actualizado.");
     setDialog(null);
+
+    if (mode === "edit" && session.role?.id === saved.id) {
+      refreshOwnSession();
+    }
+
     void load();
+  }
+
+  function handlePermissionsSaved(saved: RolePermissions): void {
+    setPermissionsRole(null);
+    notify("Permisos actualizados.");
+
+    if (session.role?.id === saved.role.id) {
+      refreshOwnSession();
+    }
   }
 
   function handleMissingRole(): void {
     setDialog(null);
+    setViewRole(null);
+    setPermissionsRole(null);
     notify("Ese rol ya no existe.");
     void load();
   }
@@ -219,11 +279,20 @@ export function RolesScreen() {
     }
   }
 
+  if (!canVisible || accessDenied) {
+    return (
+      <section className="users-page roles-page">
+        <AccessDeniedPanel />
+      </section>
+    );
+  }
+
   return (
     <section className="users-page roles-page" aria-labelledby="roles-title">
       <RolesHeader
         total={roles.length}
         loading={state === "loading"}
+        canCreate={canCreate}
         onCreate={() => setDialog({ mode: "create" })}
       />
 
@@ -253,13 +322,19 @@ export function RolesScreen() {
       ) : null}
 
       {!sessionExpired && state === "ready" && roles.length === 0 ? (
-        <RolesEmpty onCreate={() => setDialog({ mode: "create" })} />
+        <RolesEmpty
+          canCreate={canCreate}
+          onCreate={() => setDialog({ mode: "create" })}
+        />
       ) : null}
 
       {!sessionExpired && state === "ready" && roles.length > 0 ? (
         <RolesTable
           roles={roles}
-          onEdit={(role) => setDialog({ mode: "edit", role })}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+          onView={setViewRole}
+          onPermissions={setPermissionsRole}
           onDelete={requestDelete}
         />
       ) : null}
@@ -273,6 +348,23 @@ export function RolesScreen() {
           onMissing={handleMissingRole}
         />
       ) : null}
+
+      <RoleViewDialog
+        role={viewRole}
+        canUpdate={canUpdate}
+        onClose={() => setViewRole(null)}
+        onEdit={(role) => {
+          setViewRole(null);
+          setDialog({ mode: "edit", role });
+        }}
+      />
+
+      <RolePermissionsDialog
+        role={permissionsRole}
+        onClose={() => setPermissionsRole(null)}
+        onSaved={handlePermissionsSaved}
+        onMissing={handleMissingRole}
+      />
 
       <ConfirmDialog
         open={deleteTarget !== null}

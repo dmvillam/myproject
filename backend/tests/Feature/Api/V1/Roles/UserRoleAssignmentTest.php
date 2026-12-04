@@ -27,7 +27,7 @@ class UserRoleAssignmentTest extends TestCase
 
     public function test_creating_a_user_requires_and_assigns_a_role(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
@@ -45,7 +45,7 @@ class UserRoleAssignmentTest extends TestCase
 
     public function test_creating_a_user_without_role_is_rejected(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',
@@ -57,7 +57,7 @@ class UserRoleAssignmentTest extends TestCase
 
     public function test_creating_a_user_with_an_unknown_role_is_rejected(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->postJson('/api/v1/users', [
             'name' => 'Ana Ruiz',

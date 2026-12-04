@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\ResetPasswordNotification;
+use App\Services\UserPermissions;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -84,5 +85,23 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function loginAttempts(): HasMany
     {
         return $this->hasMany(LoginAttempt::class);
+    }
+
+    /**
+     * Get the effective permission labels inherited from the role.
+     *
+     * @return array<int, string>
+     */
+    public function effectivePermissions(): array
+    {
+        return app(UserPermissions::class)->keysFor($this);
+    }
+
+    /**
+     * Determine whether the user has the given permission label.
+     */
+    public function hasPermission(string $permission): bool
+    {
+        return app(UserPermissions::class)->allows($this, $permission);
     }
 }

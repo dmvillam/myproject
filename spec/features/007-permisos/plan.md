@@ -1,6 +1,6 @@
 # Plan técnico · 007 Permisos por rol y módulos dinámicos
 
-> **Estado:** planificado, sin implementar. Solo se han creado los documentos de la feature; no se ha tocado código de la aplicación.
+> **Estado:** implementado. Migraciones, modelos, `PermissionCatalog`, comando `permissions:sync`, seeders, middleware, endpoints y tests de backend; navegación dinámica, matriz de permisos y adaptación de roles y usuarios en frontend. Pint, PHPStan, 229 tests, lint, typecheck y build en verde.
 >
 > Base: [`spec.md`](./spec.md). Respeta la constitución: API REST versionada, Eloquent API Resources, controladores finos, Form Requests, servicios de autorización, tests con factories, sin dependencias nuevas y sin permisos inventados fuera del alcance acordado.
 

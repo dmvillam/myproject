@@ -8,7 +8,7 @@ import {
   getErrorMessage,
   getValidationErrors,
 } from "@/lib/api";
-import type { Role } from "@/lib/roles";
+import type { RoleOption } from "@/lib/roles";
 import { createUser } from "@/lib/users";
 import type { DirectoryUser } from "@/lib/users";
 import { RoleSelect } from "./RoleSelect";
@@ -28,7 +28,7 @@ type CreatedUser = {
 };
 
 type UserCreateDialogProps = {
-  roles: Role[];
+  roles: RoleOption[];
   rolesState: RolesState;
   rolesError: string | null;
   onRetryRoles: () => void;

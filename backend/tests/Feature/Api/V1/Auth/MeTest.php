@@ -47,9 +47,43 @@ class MeTest extends TestCase
                         'id' => Role::ADMINISTRATOR_ID,
                         'name' => 'Administrador',
                     ],
+                    'permissions' => [
+                        'system.users.visible',
+                        'system.users.create',
+                        'system.users.update',
+                        'system.users.delete',
+                        'system.roles.visible',
+                        'system.roles.create',
+                        'system.roles.update',
+                        'system.roles.delete',
+                    ],
                 ],
             ])
             ->assertJsonMissingPath('user.password')
             ->assertJsonMissingPath('user.remember_token');
+    }
+
+    public function test_me_returns_the_operator_permissions(): void
+    {
+        $this->actingAsOperator();
+
+        $this->getJson('/api/v1/me', [
+            'Origin' => self::ORIGIN,
+        ])
+            ->assertOk()
+            ->assertJsonPath('user.permissions', ['system.users.visible']);
+    }
+
+    public function test_me_returns_no_permissions_without_a_role(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        $this->getJson('/api/v1/me', [
+            'Origin' => self::ORIGIN,
+        ])
+            ->assertOk()
+            ->assertJsonPath('user.permissions', []);
     }
 }

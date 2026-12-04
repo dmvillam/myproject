@@ -8,6 +8,7 @@ type UserRowProps = {
   user: DirectoryUser;
   selected: boolean;
   isCurrentUser: boolean;
+  canDelete: boolean;
   onSelect: (id: number) => void;
   onView: (user: DirectoryUser) => void;
   onDelete: (user: DirectoryUser) => void;
@@ -17,22 +18,25 @@ export function UserRow({
   user,
   selected,
   isCurrentUser,
+  canDelete,
   onSelect,
   onView,
   onDelete,
 }: UserRowProps) {
   return (
     <tr>
-      <td className="col-check">
-        <label className="row-check">
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={() => onSelect(user.id)}
-            aria-label={`Seleccionar a ${user.name}`}
-          />
-        </label>
-      </td>
+      {canDelete ? (
+        <td className="col-check">
+          <label className="row-check">
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={() => onSelect(user.id)}
+              aria-label={`Seleccionar a ${user.name}`}
+            />
+          </label>
+        </td>
+      ) : null}
 
       <th scope="row" className="col-name">
         {user.name}
@@ -74,24 +78,26 @@ export function UserRow({
             <Icon name="eye" size={17} />
           </button>
 
-          <button
-            className="icon-button"
-            type="button"
-            disabled={isCurrentUser}
-            onClick={() => onDelete(user)}
-            aria-label={
-              isCurrentUser
-                ? "No puedes borrar tu propia cuenta"
-                : `Borrar a ${user.name}`
-            }
-            title={
-              isCurrentUser
-                ? "No puedes borrar tu propia cuenta"
-                : "Borrar usuario"
-            }
-          >
-            <Icon name="trash" size={17} />
-          </button>
+          {canDelete ? (
+            <button
+              className="icon-button"
+              type="button"
+              disabled={isCurrentUser}
+              onClick={() => onDelete(user)}
+              aria-label={
+                isCurrentUser
+                  ? "No puedes borrar tu propia cuenta"
+                  : `Borrar a ${user.name}`
+              }
+              title={
+                isCurrentUser
+                  ? "No puedes borrar tu propia cuenta"
+                  : "Borrar usuario"
+              }
+            >
+              <Icon name="trash" size={17} />
+            </button>
+          ) : null}
         </div>
       </td>
     </tr>

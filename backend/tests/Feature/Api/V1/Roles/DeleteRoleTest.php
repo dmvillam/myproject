@@ -23,7 +23,7 @@ class DeleteRoleTest extends TestCase
     {
         $role = Role::factory()->create();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->deleteJson("/api/v1/roles/{$role->id}")->assertNoContent();
 
@@ -32,7 +32,7 @@ class DeleteRoleTest extends TestCase
 
     public function test_it_returns_not_found_for_an_unknown_role(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->deleteJson('/api/v1/roles/999')
             ->assertNotFound()
@@ -44,7 +44,7 @@ class DeleteRoleTest extends TestCase
         $role = Role::factory()->create();
         $user = User::factory()->withRole($role)->create();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->deleteJson("/api/v1/roles/{$role->id}")
             ->assertUnprocessable()
@@ -60,7 +60,7 @@ class DeleteRoleTest extends TestCase
         $user = User::factory()->withRole($role)->create();
         $user->delete();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->deleteJson("/api/v1/roles/{$role->id}")->assertNoContent();
 
@@ -77,7 +77,7 @@ class DeleteRoleTest extends TestCase
     {
         $role = Role::factory()->create();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->deleteJson("/api/v1/roles/{$role->id}")->assertNoContent();
         $this->deleteJson("/api/v1/roles/{$role->id}")->assertNotFound();

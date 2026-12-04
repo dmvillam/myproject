@@ -1,6 +1,6 @@
 # Tareas · 007 Permisos por rol y módulos dinámicos
 
-> **Estado:** especificada, pendiente de aprobación e implementación. Solo se han creado los documentos de la feature; no se ha tocado código de la aplicación.
+> **Estado:** implementada. Backend y frontend completados; Pint, PHPStan, 229 tests, lint, typecheck y build en verde. El checklist conserva pendientes de verificación manual en navegador (1440, 1024, 760 y 390 px; claro y oscuro; teclado y lector de pantalla).
 >
 > Referencias: [`spec.md`](./spec.md) y [`plan.md`](./plan.md).
 

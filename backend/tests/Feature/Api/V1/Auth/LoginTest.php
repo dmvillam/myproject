@@ -39,6 +39,16 @@ class LoginTest extends TestCase
                         'id' => Role::ADMINISTRATOR_ID,
                         'name' => 'Administrador',
                     ],
+                    'permissions' => [
+                        'system.users.visible',
+                        'system.users.create',
+                        'system.users.update',
+                        'system.users.delete',
+                        'system.roles.visible',
+                        'system.roles.create',
+                        'system.roles.update',
+                        'system.roles.delete',
+                    ],
                 ],
             ])
             ->assertJsonMissingPath('user.password')

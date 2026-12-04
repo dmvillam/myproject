@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AccessDeniedPanel } from "@/components/auth/AccessDeniedPanel";
 import { Icon } from "@/components/Icon";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Toast } from "@/components/ui/Toast";
 import { ApiError, getErrorMessage } from "@/lib/api";
-import { listRoles } from "@/lib/roles";
-import type { Role } from "@/lib/roles";
-import { useSession, useSessionUpdater } from "@/lib/session";
+import { me } from "@/lib/auth";
+import { listRoleOptions } from "@/lib/roles";
+import type { RoleOption } from "@/lib/roles";
+import { useCan, useSession, useSessionUpdater } from "@/lib/session";
 import {
   DEFAULT_PER_PAGE,
   deleteUsers,
@@ -65,15 +67,27 @@ function UsersErrorPanel({
   );
 }
 
-function UsersEmpty({ onCreate }: { onCreate: () => void }) {
+function UsersEmpty({
+  canCreate,
+  onCreate,
+}: {
+  canCreate: boolean;
+  onCreate: () => void;
+}) {
   return (
     <div className="users-empty">
       <h2>No hay usuarios todavía.</h2>
-      <p>Crea la primera cuenta para empezar.</p>
-      <button className="button button-action" type="button" onClick={onCreate}>
-        <Icon name="plus" size={16} />
-        Nuevo usuario
-      </button>
+      <p>{canCreate ? "Crea la primera cuenta para empezar." : "No hay usuarios disponibles."}</p>
+      {canCreate ? (
+        <button
+          className="button button-action"
+          type="button"
+          onClick={onCreate}
+        >
+          <Icon name="plus" size={16} />
+          Nuevo usuario
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -93,6 +107,13 @@ function SessionExpiredPanel() {
 export function UsersScreen() {
   const session = useSession();
   const updateSession = useSessionUpdater();
+  const can = useCan();
+
+  const canVisible = can("system.users.visible");
+  const canCreate = can("system.users.create");
+  const canUpdate = can("system.users.update");
+  const canDelete = can("system.users.delete");
+  const isAdministrator = session.role?.id === 1;
 
   const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [meta, setMeta] = useState<UsersMeta | null>(null);
@@ -101,6 +122,7 @@ export function UsersScreen() {
   const [state, setState] = useState<LoadState>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [detailUser, setDetailUser] = useState<DirectoryUser | null>(null);
   const [passwordUser, setPasswordUser] = useState<DirectoryUser | null>(null);
@@ -111,7 +133,7 @@ export function UsersScreen() {
   const [notice, setNotice] = useState<{ id: number; message: string } | null>(
     null,
   );
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [roles, setRoles] = useState<RoleOption[]>([]);
   const [rolesState, setRolesState] = useState<RolesState>("loading");
   const [rolesError, setRolesError] = useState<string | null>(null);
 
@@ -170,6 +192,12 @@ export function UsersScreen() {
           return;
         }
 
+        if (cause instanceof ApiError && cause.status === 403) {
+          setAccessDenied(true);
+          setState("ready");
+          return;
+        }
+
         setLoadError(
           getErrorMessage(
             cause,
@@ -183,6 +211,10 @@ export function UsersScreen() {
   );
 
   useEffect(() => {
+    if (!canVisible) {
+      return;
+    }
+
     let active = true;
 
     queueMicrotask(() => {
@@ -195,7 +227,7 @@ export function UsersScreen() {
       active = false;
       abortRef.current?.abort();
     };
-  }, [page, perPage, load]);
+  }, [canVisible, page, perPage, load]);
 
   const loadRoles = useCallback(async (): Promise<void> => {
     rolesAbortRef.current?.abort();
@@ -207,7 +239,7 @@ export function UsersScreen() {
     setRolesError(null);
 
     try {
-      const data = await listRoles(controller.signal);
+      const data = await listRoleOptions(controller.signal);
 
       if (controller.signal.aborted) {
         return;
@@ -236,6 +268,10 @@ export function UsersScreen() {
   }, []);
 
   useEffect(() => {
+    if (!canVisible || (!canCreate && !canUpdate)) {
+      return;
+    }
+
     let active = true;
 
     queueMicrotask(() => {
@@ -248,7 +284,7 @@ export function UsersScreen() {
       active = false;
       rolesAbortRef.current?.abort();
     };
-  }, [loadRoles]);
+  }, [canCreate, canUpdate, canVisible, loadRoles]);
 
   const allSelected = users.length > 0 && selected.size === users.length;
   const someSelected = selected.size > 0 && !allSelected;
@@ -305,6 +341,7 @@ export function UsersScreen() {
   ): Promise<void> {
     try {
       const updated = await updateUserField(userId, field, value);
+      let refreshFailed = false;
 
       setUsers((current) =>
         current.map((user) => (user.id === userId ? updated : user)),
@@ -314,20 +351,31 @@ export function UsersScreen() {
       );
 
       if (userId === session.id) {
-        updateSession({
-          ...session,
-          name: updated.name,
-          email: updated.email,
-          role: updated.role,
-        });
+        if (field === "role_id") {
+          try {
+            const refreshed = await me();
+            updateSession(refreshed);
+            void loadRoles();
+          } catch {
+            refreshFailed = true;
+          }
+        } else {
+          updateSession({
+            ...session,
+            name: updated.name,
+            email: updated.email,
+          });
+        }
       }
 
       notify(
-        field === "name"
-          ? "Nombre actualizado."
-          : field === "email"
-            ? "Correo actualizado."
-            : "Rol actualizado.",
+        refreshFailed
+          ? "Rol actualizado, pero no se pudo refrescar la sesión."
+          : field === "name"
+            ? "Nombre actualizado."
+            : field === "email"
+              ? "Correo actualizado."
+              : "Rol actualizado.",
       );
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
@@ -370,12 +418,16 @@ export function UsersScreen() {
   }
 
   function requestDelete(user: DirectoryUser): void {
+    if (!canDelete) {
+      return;
+    }
+
     setDeleteError(null);
     setDeleteTarget({ ids: [user.id], label: user.name });
   }
 
   function requestBulkDelete(): void {
-    if (selected.size === 0) {
+    if (!canDelete || selected.size === 0) {
       return;
     }
 
@@ -446,9 +498,21 @@ export function UsersScreen() {
     }
   }
 
+  if (!canVisible || accessDenied) {
+    return (
+      <section className="users-page">
+        <AccessDeniedPanel />
+      </section>
+    );
+  }
+
   return (
     <section className="users-page" aria-labelledby="users-title">
-      <UsersHeader total={meta?.total ?? null} onCreate={() => setCreateOpen(true)} />
+      <UsersHeader
+        total={meta?.total ?? null}
+        canCreate={canCreate}
+        onCreate={() => setCreateOpen(true)}
+      />
 
       <p className="sr-only" role="status" aria-live="polite">
         {notice?.message ?? ""}
@@ -464,7 +528,7 @@ export function UsersScreen() {
 
       {sessionExpired ? <SessionExpiredPanel /> : null}
 
-      {!sessionExpired && selected.size > 0 && meta ? (
+      {!sessionExpired && canDelete && selected.size > 0 && meta ? (
         <UsersSelectionBar
           count={selected.size}
           onDelete={requestBulkDelete}
@@ -482,7 +546,10 @@ export function UsersScreen() {
       ) : null}
 
       {!sessionExpired && state === "ready" && users.length === 0 ? (
-        <UsersEmpty onCreate={() => setCreateOpen(true)} />
+        <UsersEmpty
+          canCreate={canCreate}
+          onCreate={() => setCreateOpen(true)}
+        />
       ) : null}
 
       {!sessionExpired && state === "ready" && users.length > 0 ? (
@@ -493,6 +560,7 @@ export function UsersScreen() {
             currentUserId={session.id}
             allSelected={allSelected}
             someSelected={someSelected}
+            canDelete={canDelete}
             onSelect={toggleOne}
             onToggleAll={toggleAll}
             onView={setDetailUser}
@@ -516,7 +584,7 @@ export function UsersScreen() {
         </>
       ) : null}
 
-      {createOpen ? (
+      {createOpen && canCreate ? (
         <UserCreateDialog
           roles={roles}
           rolesState={rolesState}
@@ -537,6 +605,10 @@ export function UsersScreen() {
         onRetryRoles={() => {
           void loadRoles();
         }}
+        readOnly={!canUpdate}
+        roleLocked={
+          !isAdministrator && detailUser?.role?.id === 1
+        }
         onClose={() => setDetailUser(null)}
         onChangePassword={(user) => {
           setDetailUser(null);
@@ -545,7 +617,7 @@ export function UsersScreen() {
         onUpdate={saveUserField}
       />
 
-      {passwordUser ? (
+      {passwordUser && canUpdate ? (
         <UserPasswordDialog
           user={passwordUser}
           onClose={() => setPasswordUser(null)}

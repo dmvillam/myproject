@@ -14,6 +14,11 @@ export type RoleInput = {
   description: string | null;
 };
 
+export type RoleOption = {
+  id: number;
+  name: string;
+};
+
 type ApiRole = {
   id: number;
   name: string;
@@ -31,6 +36,10 @@ type RoleResponse = {
   role: ApiRole;
 };
 
+type RoleOptionsResponse = {
+  roles: RoleOption[];
+};
+
 function mapRole(role: ApiRole): Role {
   return {
     id: role.id,
@@ -46,6 +55,16 @@ export async function listRoles(signal?: AbortSignal): Promise<Role[]> {
   const data = await apiFetch<RolesResponse>("/roles", { signal });
 
   return data.roles.map(mapRole);
+}
+
+export async function listRoleOptions(
+  signal?: AbortSignal,
+): Promise<RoleOption[]> {
+  const data = await apiFetch<RoleOptionsResponse>("/roles/options", {
+    signal,
+  });
+
+  return data.roles;
 }
 
 export async function getRole(

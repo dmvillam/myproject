@@ -19,7 +19,7 @@ class ListUsersTest extends TestCase
 
     public function test_it_lists_users_paginated_from_newest_to_oldest(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         User::factory()->count(34)->create();
 
@@ -42,7 +42,7 @@ class ListUsersTest extends TestCase
 
     public function test_it_returns_the_requested_page(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         User::factory()->count(34)->create();
 
@@ -62,7 +62,7 @@ class ListUsersTest extends TestCase
 
     public function test_it_accepts_a_custom_page_size(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         User::factory()->count(34)->create();
 
@@ -75,7 +75,7 @@ class ListUsersTest extends TestCase
 
     public function test_it_rejects_an_invalid_page_size(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->getJson('/api/v1/users?per_page=7')
             ->assertUnprocessable()
@@ -84,7 +84,7 @@ class ListUsersTest extends TestCase
 
     public function test_it_rejects_an_invalid_page(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->getJson('/api/v1/users?page=0')
             ->assertUnprocessable()
@@ -97,7 +97,7 @@ class ListUsersTest extends TestCase
 
     public function test_an_out_of_range_page_returns_an_empty_list(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->getJson('/api/v1/users?page=99')
             ->assertOk()
@@ -108,7 +108,7 @@ class ListUsersTest extends TestCase
 
     public function test_it_excludes_soft_deleted_users(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
         $deleted = User::factory()->create();
         $deleted->delete();
 
@@ -121,7 +121,7 @@ class ListUsersTest extends TestCase
 
     public function test_it_does_not_expose_sensitive_fields(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $this->getJson('/api/v1/users')
             ->assertOk()
@@ -151,7 +151,7 @@ class ListUsersTest extends TestCase
 
     public function test_it_includes_the_user_role(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $operator = Role::query()->findOrFail(Role::OPERATOR_ID);
 
@@ -169,7 +169,7 @@ class ListUsersTest extends TestCase
 
     public function test_it_formats_dates_and_verification_as_expected(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAsAdministrator();
 
         $response = $this->getJson('/api/v1/users')->assertOk();
 

@@ -3,10 +3,16 @@ import { Icon } from "@/components/Icon";
 type RolesHeaderProps = {
   total: number;
   loading: boolean;
+  canCreate: boolean;
   onCreate: () => void;
 };
 
-export function RolesHeader({ total, loading, onCreate }: RolesHeaderProps) {
+export function RolesHeader({
+  total,
+  loading,
+  canCreate,
+  onCreate,
+}: RolesHeaderProps) {
   return (
     <header className="users-head">
       <div className="users-head-main">
@@ -28,10 +34,16 @@ export function RolesHeader({ total, loading, onCreate }: RolesHeaderProps) {
       </div>
 
       <div className="users-head-actions">
-        <button className="button button-action" type="button" onClick={onCreate}>
-          <Icon name="plus" size={16} />
-          Nuevo rol
-        </button>
+        {canCreate ? (
+          <button
+            className="button button-action"
+            type="button"
+            onClick={onCreate}
+          >
+            <Icon name="plus" size={16} />
+            Nuevo rol
+          </button>
+        ) : null}
       </div>
     </header>
   );
