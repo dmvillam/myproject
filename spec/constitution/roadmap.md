@@ -13,7 +13,7 @@ Estado y orden previsto de las features. Cada feature completada apuntará a su 
 
 ## Siguiente 🔜
 
-1. **007 · Permisos por rol y módulos dinámicos** — especificada, pendiente de aprobación e implementación. Permisos muchos a muchos por módulo (`Visible`, `Crear`, `Editar`, `Borrar`), `key` en módulos y cabeceras, claves compuestas como `system.users.visible`, módulos en base de datos con navegación dinámica, matriz de permisos en `/roles`, aplicación en UI y API, Administrador fijo y restricciones de escalada. Ver [`features/007-permisos/`](../features/007-permisos/). Solo documentación.
+1. **007 · Permisos por rol y módulos dinámicos** — especificada, pendiente de aprobación e implementación. Permisos muchos a muchos por módulo (`Visible`, `Crear`, `Editar`, `Borrar`), `key` en módulos y cabeceras, catálogo `permissions` con `label`/`enable` y regeneración por `permissions:sync`, claves compuestas como `system.users.visible`, módulos en base de datos con navegación dinámica, matriz de permisos en `/roles`, aplicación en UI y API, Administrador fijo y restricciones de escalada. Ver [`features/007-permisos/`](../features/007-permisos/). Solo documentación.
 2. Pendiente de acordar la siguiente feature tras 007.
 
 ## Backlog / ideas 💡

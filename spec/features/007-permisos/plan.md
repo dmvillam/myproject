@@ -6,29 +6,33 @@
 
 ## Enfoque
 
-1. Crear `modules`, `permission_headers`, `permissions` y `permission_role`, con `key` en módulos y cabeceras, y el catálogo base insertado en las migraciones y repetido por seeders idempotentes.
+1. Crear `modules`, `permission_headers`, `permissions` (`label`/`enable`) y `permission_role` (con `id`), con `key` en módulos y cabeceras, y el catálogo base insertado en las migraciones y repetido por seeders idempotentes.
 2. Añadir los modelos `Module`, `PermissionHeader` y `Permission` con `Module::path()`, la relación `Role::permissions()` y los helpers de `User`.
-3. Implementar `UserPermissions` como única fuente de verdad para las claves efectivas (`system.users.visible`), con atajo para el rol Administrador.
-4. Exponer `GET /modules`, `GET /roles/options` y `GET/PUT /roles/{id}/permissions`, y añadir `permissions` a `/me` y al login.
-5. Proteger cada endpoint de usuarios y roles con el middleware `permission:clave.completa`; devolver `403` con mensaje por acción.
-6. Añadir las reglas de escalada y la inmutabilidad del rol Administrador en un servicio de autorización y en los controladores.
-7. Generar la barra lateral desde `modules`, filtrando por `Visible`, sin módulos hardcodeados y con estados de carga y error.
-8. Rehacer la tabla de roles con «Ver», «Permisos» y «Borrar»; añadir el detalle de solo lectura, el modal de matriz y el tooltip accesible.
-9. Adaptar usuarios a los permisos: acciones visibles, detalle de solo lectura y catálogo de roles para selectores sin exigir `system.roles.visible`.
-10. Actualizar los tests existentes de 004/006 para actuar con un rol autorizado y cubrir la matriz, la escalada y los seeders.
-11. Cerrar con Pint, PHPStan, PHPUnit, lint, typecheck, build y revisión visual/accesible.
+3. Implementar `UserPermissions` como única fuente de verdad para las etiquetas efectivas y habilitadas (`system.users.visible`), con atajo para el rol Administrador.
+4. Implementar `PermissionCatalog::sync()` y `php artisan permissions:sync`, con `config/permissions.php` como origen de `enable`.
+5. Exponer `GET /modules`, `GET /roles/options` y `GET/PUT /roles/{id}/permissions`, y añadir `permissions` a `/me` y al login.
+6. Proteger cada endpoint de usuarios y roles con el middleware `permission:clave.completa`; devolver `403` con mensaje por acción.
+7. Añadir las reglas de escalada y la inmutabilidad del rol Administrador en un servicio de autorización y en los controladores.
+8. Generar la barra lateral desde `modules`, filtrando por `Visible`, sin módulos hardcodeados y con estados de carga y error.
+9. Rehacer la tabla de roles con «Ver», «Permisos» y «Borrar»; añadir el detalle de solo lectura, el modal de matriz con celdas deshabilitadas y el tooltip accesible.
+10. Adaptar usuarios a los permisos: acciones visibles, detalle de solo lectura y catálogo de roles para selectores sin exigir `system.roles.visible`.
+11. Actualizar los tests existentes de 004/006 para actuar con un rol autorizado y cubrir la matriz, la escalada, los seeders, `enable` y la sincronización.
+12. Cerrar con Pint, PHPStan, PHPUnit, lint, typecheck, build y revisión visual/accesible.
 
 ## Decisiones
 
 | Tema | Decisión | Motivo |
 | --- | --- | --- |
-| Relación | `permissions` (módulo × cabecera) + pivote `permission_role`. | Muchos a muchos real, sin duplicar la definición del permiso por rol. |
-| Clave de permiso | Ruta de claves de módulos + `permission_headers.key`, unidas por puntos: `system.users.visible`. | Lo pide `prompt.md`; la ruta completa evita colisiones entre módulos con la misma clave hija. |
-| Columna `key` | `modules.key` (segmento propio) y `permission_headers.key`; `Module::path()` las concatena. | La clave técnica es explícita y estable, separada del nombre editable. |
+| Relación | Catálogo `permissions` (`label`/`enable`) + pivote `permission_role` con `id`. | Muchos a muchos real, sin duplicar la definición del permiso por rol. |
+| Clave de permiso | Ruta de claves de módulos + `permission_headers.key`, unidas por puntos: `system.users.visible`, guardada en `permissions.label`. | Lo pide `prompt.md`; la etiqueta es la identidad y evita reconstruirla en cada consulta. |
+| Columna `key` | `modules.key` (segmento propio) y `permission_headers.key`; `Module::path()` las concatena al sincronizar. | La clave técnica es explícita y estable, separada del nombre editable. |
+| Catálogo | `permissions` sin claves foráneas; `label` única y `enable` booleano. | Es la forma que pide `prompt.md`; el catálogo se regenera desde módulos y cabeceras. |
+| `enable` | `config/permissions.php` → `disabled`, por defecto vacío; `enable = 1` salvo etiquetas listadas. | Configuración explícita y versionada; deshabilitar no exige tocar la base a mano. |
+| Regeneración | `PermissionCatalog::sync()` + `php artisan permissions:sync`; seeder y migración lo reutilizan. | Un solo camino idempotente para crear, actualizar y retirar etiquetas y asignaciones. |
 | Cabeceras | Ids fijos 1–4 y claves `visible`, `create`, `update`, `delete`. | Los nombres visibles pueden cambiar sin romper la autorización; la clave no se edita. |
-| Administrador | `role_id = 1` siempre tiene el catálogo completo; matriz y borrado bloqueados. | Evita el bloqueo total del panel y cumple «tiene todos los permisos». |
-| Datos base | Migraciones con `insertOrIgnore` + seeders idempotentes. | `composer run setup` no ejecuta seeders; mismo criterio que 006. |
-| Middleware | Alias `permission:modulo,accion` que falla cerrado. | Una sola comprobación declarativa en rutas; la UI no es la seguridad. |
+| Administrador | `role_id = 1` siempre tiene todas las etiquetas con `enable = 1`; matriz y borrado bloqueados. | Evita el bloqueo total del panel y cumple «tiene todos los permisos» aplicables. |
+| Datos base | Migraciones con `insertOrIgnore` + seeders idempotentes + sincronización. | `composer run setup` no ejecuta seeders; mismo criterio que 006. |
+| Middleware | Alias `permission:clave.completa` que falla cerrado. | Una sola comprobación declarativa en rutas; la UI no es la seguridad. |
 | 403 | Mensaje distinto por acción. | La pantalla puede explicar qué falta sin ambigüedad. |
 | Escalada | Servicio `AdministratorGuard` + comprobación de rol 1. | La regla depende del actor, del objetivo y del rol solicitado, no solo de la ruta. |
 | Navegación | Dashboard fijo; grupos e hijos desde `modules`. | El prompt no incluye Dashboard en la tabla; se conserva el comportamiento actual. |
@@ -54,8 +58,11 @@
 - **Guardar checkbox a checkbox:** más peticiones, más estados intermedios y peor recuperación de errores.
 - **Redirigir al inicio sin `Visible`:** oculta el motivo; el panel explica qué falta.
 - **Revocar sesiones al cambiar permisos:** coste alto y no pedido; la API aplica el cambio en la siguiente petición.
-- **Permitir borrar el rol Administrador:** deja el panel sin administración y rompe la regla «todos los permisos».
+- **Permitir borrar el rol Administrador:** deja el panel sin administración y rompe la regla «todos los permisos habilitados».
 - **Un `GET /permission-headers` separado:** la matriz ya devuelve cabeceras y módulos; se evita un endpoint sin consumidor.
+- **Mantener `module_id` y `permission_header_id` en `permissions`:** el prompt define `id`, `label` y `enable`; la etiqueta ya identifica la combinación.
+- **Gestionar `enable` a mano en la base:** se pierde al regenerar; la configuración versionada es la fuente de verdad.
+- **Reconstruir las etiquetas en cada consulta:** obliga a cargar módulos y cabeceras en `/me`; la etiqueta persistida simplifica la autorización.
 
 ## Backend
 
@@ -64,6 +71,8 @@
 ```text
 backend/
 ├── app/
+│   ├── Console/Commands/
+│   │   └── SyncPermissions.php                  ← nuevo: permissions:sync
 │   ├── Http/
 │   │   ├── Controllers/Api/V1/
 │   │   │   ├── AuthController.php               ← sin cambio de lógica; /me usa el recurso
@@ -93,8 +102,11 @@ backend/
 │   │   └── AppServiceProvider.php               ← registro del servicio si no es autowiring
 │   └── Services/
 │       ├── AdministratorGuard.php               ← nuevo: escalada y borrado de Admin
+│       ├── PermissionCatalog.php                ← nuevo: regeneración de permissions
+│       ├── PermissionSyncResult.php             ← nuevo: resumen de la sincronización
 │       └── UserPermissions.php                  ← nuevo
 ├── bootstrap/app.php                            ← alias del middleware
+├── config/permissions.php                       ← nuevo: lista disabled
 ├── database/
 │   ├── factories/
 │   │   ├── ModuleFactory.php                    ← nuevo
@@ -117,6 +129,7 @@ backend/
     ├── Permissions/RolePermissionsTest.php      ← nuevo
     ├── Permissions/ModulePermissionTest.php     ← nuevo
     ├── Permissions/AdminEscalationTest.php      ← nuevo
+    ├── Permissions/PermissionCatalogTest.php    ← nuevo: sync, enable y limpieza
     ├── Permissions/SeedersTest.php              ← nuevo
     ├── Auth/MeTest.php                          ← permissions
     ├── Auth/LoginTest.php                       ← permissions
@@ -228,20 +241,10 @@ final class UserPermissions
         }
 
         $permissions = $role?->id === Role::ADMINISTRATOR_ID
-            ? Permission::query()->with('module.parent', 'header')->get()
-            : ($role?->permissions()->with('module.parent', 'header')->get() ?? collect());
+            ? Permission::query()->where('enable', true)->orderBy('id')->pluck('label')
+            : ($role?->permissions()->where('enable', true)->orderBy('id')->pluck('label') ?? collect());
 
-        $keys = $permissions
-            ->sortBy(fn (Permission $permission): string => sprintf(
-                '%05d-%05d',
-                $permission->module->order_id,
-                $permission->permission_header_id,
-            ))
-            ->map(fn (Permission $permission): string => $permission->key())
-            ->values()
-            ->all();
-
-        return $this->cache[$cacheKey] = $keys;
+        return $this->cache[$cacheKey] = $permissions->values()->all();
     }
 
     public function allows(User $user, string $permission): bool
@@ -256,9 +259,63 @@ final class UserPermissions
 }
 ```
 
-- El atajo del Administrador no depende del pivote: si el catálogo existe, tiene las 8 claves.
-- Las claves se ordenan por `modules.order_id` y `permission_headers.id`.
+- El atajo del Administrador no depende del pivote: si el catálogo existe, tiene todas las etiquetas habilitadas.
+- Las claves se ordenan por `permissions.id`, que la sincronización asigna en el orden de módulos y cabeceras.
 - El servicio se resuelve por contenedor; no hace falta un singleton, porque la caché vive en la instancia de la petición.
+
+### Servicio `PermissionCatalog`
+
+`App\Services\PermissionCatalog`:
+
+```php
+final class PermissionCatalog
+{
+    public function sync(): PermissionSyncResult
+    {
+        $modules = Module::query()
+            ->whereNotNull('relative_href')
+            ->with('parent')
+            ->orderBy('order_id')
+            ->orderBy('id')
+            ->get();
+
+        $headers = PermissionHeader::query()->orderBy('id')->get();
+        $disabled = config('permissions.disabled', []);
+
+        $labels = [];
+        foreach ($modules as $module) {
+            foreach ($headers as $header) {
+                $labels[] = [
+                    'label' => $module->path().'.'.$header->key,
+                    'enable' => ! in_array($module->path().'.'.$header->key, $disabled, true),
+                ];
+            }
+        }
+
+        // upsert por label, borrado de etiquetas obsoletas y limpieza de
+        // permission_role para las etiquetas con enable = false
+    }
+}
+```
+
+- `config/permissions.php`:
+
+```php
+return [
+    'disabled' => [
+        // 'system.users.create',
+    ],
+];
+```
+
+- El orden de las etiquetas es el de los módulos (`order_id`, `id`) y las cabeceras (`id`).
+- `upsert` por `label` conserva el `id` existente y evita duplicados.
+- Las etiquetas que ya no se generan se eliminan; el `cascadeOnDelete` limpia sus asignaciones.
+- Los permisos con `enable = false` se eliminan de `permission_role` en todos los roles.
+- Todo el `sync()` corre dentro de una transacción.
+- `PermissionSyncResult` es un DTO pequeño con `created`, `updated`, `deleted` y `detached`.
+- El comando `permissions:sync` ejecuta el servicio e informa del resumen; `--dry-run` es opcional si se necesita ensayar.
+- `PermissionSeeder` y el comando llaman al servicio. La migración inserta las 8 filas base directamente para no depender de código de aplicación.
 
 ### Migraciones
 
@@ -273,11 +330,12 @@ Orden y contenido:
    - Columnas de la spec, incluida `key` única.
    - `insertOrIgnore` de las cabeceras 1–4 con claves `visible`, `create`, `update`, `delete` y descripciones.
 3. `create_permissions_table`
-   - Columnas de la spec y único `(module_id, permission_header_id)`.
-   - Inserta las 8 combinaciones de los módulos con `relative_href` y las cabeceras.
+   - `id`, `label` única (150), `enable` booleano por defecto `true`, timestamps.
+   - Sin claves foráneas a módulos ni cabeceras.
+   - Inserta las 8 etiquetas de los módulos con `relative_href` y las cabeceras, con `enable = 1`.
 4. `create_permission_role_table`
-   - Columnas de la spec y único `(role_id, permission_id)`.
-   - Inserta los 8 permisos del rol 1 y `system.users.visible` del rol 2 solo si ambos roles existen.
+   - `id` PK, `role_id`, `permission_id` y único `(role_id, permission_id)`.
+   - Inserta todos los permisos habilitados del rol 1 y `system.users.visible` del rol 2 solo si ambos roles existen.
    - Usa `insertOrIgnore` y consultas de existencia para no fallar en una base donde se borraron roles.
 
 `down()` elimina las tablas en orden inverso: `permission_role`, `permissions`, `permission_headers`, `modules`.
@@ -299,7 +357,7 @@ No se crea un enum `PermissionAction`: la acción se guarda en `permission_heade
 
 - `key` es una columna, no un método derivado del `relative_href`.
 - `path(): string` recorre `parent` y concatena las claves con puntos; para `Usuarios` devuelve `system.users`.
-- `parent()`, `children()`, `permissions()`.
+- `parent()`, `children()`.
 - Constantes de ids y de claves iniciales (`SYSTEM_KEY`, `USERS_KEY`, `ROLES_KEY`).
 
 `PermissionHeader`:
@@ -309,8 +367,11 @@ No se crea un enum `PermissionAction`: la acción se guarda en `permission_heade
 
 `Permission`:
 
-- `key(): string` → `$this->module->path().'.'.$this->header->key`.
-- Relaciones `module()`, `header()`, `roles()`.
+- `HasFactory`.
+- `fillable`: `label`, `enable`.
+- Cast `enable` a booleano.
+- `roles()`.
+- No tiene relaciones `module()` ni `header()`; `label` es la clave completa.
 
 `Role`:
 
@@ -389,15 +450,15 @@ return [
 
 `RolePermissionController@show`:
 
-- Carga el rol y sus permisos con `module` y `header`.
-- Para el rol 1, las claves se calculan con el catálogo completo usando `UserPermissions::keysForRole($role)`.
-- Devuelve `role`, `modules` (con `key` y `path`), `headers` (con `key`) y `permissions` (claves completas).
+- Carga el rol y sus permisos.
+- Para el rol 1, las etiquetas se calculan con `UserPermissions::keysForRole($role)`, que ya filtra `enable = 1`.
+- Devuelve `role`, `modules` (con `key` y `path`), `headers` (con `key`), `permissions` (etiquetas efectivas) y `disabled` (`Permission::where('enable', false)->orderBy('id')->pluck('label')`).
 
 `RolePermissionController@update`:
 
-- `UpdateRolePermissionsRequest` valida forma y existencia.
+- `UpdateRolePermissionsRequest` valida forma, existencia y `enable = 1`.
 - Si el rol es 1, `ValidationException` con `role`.
-- Deduplica las claves, resuelve los ids de `permissions` con un catálogo de claves completas (`system.users.visible` → id) y hace `sync` dentro de una transacción con `lockForUpdate`.
+- Deduplica las etiquetas, resuelve los ids con el catálogo habilitado (`label` → `id`) y hace `sync` dentro de una transacción con `lockForUpdate`.
 - Invalida la caché de `UserPermissions` (`flush()`) antes de componer la respuesta para no devolver una matriz obsoleta.
 - Devuelve el mismo cuerpo que `show`.
 
@@ -405,8 +466,9 @@ return [
 
 - `permissions` → `required`, `array`.
 - `permissions.*` → `string`.
-- `after()`: cada valor debe existir en el catálogo de claves; si no, error `permissions.<índice>` con «El permiso indicado no existe.».
-- El catálogo se obtiene de `Permission::query()->with('module.parent', 'module', 'header')` y `Permission::key()`; solo incluye módulos con `relative_href`.
+- `after()`: cada valor debe existir en el catálogo; si no, error `permissions.<índice>` con «El permiso indicado no existe.».
+- Si la etiqueta existe pero tiene `enable = 0`, error `permissions.<índice>` con «El permiso indicado no está disponible.».
+- El catálogo se obtiene de `Permission::query()->pluck('enable', 'label')`.
 - Mensajes en español y `prepareForValidation` para recortar y deduplicar solo si `permissions` es un array.
 
 `App\Services\AdministratorGuard`:
@@ -463,26 +525,16 @@ DB::table('modules')->insertOrIgnore([
 
 `PermissionSeeder`:
 
-```php
-$modules = Module::query()->whereNotNull('relative_href')->get();
-$headers = PermissionHeader::query()->get();
-
-foreach ($modules as $module) {
-    foreach ($headers as $header) {
-        Permission::query()->firstOrCreate([
-            'module_id' => $module->id,
-            'permission_header_id' => $header->id,
-        ]);
-    }
-}
-```
+- Llama a `app(PermissionCatalog::class)->sync()`.
+- No compone etiquetas por su cuenta; el servicio es la única fuente.
+- Si la configuración cambia, el seeder actualiza `enable` y retira asignaciones deshabilitadas.
 
 `RolePermissionSeeder`:
 
-- Rol 1: `syncWithoutDetaching` de todos los ids de `permissions`.
-- Rol 2: `syncWithoutDetaching` del permiso `system.users.visible`.
+- Rol 1: `syncWithoutDetaching` de todos los ids de `permissions` con `enable = 1`.
+- Rol 2: `syncWithoutDetaching` del permiso `system.users.visible` si está habilitado.
 - Si el rol no existe, no hace nada.
-- No elimina permisos añadidos manualmente.
+- No elimina permisos habilitados añadidos manualmente; la limpieza de deshabilitados la hace `PermissionCatalog::sync()`.
 
 `DatabaseSeeder`:
 
@@ -499,7 +551,7 @@ $this->call(DemoUsersSeeder::class);
 Factories:
 
 - `ModuleFactory`: nombre y `key` únicos, `parent_id` null, `order_id` incremental, `relative_href` único con `/` e `icon` opcional.
-- `PermissionFactory`: módulo y cabecera; usa `firstOrCreate` o `for()` para evitar duplicados y las cabeceras sembradas.
+- `PermissionFactory`: `label` único y `enable` por defecto `true`; no hay relaciones de módulo ni cabecera.
 - `UserFactory`: estado `administrator()` que asigna el rol 1.
 - No se crea `PermissionHeaderFactory`: el catálogo de cabeceras es fijo (ids 1–4 y claves conocidas) y los tests usan los valores sembrados.
 
@@ -512,12 +564,13 @@ Nuevos:
   - Devuelve los 3 módulos ordenados, con `key` propia, `path` completa e `icon`.
   - No requiere permiso de módulo, solo sesión.
 - `tests/Feature/Api/V1/Permissions/RolePermissionsTest.php`
-  - `GET` devuelve módulos, cabeceras y permisos con claves completas.
+  - `GET` devuelve módulos, cabeceras, permisos efectivos y `disabled`.
   - Operario (sin `system.roles.update`) recibe `403`.
-  - `PUT` sincroniza, valida claves, deduplica y devuelve la matriz.
+  - `PUT` sincroniza, valida etiquetas, deduplica y devuelve la matriz.
   - Rol inexistente `404`.
   - Rol 1: `GET` devuelve todo y `PUT` devuelve `422`.
-  - Clave desconocida o mal formada `422`.
+  - Etiqueta desconocida o mal formada `422`.
+  - Etiqueta con `enable = 0` en `PUT` devuelve `422` con «El permiso indicado no está disponible.».
 - `tests/Feature/Api/V1/Permissions/ModulePermissionTest.php`
   - Matriz de endpoints × rol: Operario puede `GET /users` y recibe `403` en el resto de usuarios y en todas las rutas de roles.
   - Un rol con `system.roles.visible` puede listar roles pero no crear/editar/borrar.
@@ -530,11 +583,18 @@ Nuevos:
   - Administrador sí puede las tres.
   - `DELETE /roles/1` devuelve `422`.
 - `tests/Feature/Api/V1/Permissions/SeedersTest.php`
-  - Migraciones/seeders crean 3 módulos, 4 cabeceras y 8 permisos con sus claves.
-  - `Module::path()` devuelve `system`, `system.users` y `system.roles`; `Permission::key()` devuelve `system.users.visible`, etc.
-  - Admin tiene 8, Operario 1 (`system.users.visible`).
+  - Migraciones/seeders crean 3 módulos, 4 cabeceras y 8 permisos con `label` y `enable`.
+  - `Module::path()` devuelve `system`, `system.users` y `system.roles`; `permissions.label` contiene `system.users.visible`, etc.
+  - Admin tiene todas las habilitadas, Operario 1 (`system.users.visible`).
   - Ejecutar dos veces no duplica.
   - Un módulo nuevo recibe sus 4 permisos al ejecutar `PermissionSeeder`.
+- `tests/Feature/Api/V1/Permissions/PermissionCatalogTest.php`
+  - `permissions:sync` crea las 8 etiquetas desde módulos y cabeceras.
+  - Un módulo nuevo genera sus 4 etiquetas.
+  - Una etiqueta en `config('permissions.disabled')` queda con `enable = 0` y se retira de `permission_role`.
+  - Quitar la etiqueta de `disabled` la vuelve a habilitar.
+  - Una etiqueta obsoleta se elimina y sus asignaciones caen por cascada.
+  - La operación es idempotente y el comando informa del resumen.
 - `tests/Feature/Api/V1/Auth/MeTest.php` y `LoginTest.php`
   - `permissions` presente y correcto para Administrador, Operario y sin rol.
 
@@ -633,6 +693,7 @@ export type RolePermissions = {
   modules: Module[];
   headers: PermissionHeader[];
   permissions: string[];
+  disabled: string[];
 };
 
 export function permissionKey(
@@ -751,13 +812,15 @@ export type AuthUser = {
   - Filas: `modules.filter((module) => module.relativeHref !== null)`.
   - Columnas: `headers` ordenadas por id.
   - Cada celda: `<input type="checkbox" checked={selected.has(`${module.path}.${header.key}`)}>`.
+  - Si `${module.path}.${header.key}` está en `disabled`, el checkbox se pinta desmarcado, `disabled` y con la ayuda «No aplica».
   - Etiqueta accesible: `${header.name} en ${module.name}`.
   - Descripción de la cabecera asociada con `aria-describedby` (texto visible u oculto).
   - El nombre del módulo es `<th scope="row">`; la cabecera, `<th scope="col">`.
 - Rol Administrador (`role.id === 1`):
-  - Todos los checkboxes marcados y `disabled`.
-  - Nota «El rol Administrador siempre tiene todos los permisos.».
+  - Los checkboxes habilitados aparecen marcados y `disabled`; los de `disabled`, desmarcados y `disabled`.
+  - Nota «El rol Administrador siempre tiene todos los permisos habilitados.».
   - Sin botón «Guardar»; solo «Cerrar».
+- Estado seleccionado: se inicializa con `permissions` (solo efectivas); no se añaden las etiquetas de `disabled`.
 - Guardado:
   - `updateRolePermissions(roleId, Array.from(selected))`.
   - Mientras guarda, `aria-busy` y controles deshabilitados.
@@ -825,6 +888,7 @@ En `frontend/app/globals.css`:
 - `.permissions-matrix`: contenedor con `overflow-x: auto` y `role="region"` si hace falta.
 - `.permissions-table`: tabla con `caption` oculta, cabecera `--surface-2`, filas alternas, `th[scope="row"]` alineado a la izquierda.
 - `.permissions-admin-note`: fondo `--brand-soft`, texto `--ink`, borde `--brand`.
+- `.permissions-cell-disabled`: checkbox y etiqueta atenuados con `--ink-muted`; la ayuda «No aplica» usa `--ink-soft` y no depende solo del color.
 - `.permissions-cards`: a 760 px, `display: grid` de tarjetas por módulo; cada tarjeta con `fieldset`/`legend` o una tabla adaptada.
 - `.role-view-*`: reutiliza `user-detail-grid` y `user-dialog`.
 - `.is-readonly`: nota y controles de solo lectura con `--ink-soft`.
@@ -862,28 +926,31 @@ npm run build
 
 Comprobaciones manuales:
 
-1. `php artisan migrate` y `php artisan db:seed` en local; revisar `modules`, `permission_headers`, `permissions` y `permission_role`.
-2. Login como Administrador: barra lateral con Dashboard y Sistema > Usuarios/Roles.
-3. Login como Operario: barra lateral con Dashboard y Sistema > Usuarios; sin Roles.
-4. Operario en `/roles` por URL directa: panel de acceso denegado y `403` en la API.
-5. Administrador: crear, ver, editar, permisos y borrar rol; comprobar el detalle de solo lectura y el paso a edición.
-6. Matriz de Operario: Usuarios · Visible marcado; el resto vacío; guardar y comprobar en base de datos.
-7. Matriz de Administrador: todo marcado, deshabilitado y sin guardar; `PUT` forzado devuelve `422`.
-8. Rol con usuarios: tooltip «Hay X usuarios con este rol» en hover y teclado; el borrado no se ejecuta.
-9. Rol 1: tooltip «El rol Administrador no se puede borrar.» y `DELETE` `422`.
-10. Usuarios como Operario: sin «Nuevo usuario», sin checkboxes, detalle de solo lectura.
-11. Usuarios como Administrador: alta, edición, rol, contraseña y borrado disponibles.
-12. Actor no Administrador con `system.users.update`: no ve el rol Administrador en el selector y la API rechaza la escalada.
-13. Cambiar el propio rol y los permisos del propio rol; comprobar que `/me` refresca la barra y los botones.
-14. Recargar una segunda sesión tras cambiar permisos; comprobar que la API ya aplica el cambio y la UI se actualiza al recargar.
-15. 1440, 1024, 760 y 390 px; tema claro y oscuro; teclado y lector de pantalla.
-16. `php artisan route:list --path=api` muestra las rutas con `permission:` y `auth:sanctum`.
+1. `php artisan migrate` y `php artisan db:seed` en local; revisar que `permissions` tiene 8 filas con `label` y `enable = 1`, y `permission_role` tiene su `id`.
+2. `php artisan permissions:sync` no cambia nada en una instalación recién sembrada (idempotencia).
+3. Añadir una etiqueta a `config('permissions.disabled')`, ejecutar `permissions:sync` y comprobar `enable = 0`, la desaparición de `permission_role` y la celda «No aplica» en el modal.
+4. Login como Administrador: barra lateral con Dashboard y Sistema > Usuarios/Roles.
+5. Login como Operario: barra lateral con Dashboard y Sistema > Usuarios; sin Roles.
+6. Operario en `/roles` por URL directa: panel de acceso denegado y `403` en la API.
+7. Administrador: crear, ver, editar, permisos y borrar rol; comprobar el detalle de solo lectura y el paso a edición.
+8. Matriz de Operario: Usuarios · Visible marcado; el resto vacío; guardar y comprobar `system.users.visible` en base de datos.
+9. Matriz de Administrador: habilitadas marcadas y deshabilitadas vacías, sin guardar; `PUT` forzado devuelve `422`.
+10. Un `PUT` con una etiqueta deshabilitada devuelve `422` con «El permiso indicado no está disponible.».
+11. Rol con usuarios: tooltip «Hay X usuarios con este rol» en hover y teclado; el borrado no se ejecuta.
+12. Rol 1: tooltip «El rol Administrador no se puede borrar.» y `DELETE` `422`.
+13. Usuarios como Operario: sin «Nuevo usuario», sin checkboxes, detalle de solo lectura.
+14. Usuarios como Administrador: alta, edición, rol, contraseña y borrado disponibles.
+15. Actor no Administrador con `system.users.update`: no ve el rol Administrador en el selector y la API rechaza la escalada.
+16. Cambiar el propio rol y los permisos del propio rol; comprobar que `/me` refresca la barra y los botones.
+17. Recargar una segunda sesión tras cambiar permisos; comprobar que la API ya aplica el cambio y la UI se actualiza al recargar.
+18. 1440, 1024, 760 y 390 px; tema claro y oscuro; teclado y lector de pantalla.
+19. `php artisan route:list --path=api` muestra las rutas con `permission:` y `auth:sanctum`.
 
 ## Orden de implementación
 
-1. Migraciones, modelos, enum y relaciones; catálogo base en migraciones.
-2. Factories, seeders y `DatabaseSeeder`; comprobar idempotencia.
-3. `UserPermissions`, `UserResource@permissions`, `/me` y login.
+1. Migraciones, modelos y relaciones; catálogo base en migraciones con `label`/`enable`.
+2. `config/permissions.php`, `PermissionCatalog`, `permissions:sync`, factories, seeders y `DatabaseSeeder`; comprobar idempotencia.
+3. `UserPermissions` (solo habilitadas), `UserResource@permissions`, `/me` y login.
 4. `ModuleResource`, `ModuleController` y `GET /modules`.
 5. `RoleOptionResource`, `RoleController@options` y ajuste de 006.
 6. `RolePermissionController`, request y `GET/PUT /roles/{id}/permissions`.
@@ -912,8 +979,13 @@ Comprobaciones manuales:
 | Tooltip inaccesible en botón deshabilitado | `aria-disabled` + foco + `aria-describedby` + tooltip CSS en hover/focus. |
 | Permisos obsoletos en la sesión | Refresco de `/me` tras cambios propios; la API aplica el cambio en cada petición. |
 | Auto-bloqueo de un rol no Administrador con `system.roles.update` | El rol Administrador fijo permite recuperar; se documenta en SEC-16. |
-| N+1 en `/me` | `UserPermissions` precarga `module.parent`, `module` y `header`; caché por petición. |
-| Ruta de permisos desincronizada si cambia un `parent_id` o una `key` | Los módulos no tienen CRUD y las claves no se editan desde el panel; los tests comprueban `Module::path()` y las claves del catálogo. |
+| N+1 en `/me` | `UserPermissions` consulta `permissions.label` directamente; caché por petición. |
+| Ruta de permisos desincronizada si cambia un `parent_id` o una `key` | Los módulos no tienen CRUD y las claves no se editan desde el panel; `permissions:sync` regenera las etiquetas y los tests comprueban `Module::path()`. |
+| Etiqueta deshabilitada que permanece asignada | `PermissionCatalog::sync()` limpia `permission_role` para `enable = 0`; test específico. |
+| Etiqueta inexistente tras regenerar | `upsert` por `label` y borrado de obsoletas; el `cascadeOnDelete` limpia el pivote. |
+| Configuración de `disabled` con etiquetas inventadas | Se ignoran al no existir en el catálogo generado; el comando informa del resultado. |
+| Deshabilitar un permiso crítico de roles deja el panel sin gestión | Se documenta en SEC-20; la recuperación es editar la configuración y ejecutar `permissions:sync`. |
+| Rehabilitar una etiqueta no restaura roles no Administrador | El Administrador la recupera por su atajo virtual; el resto se marca de nuevo desde la matriz. |
 | Cadenas de permiso inventadas | Validación contra el catálogo en `UpdateRolePermissionsRequest`; tests de claves inválidas. |
 | Cambios de permisos en caliente entre sesiones | Sin revocación; la API manda y la UI se actualiza al recargar. |
 | Regresión visual en la barra lateral | Reutilizar las clases `app-nav-*`; probar 1440/1024/760/390 y ambos temas. |
