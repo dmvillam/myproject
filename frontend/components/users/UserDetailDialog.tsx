@@ -388,7 +388,9 @@ export function UserDetailDialog({
           ) : null}
 
           <div className="user-dialog-actions">
-            {!readOnly && canResendInvitation ? (
+            {!readOnly &&
+            canResendInvitation &&
+            statusId === USER_STATUS_IDS.PENDING ? (
               <button
                 className="button button-ghost"
                 type="button"

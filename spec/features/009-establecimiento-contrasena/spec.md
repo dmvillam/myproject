@@ -6,7 +6,7 @@
 >
 > **Corrección posterior:** root ya no puede escribir ni enviar contraseñas. El botón del detalle se sustituye por «Reenviar solicitud», que regenera el token y reenvía la misma invitación de `/password-set`. Se elimina `UserPasswordResetNotification` y el soporte de `password` en `PATCH /users/{id}`.
 >
-> **Corrección de UI:** el toast global usa un popover manual para entrar en la capa superior del navegador y mostrarse por encima del backdrop de los diálogos. Así el aviso de «Solicitud reenviada» es visible con el detalle de usuario abierto.
+> **Corrección de UI:** el toast global usa un popover manual para entrar en la capa superior del navegador y mostrarse por encima del backdrop de los diálogos. Usa una sombra reforzada (`--shadow-toast`) para resaltar. «Reenviar solicitud» solo aparece en cuentas Pendientes.
 >
 > **Decisión:** es una feature nueva, no una corrección de 004/005. Añade un flujo público de establecimiento de contraseña, una pantalla nueva y el reenvío de invitaciones desde root. Modifica 004 (alta y edición de usuarios), 005 (tokens y pantalla de contraseña) y 008 (excepción de root).
 
@@ -187,7 +187,7 @@ Sin cambios funcionales. Sigue siendo la vía de recuperación de 005 y comparte
 - `app/(auth)/password-set/SetPasswordForm.tsx`: reutiliza la estructura de `ResetPasswordForm`: correo de solo lectura, contraseña, confirmación, mostrar/ocultar, errores, éxito y enlace inválido.
 - `lib/password-set.ts`: `setPassword({token,email,password,passwordConfirmation})`.
 - `UserCreateDialog`: elimina las referencias a credenciales; indica que se enviará una invitación y muestra el resultado `email_sent`.
-- `UserDetailDialog` / `UsersScreen`: «Reenviar solicitud» solo visible si la sesión es `root`.
+- `UserDetailDialog` / `UsersScreen`: «Reenviar solicitud» solo visible si la sesión es `root` y el usuario está en estado Pendiente. Al activarse desaparece.
 - El botón llama a `POST /users/{id}/invitation`, muestra «Enviando…», deshabilita mientras envía y avisa del resultado.
 - No se añaden colores, dependencias ni patrones visuales nuevos.
 

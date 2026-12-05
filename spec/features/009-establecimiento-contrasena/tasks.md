@@ -60,6 +60,8 @@
 - [x] Implementar `resendInvitation` y el estado de envío en el detalle.
 - [x] Eliminar `UserPasswordDialog` y `resetUserPassword`.
 - [x] Mostrar el toast en top layer con popover para que quede sobre el backdrop del modal.
+- [x] Reforzar la sombra del toast con `--shadow-toast`.
+- [x] Mostrar «Reenviar solicitud» solo a cuentas Pendientes, además de exigir root.
 - [x] Mantener el detalle de solo lectura para el resto.
 
 ## 7. Verificación
