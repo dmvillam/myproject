@@ -17,6 +17,7 @@ function prefersReducedMotion(): boolean {
 
 export function Toast({ message, onDismiss }: ToastProps) {
   const [leaving, setLeaving] = useState(false);
+  const toastRef = useRef<HTMLDivElement>(null);
   const dismissingRef = useRef(false);
   const exitTimerRef = useRef<number | null>(null);
 
@@ -37,6 +38,24 @@ export function Toast({ message, onDismiss }: ToastProps) {
   }, [onDismiss]);
 
   useEffect(() => {
+    const toast = toastRef.current;
+
+    if (toast && typeof toast.showPopover === "function") {
+      try {
+        toast.showPopover();
+      } catch {
+        // El toast sigue visible con position: fixed si el navegador no lo permite.
+      }
+    }
+
+    return () => {
+      if (toast?.matches(":popover-open")) {
+        toast.hidePopover();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     const timer = window.setTimeout(dismiss, VISIBLE_DURATION_MS);
 
     return () => window.clearTimeout(timer);
@@ -52,7 +71,11 @@ export function Toast({ message, onDismiss }: ToastProps) {
   );
 
   return (
-    <div className={`user-toast${leaving ? " is-leaving" : ""}`}>
+    <div
+      ref={toastRef}
+      className={`user-toast${leaving ? " is-leaving" : ""}`}
+      popover="manual"
+    >
       <span className="user-toast-icon" aria-hidden="true">
         <Icon name="check" size={16} />
       </span>

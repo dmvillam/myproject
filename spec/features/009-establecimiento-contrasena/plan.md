@@ -188,6 +188,7 @@ frontend/
   - un error de correo se muestra en el diálogo;
   - el resto sigue viendo solo nombre, correo, rol, estado y fechas.
 - `lib/users.ts` expone `resendInvitation(id)` y devuelve `{ message, emailSent }`.
+- `Toast` se muestra como popover manual (`showPopover`), de modo que entra en la top layer y queda por encima del backdrop de `<dialog>`.
 - No se añaden dependencias ni tokens de color.
 
 ## Verificación

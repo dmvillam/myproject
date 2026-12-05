@@ -3388,9 +3388,12 @@ tbody .delta {
 
 .user-toast {
   position: fixed;
+  inset-block-start: auto;
   inset-block-end: 24px;
+  inset-inline-start: auto;
   inset-inline-end: 24px;
   z-index: 70;
+  margin: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3401,6 +3404,10 @@ tbody .delta {
   background: var(--surface);
   box-shadow: var(--shadow);
   animation: toast-in 0.22s ease-out both;
+}
+
+.user-toast[popover]:not(:popover-open) {
+  display: none;
 }
 
 .user-toast.is-leaving {

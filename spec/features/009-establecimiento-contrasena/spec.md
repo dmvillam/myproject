@@ -6,6 +6,8 @@
 >
 > **Corrección posterior:** root ya no puede escribir ni enviar contraseñas. El botón del detalle se sustituye por «Reenviar solicitud», que regenera el token y reenvía la misma invitación de `/password-set`. Se elimina `UserPasswordResetNotification` y el soporte de `password` en `PATCH /users/{id}`.
 >
+> **Corrección de UI:** el toast global usa un popover manual para entrar en la capa superior del navegador y mostrarse por encima del backdrop de los diálogos. Así el aviso de «Solicitud reenviada» es visible con el detalle de usuario abierto.
+>
 > **Decisión:** es una feature nueva, no una corrección de 004/005. Añade un flujo público de establecimiento de contraseña, una pantalla nueva y el reenvío de invitaciones desde root. Modifica 004 (alta y edición de usuarios), 005 (tokens y pantalla de contraseña) y 008 (excepción de root).
 
 ## Problema
