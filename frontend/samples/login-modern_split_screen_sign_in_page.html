@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In & Registration - Modern UI</title>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ==========================================================================
+           1. CSS VARIABLES & RESET
+           ========================================================================== */
+        :root {
+            --bg-body: #0d0f12;
+            --card-bg: #14171d;
+            --panel-bg: #191c24;
+            --accent-color: #6366f1;
+            --accent-hover: #4f46e5;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --input-bg: #1e222b;
+            --input-border: #2e3440;
+            --input-focus: #6366f1;
+            --social-bg: #1e222b;
+            --social-hover: #2a2e39;
+            --border-radius: 16px;
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            overflow-x: hidden;
+        }
+
+        /* ==========================================================================
+           2. MAIN CONTAINER & LAYOUT
+           ========================================================================== */
+        .app-container {
+            width: 100%;
+            max-width: 1100px;
+            min-height: 680px;
+            background-color: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: calc(var(--border-radius) + 8px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ==========================================================================
+           3. LEFT ARTISTIC PANEL
+           ========================================================================== */
+        .art-panel {
+            position: relative;
+            background: var(--panel-bg);
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            margin: 12px;
+            border-radius: var(--border-radius);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Dynamic Mesh Gradient Overlay */
+        .art-panel::before {
+            content: '';
+            position: absolute;
+            top: -30%;
+            left: -30%;
+            width: 160%;
+            height: 160%;
+            background: radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.25) 0%, transparent 40%),
+                        radial-gradient(circle at 80% 70%, rgba(217, 70, 239, 0.2) 0%, transparent 40%),
+                        radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.15) 0%, transparent 50%);
+            animation: floatGlow 12s ease-in-out infinite alternate;
+            z-index: 1;
+        }
+
+        @keyframes floatGlow {
+            0% { transform: scale(1) rotate(0deg); }
+            100% { transform: scale(1.1) rotate(5deg); }
+        }
+
+        .art-header {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.25rem;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .brand-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+        }
+
+        .art-center-content {
+            position: relative;
+            z-index: 2;
+            margin: auto 0;
+            padding: 2rem 0;
+        }
+
+        /* Visual Graphic Card Effect */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        .glass-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.25rem;
+        }
+
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-color);
+            object-fit: cover;
+        }
+
+        .user-info h4 {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .user-info p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .stat-badge {
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .glass-card-body p {
+            font-size: 0.875rem;
+            color: #d1d5db;
+            line-height: 1.5;
+        }
+
+        .art-quote h2 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.02em;
+        }
+
+        .art-quote p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .art-footer {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* ==========================================================================
+           4. RIGHT FORM PANEL
+           ========================================================================== */
+        .form-panel {
+            padding: 3rem 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .form-header {
+            margin-bottom: 2rem;
+        }
+
+        .form-header h1 {
+            font-size: 1.85rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .form-header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Social Auth Buttons */
+        .social-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .btn-social {
+            background-color: var(--social-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-main);
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 0.875rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .btn-social:hover {
+            background-color: var(--social-hover);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn-social i {
+            font-size: 1.1rem;
+        }
+
+        /* Divider */
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 1.75rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--input-border);
+        }
+
+        .divider span {
+            padding: 0 1rem;
+        }
+
+        /* Form Inputs */
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #d1d5db;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper i.input-icon {
+            position: absolute;
+            left: 1rem;
+            color: var(--text-muted);
+            font-size: 1rem;
+            transition: color var(--transition-speed);
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            background-color: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            padding: 0.85rem 1rem 0.85rem 2.75rem;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            outline: none;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .input-wrapper input:focus {
+            border-color: var(--input-focus);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+        }
+
+        .input-wrapper input:focus + i.input-icon {
+            color: var(--accent-color);
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 1rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.9rem;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .toggle-password:hover {
+            color: var(--text-main);
+        }
+
+        /* Form Options (Remember me & Forgot Password) */
+        .form-options {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            user-select: none;
+        }
+
+        .remember-me input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 5px;
+            outline: none;
+            cursor: pointer;
+            position: relative;
+            transition: all var(--transition-speed);
+        }
+
+        .remember-me input[type="checkbox"]:checked {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        .remember-me input[type="checkbox"]:checked::after {
+            content: '\f00c';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            color: white;
+            font-size: 0.65rem;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .forgot-link {
+            color: var(--accent-color);
+            text-decoration: none;
+            font-weight: 600;
+            transition: color var(--transition-speed);
+        }
+
+        .forgot-link:hover {
+            color: var(--accent-hover);
+            text-decoration: underline;
+        }
+
+        /* Primary Button */
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: white;
+            border: none;
+            padding: 0.9rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.95;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Toggle Auth Mode Footer */
+        .toggle-auth {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .toggle-auth a {
+            color: var(--accent-color);
+            font-weight: 600;
+            text-decoration: none;
+            margin-left: 0.25rem;
+            transition: color var(--transition-speed);
+        }
+
+        .toggle-auth a:hover {
+            color: var(--accent-hover);
+            text-decoration: underline;
+        }
+
+        /* Dynamic form states */
+        .signup-only {
+            display: none;
+        }
+
+        .mode-signup .signup-only {
+            display: flex;
+        }
+
+        .mode-signup .signin-only {
+            display: none;
+        }
+
+        /* Feedback Message Box */
+        .message-box {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-left: 4px solid var(--accent-color);
+            border-radius: 8px;
+            color: white;
+            font-size: 0.9rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            transform: translateY(150%);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .message-box.show {
+            transform: translateY(0);
+        }
+
+        /* ==========================================================================
+           5. RESPONSIVE DESIGN (MOBILE & TABLET)
+           ========================================================================== */
+        @media (max-width: 900px) {
+            .app-container {
+                grid-template-columns: 1fr;
+                max-width: 480px;
+                min-height: auto;
+            }
+
+            .art-panel {
+                display: none; /* Hide visual panel on mobile screens */
+            }
+
+            .form-panel {
+                padding: 2.5rem 1.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="appContainer">
+        
+        <!-- LEFT PANEL: ARTISTIC & BRANDING SHOWCASE -->
+        <div class="art-panel">
+            <div class="art-header">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-cube"></i>
+                </div>
+                <span class="brand-name">Nexus.io</span>
+            </div>
+
+            <div class="art-center-content">
+                <!-- Floating Glassmorphism Metric Card -->
+                <div class="glass-card">
+                    <div class="glass-card-header">
+                        <div class="user-badge">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="Avatar" class="avatar" onerror="this.src='https://placehold.co/100x100/6366f1/ffffff?text=User'">
+                            <div class="user-info">
+                                <h4>Elena Rostova</h4>
+                                <p>Lead Designer</p>
+                            </div>
+                        </div>
+                        <span class="stat-badge">+28.5% Growth</span>
+                    </div>
+                    <div class="glass-card-body">
+                        <p>"The streamlined workflow and intuitive interface transformed how our design system operates."</p>
+                    </div>
+                </div>
+
+                <div class="art-quote">
+                    <h2>Turn your ideas into real products faster.</h2>
+                    <p>Join over 40,000 creators using Nexus to design, build, and deploy high-level digital experiences.</p>
+                </div>
+            </div>
+
+            <div class="art-footer">
+                <span>© 2026 Nexus Inc.</span>
+                <span>Privacy & Terms</span>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: SIGN IN / SIGN UP FORM -->
+        <div class="form-panel">
+            
+            <div class="form-header">
+                <h1 id="formTitle">Welcome back</h1>
+                <p id="formSubtitle">Please enter your details to access your account.</p>
+            </div>
+
+            <!-- Social Logins -->
+            <div class="social-buttons">
+                <button type="button" class="btn-social" onclick="handleSocialAuth('Google')">
+                    <i class="fa-brands fa-google" style="color: #ea4335;"></i>
+                    <span>Google</span>
+                </button>
+                <button type="button" class="btn-social" onclick="handleSocialAuth('Apple')">
+                    <i class="fa-brands fa-apple"></i>
+                    <span>Apple</span>
+                </button>
+            </div>
+
+            <div class="divider">
+                <span>or continue with email</span>
+            </div>
+
+            <!-- Credentials Form -->
+            <form class="auth-form" id="authForm" onsubmit="handleFormSubmit(event)">
+                
+                <!-- Extra field for Registration -->
+                <div class="form-group signup-only">
+                    <label for="fullName">Full Name</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="fullName" placeholder="John Doe">
+                        <i class="fa-regular fa-user input-icon"></i>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <div class="input-wrapper">
+                        <input type="email" id="email" placeholder="name@company.com" required>
+                        <i class="fa-regular fa-envelope input-icon"></i>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="password" placeholder="••••••••" required>
+                        <i class="fa-solid fa-lock input-icon"></i>
+                        <button type="button" class="toggle-password" onclick="togglePasswordVisibility()" aria-label="Toggle password view">
+                            <i class="fa-regular fa-eye" id="eyeIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Form Options: Checkbox & Password Reset -->
+                <div class="form-options signin-only">
+                    <label class="remember-me">
+                        <input type="checkbox" id="remember">
+                        <span>Remember for 30 days</span>
+                    </label>
+                    <a href="javascript:void(0)" class="forgot-link" onclick="showMessage('Reset password link sent to your email!')">Forgot password?</a>
+                </div>
+
+                <!-- Terms for Registration -->
+                <div class="form-options signup-only">
+                    <label class="remember-me">
+                        <input type="checkbox" id="terms" required>
+                        <span>I agree to the <a href="javascript:void(0)" class="forgot-link">Terms & Conditions</a></span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    <span>Sign In</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+
+            <div class="toggle-auth">
+                <span id="toggleText">Don't have an account?</span>
+                <a href="javascript:void(0)" id="toggleBtn" onclick="toggleAuthMode()">Sign up</a>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- UI Message Toast -->
+    <div class="message-box" id="messageBox">
+        <i class="fa-solid fa-circle-info" style="color: var(--accent-color);"></i>
+        <span id="messageText">Notification message</span>
+    </div>
+
+    <!-- Interactive Script -->
+    <script>
+        let isSignUp = false;
+
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('password');
+            const eyeIcon = document.getElementById('eyeIcon');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+
+        function toggleAuthMode() {
+            const container = document.getElementById('appContainer');
+            const formTitle = document.getElementById('formTitle');
+            const formSubtitle = document.getElementById('formSubtitle');
+            const submitBtn = document.getElementById('submitBtn');
+            const toggleText = document.getElementById('toggleText');
+            const toggleBtn = document.getElementById('toggleBtn');
+            const fullNameInput = document.getElementById('fullName');
+
+            isSignUp = !isSignUp;
+
+            if (isSignUp) {
+                container.classList.add('mode-signup');
+                formTitle.textContent = 'Create an account';
+                formSubtitle.textContent = 'Start your 14-day free trial today.';
+                submitBtn.querySelector('span').textContent = 'Create Account';
+                toggleText.textContent = 'Already have an account?';
+                toggleBtn.textContent = 'Sign in';
+                fullNameInput.setAttribute('required', 'true');
+            } else {
+                container.classList.remove('mode-signup');
+                formTitle.textContent = 'Welcome back';
+                formSubtitle.textContent = 'Please enter your details to access your account.';
+                submitBtn.querySelector('span').textContent = 'Sign In';
+                toggleText.textContent = "Don't have an account?";
+                toggleBtn.textContent = 'Sign up';
+                fullNameInput.removeAttribute('required');
+            }
+        }
+
+        function handleSocialAuth(provider) {
+            showMessage(`Connecting to ${provider}...`);
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const email = document.getElementById('email').value;
+            const action = isSignUp ? 'Account created' : 'Logged in';
+            showMessage(`${action} successfully for ${email}`);
+        }
+
+        function showMessage(text) {
+            const messageBox = document.getElementById('messageBox');
+            const messageText = document.getElementById('messageText');
+            
+            messageText.textContent = text;
+            messageBox.classList.add('show');
+
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
